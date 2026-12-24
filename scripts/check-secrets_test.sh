@@ -41,6 +41,7 @@ staged fivem-license-key "license key" "key: cfxk""_${random}_4fGh2" "$random"
 staged fivem-server-setting "old license key" "sv_licenseKey"" \"$random\"" "$random"
 staged fivem-server-setting "Steam key" "set steam_webApiKey"" \"$random\"" "$random"
 staged fivem-server-setting "RCON password" "rcon_password"" hunter22" hunter22
+staged fivem-server-setting "Tebex secret" "set sv_tebexSecret"" \"$random\"" "$random"
 staged discord-webhook "Discord webhook" \
   "local url = 'https://discord.com/api/web""hooks/123456789012345678/${random}_$random'" "$random"
 staged database-url "database URL" "set mysql_connection_string \"mysql""://root:hunter22@localhost/fivem\"" hunter22
@@ -50,6 +51,7 @@ staged github-pat "rules of gitleaks" "token = gh""p_${random}a1B2c3D4e5F6g7H8" 
 
 staged clean "examples" 'set sv_licenseKey "changeme"
 set steam_webApiKey "none"
+set sv_tebexSecret "changeme"
 rcon_password <password>
 set mysql_connection_string "mysql://user:password@localhost/fivem?charset=utf8mb4"
 set mysql_connection_string "server=localhost;uid=root;password=password;database=fivem"

@@ -12,9 +12,9 @@ keywords = ["cfxk_"]
 [[rules]]
 id = "fivem-server-setting"
 description = "Key or password of server.cfg"
-regex = '''(?i)\b(?:sv_licenseKey|steam_webApiKey|rcon_password)["']?[\s=,:]+["']?([^\s"'#]{4,})'''
+regex = '''(?i)\b(?:sv_licenseKey|steam_webApiKey|sv_tebexSecret|rcon_password)["']?[\s=,:]+["']?([^\s"'#]{4,})'''
 secretGroup = 1
-keywords = ["sv_licensekey", "steam_webapikey", "rcon_password"]
+keywords = ["sv_licensekey", "steam_webapikey", "sv_tebexsecret", "rcon_password"]
 [[rules.allowlists]]
 description = "Examples of the documentation"
 regexes = ['''(?i)^(?:changeme|none|your[\w-]*|key|password|<[^>]*>?)$''']
