@@ -1,0 +1,33 @@
+name: issues
+
+on:
+  issues:
+    types: [opened, edited, reopened, labeled, unlabeled]
+
+permissions:
+  contents: read
+  issues: write
+
+jobs:
+  template:
+    if: github.event.issue.state == 'open'
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      NUMBER: ${{ github.event.issue.number }}
+      ISSUE_TITLE: ${{ github.event.issue.title }}
+      ISSUE_BODY: ${{ github.event.issue.body }}
+      LABELS: ${{ toJSON(github.event.issue.labels.*.name) }}
+    steps:
+      - uses: actions/checkout@v7
+      # needs-info marks the issues that do not follow their template.
+      - run: |
+          ISSUE_LABELS="$(jq -r '.[]' <<<"$LABELS")"
+          export ISSUE_LABELS
+          if scripts/conventions/check-issue.sh; then
+            gh issue edit "$NUMBER" --remove-label needs-info
+          else
+            gh issue edit "$NUMBER" --add-label needs-info
+            exit 1
+          fi

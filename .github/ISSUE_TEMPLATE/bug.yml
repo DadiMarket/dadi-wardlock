@@ -1,0 +1,53 @@
+name: Bug
+description: Something that does not work as documented
+type: Bug
+labels: ["bug"]
+projects: ["DadiMarket/7"]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: What happens
+      description: What happens now. Include errors, without player data.
+    validations:
+      required: true
+
+  - type: textarea
+    id: expected
+    attributes:
+      label: What should happen
+      description: The correct behavior.
+    validations:
+      required: true
+
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      description: Exact steps, starting from a known state.
+    validations:
+      required: true
+
+  - type: textarea
+    id: environment
+    attributes:
+      label: Environment
+      description: wardlock version or commit, game build, server artifact, framework, and clothing system with its version.
+    validations:
+      required: true
+
+  - type: textarea
+    id: done-when
+    attributes:
+      label: Done when
+      description: Conditions that can be checked, one per line, starting with "- [ ]". Include a test that fails without the fix, if possible.
+    validations:
+      required: true
+
+  - type: textarea
+    id: references
+    attributes:
+      label: References
+      description: Section of docs/design.md, documentation, or related issues.
+    validations:
+      required: false

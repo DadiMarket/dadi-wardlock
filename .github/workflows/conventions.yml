@@ -1,0 +1,42 @@
+name: conventions
+
+on:
+  pull_request:
+    types: [opened, edited, synchronize, reopened, labeled, unlabeled]
+
+permissions:
+  contents: read
+  pull-requests: read
+
+jobs:
+  pull-request:
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      PR: repos/${{ github.repository }}/pulls/${{ github.event.pull_request.number }}
+      PR_BASE: ${{ github.event.pull_request.base.ref }}
+      PR_HEAD: ${{ github.event.pull_request.head.ref }}
+      PR_TITLE: ${{ github.event.pull_request.title }}
+      PR_BODY: ${{ github.event.pull_request.body }}
+    steps:
+      - uses: actions/checkout@v7
+      - name: Scripts
+        run: |
+          shellcheck .githooks/* scripts/*.sh scripts/conventions/*.sh
+          scripts/conventions/conventions_test.sh
+      - name: Branch, title and body
+        if: always()
+        run: scripts/conventions/check-pr.sh
+      - name: Commit messages
+        if: always()
+        run: |
+          gh api "$PR/commits" --paginate --jq '.[].commit.message | @base64' >"$RUNNER_TEMP/commits"
+          while read -r message; do
+            base64 -d <<<"$message" >"$RUNNER_TEMP/message"
+            scripts/conventions/check-commit-msg.sh "$RUNNER_TEMP/message"
+          done <"$RUNNER_TEMP/commits"
+      - name: Size
+        if: always() && !contains(github.event.pull_request.labels.*.name, 'size-exception')
+        run: |
+          gh api "$PR/files" --paginate --jq '.[] | "\(.additions)\t\(.deletions)\t\(.filename)"' >"$RUNNER_TEMP/files"
+          scripts/conventions/check-pr-size.sh <"$RUNNER_TEMP/files"

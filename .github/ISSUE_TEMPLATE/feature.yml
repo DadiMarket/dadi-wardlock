@@ -1,0 +1,53 @@
+name: Feature
+description: New behavior
+type: Feature
+labels: ["feature"]
+projects: ["DadiMarket/7"]
+body:
+  - type: textarea
+    id: goal
+    attributes:
+      label: Goal
+      description: What will be possible, and why it is needed.
+    validations:
+      required: true
+
+  - type: textarea
+    id: scope
+    attributes:
+      label: Scope
+      description: What is included, as a list. Name the files, tables or versions involved.
+    validations:
+      required: true
+
+  - type: textarea
+    id: out-of-scope
+    attributes:
+      label: Out of scope
+      description: What must not be touched or built here.
+    validations:
+      required: false
+
+  - type: textarea
+    id: done-when
+    attributes:
+      label: Done when
+      description: Conditions that can be checked, one per line, starting with "- [ ]". Include edge cases.
+    validations:
+      required: true
+
+  - type: textarea
+    id: verification
+    attributes:
+      label: How to verify
+      description: Commands to run, or the steps to follow in game or on a server.
+    validations:
+      required: true
+
+  - type: textarea
+    id: references
+    attributes:
+      label: References
+      description: Section of docs/design.md, documentation, or related issues.
+    validations:
+      required: false

@@ -1,0 +1,36 @@
+<!-- Title: type(scope): description -->
+
+Closes #
+
+## Summary
+
+<!-- What changes and why, in two or three sentences. -->
+
+## Done when
+
+<!-- Copy each point from the issue and add its evidence: command, output, file or test. -->
+
+- [ ] Point: evidence
+
+## Not tested
+
+<!-- What nobody has verified yet, or "Nothing". -->
+
+## Human test
+
+<!-- Only for Executor "Agent + human test"; otherwise write "Not needed".
+     The author writes the steps. A maintainer fills in the result before merging. -->
+
+- Steps:
+- Game build and versions:
+- Result:
+
+## Review notes
+
+<!-- Risks, decisions and the parts that need the most attention, or "None". -->
+
+## Checklist
+
+- [ ] It only contains changes the issue asks for
+- [ ] No player data, credentials or server keys
+- [ ] `docs/design.md` is up to date

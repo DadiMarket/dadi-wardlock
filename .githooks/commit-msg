@@ -1,0 +1,4 @@
+#!/usr/bin/env bash
+# Checks the commit message (CONTRIBUTING.md#branches-and-commits).
+set -euo pipefail
+exec "$(git rev-parse --show-toplevel)/scripts/conventions/check-commit-msg.sh" "$1"

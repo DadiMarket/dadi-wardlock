@@ -1,0 +1,45 @@
+name: Research or decision
+description: A question to answer before building
+type: Task
+labels: ["research"]
+projects: ["DadiMarket/7"]
+body:
+  - type: textarea
+    id: question
+    attributes:
+      label: Question
+      description: What needs to be known or decided, and what depends on it.
+    validations:
+      required: true
+
+  - type: textarea
+    id: points
+    attributes:
+      label: Points to answer
+      description: The options to compare, or the facts to check.
+    validations:
+      required: true
+
+  - type: textarea
+    id: done-when
+    attributes:
+      label: Done when
+      description: Conditions that can be checked, one per line, starting with "- [ ]". Say where the result is written.
+    validations:
+      required: true
+
+  - type: textarea
+    id: verification
+    attributes:
+      label: How to verify
+      description: Commands to run, or the steps to follow in game or on a server.
+    validations:
+      required: true
+
+  - type: textarea
+    id: references
+    attributes:
+      label: References
+      description: Section of docs/design.md, documentation, or related issues.
+    validations:
+      required: false
