@@ -1,0 +1,41 @@
+name: release
+
+# A tag such as v1.2.3 builds the package and leaves it in a draft of the release. A maintainer publishes it.
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    uses: ./.github/workflows/lua.yml
+
+  release:
+    needs: check
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: write # create the release
+    env:
+      GH_TOKEN: ${{ github.token }}
+      TAG: ${{ github.ref_name }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0 # to know if the commit is in main
+          persist-credentials: false
+      - name: The commit is in main
+        run: |
+          git merge-base --is-ancestor HEAD origin/main ||
+            { echo "::error::the commit of $TAG is not in main"; exit 1; }
+      - name: Build the package
+        id: build
+        run: |
+          package="$(scripts/build-release.sh "$RUNNER_TEMP" "$TAG")"
+          echo "package=$package" >>"$GITHUB_OUTPUT"
+      - name: Create the draft of the release
+        env:
+          PACKAGE: ${{ steps.build.outputs.package }}
+        run: gh release create "$TAG" "$PACKAGE" --draft --verify-tag --title "$TAG" --generate-notes

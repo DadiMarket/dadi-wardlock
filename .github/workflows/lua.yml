@@ -1,6 +1,7 @@
 name: lua
 
 on:
+  workflow_call: # release.yml runs it before building the package
   pull_request:
   push:
     branches: [main]
@@ -30,5 +31,7 @@ jobs:
           echo "$RUNNER_TEMP/qbx-lint" >>"$GITHUB_PATH"
       - name: Test the checks
         run: scripts/check_test.sh
+      - name: Build the package
+        run: scripts/build-release_test.sh
       - name: Lint and tests
         run: scripts/check.sh

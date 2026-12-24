@@ -109,7 +109,7 @@ Every contribution from the community is reviewed by a maintainer. The changes o
 | `commit-msg` | Commit message |
 | `pre-push` | No push to `main`, branch name, size (warning only), and tests of the checks. When Lua files, their configuration or the scripts of these checks change, also `qbx-lint`, and the other Lua checks if `lua5.4` and `luacheck` are installed |
 | `conventions` on GitHub | Branch, title, body, commits, files and size of every pull request |
-| `lua` on GitHub | Lint, FiveM mistakes, tests outside the game, and the version in `fxmanifest.lua` |
+| `lua` on GitHub | Lint, FiveM mistakes, tests outside the game, the version in `fxmanifest.lua`, and that the package of a release can be built |
 | `secrets` on GitHub | Passwords, keys and tokens in every commit, also in the ones that a later commit fixed |
 | `pull request` on GitHub | Checks nothing: it assigns the author and copies the labels of the issue |
 | `discussion` on GitHub | Nothing is pending in the issue or in the review. It runs again when they change |
@@ -138,6 +138,16 @@ Every contribution from the community is reviewed by a maintainer. The changes o
 ### Rules
 
 The rules are in `scripts/conventions/`, shared by the hooks and GitHub. Do not skip them with `--no-verify`. A pull request is only merged when all of them pass.
+
+## Releases
+
+Each version is a [GitHub Release](https://github.com/DadiMarket/dadi-wardlock/releases) with a package, `dadi-wardlock-<version>.zip`. It has only what a server needs, in a folder that is copied to `resources`. A maintainer publishes it:
+
+1. Change `version` in `fxmanifest.lua` with a pull request, and merge it.
+2. Create the tag on `main`: `git fetch && git tag v1.2.3 origin/main && git push origin v1.2.3`. The `release` workflow runs the checks again, builds the package and creates a draft of the release.
+3. Download the package from the draft and test it. Write what changed for the server owner in the notes, and publish the draft.
+
+`scripts/build-release.sh <folder>` builds the same package on your computer. If the resource needs a new folder, add it there.
 
 ## For maintainers
 

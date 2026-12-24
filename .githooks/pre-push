@@ -5,7 +5,7 @@ set -euo pipefail
 cd "$(git rev-parse --show-toplevel)"
 
 lua_changed=false
-lua_files='(\.lua|^qbxlint\.toml|^\.luacheckrc|^scripts/(check|check-fivem|install-qbx-lint)\.sh)$'
+lua_files='(\.lua|^qbxlint\.toml|^\.luacheckrc|^scripts/(check|check-fivem|install-qbx-lint|version)\.sh)$'
 while read -r _ local_sha remote_ref _; do
   [[ "$remote_ref" == refs/heads/* ]] || continue
   branch="${remote_ref#refs/heads/}"
