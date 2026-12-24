@@ -18,11 +18,11 @@ get() { jq -r "$1" <<<"$info"; }
 [[ "$(get .isDraft)" == false ]] || stop "#$pr is a draft"
 [[ "$(get .mergeable)" == MERGEABLE ]] || stop "#$pr has conflicts with main, or GitHub is still checking it"
 
-# The pull requests that always need the other maintainer: "Who reviews" in CONTRIBUTING.md.
+# The pull requests that always need another maintainer: "Reviews" in CONTRIBUTING.md.
 sensitive="$(get '.files[].path' | grep -E '^(docs/|CONTRIBUTING\.md|AGENTS\.md|\.github/|\.githooks/|scripts/|client/|server/|shared/)' || true)"
 if [[ -n "$sensitive" || "$(get .title)" =~ ^feat ]]; then
   [[ "$(get .reviewDecision)" == APPROVED ]] ||
-    stop "#$pr needs the approval of the other maintainer: it is a new feature, or changes design, rules or code"
+    stop "#$pr needs the approval of another maintainer: it is a new feature, or changes design, rules or code"
   approved="$(get '.reviews | map(select(.state == "APPROVED")) | last | .commit.oid')"
   git -C "$here" fetch -q origin main "refs/pull/$pr/head" || stop "cannot download #$pr"
   (cd "$here" && conventions/check-approval.sh origin/main "$approved" "$(get .headRefOid)") ||

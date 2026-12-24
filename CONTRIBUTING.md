@@ -1,46 +1,46 @@
-# Workflow
+# Contributing to wardlock
 
-Two maintainers run this project, each with their own AI agents. Work is tracked in the [Project board](https://github.com/orgs/DadiMarket/projects/7). There are no sprints and no estimates.
+Thank you for your interest in wardlock. It is an open source project developed and maintained by **Dadi Market**, under the [GPL-3.0](LICENSE). Contributions from the community are welcome.
 
-Run `scripts/setup.sh` once after cloning: it turns on the git hooks and installs `qbx-lint` and `gitleaks` in `~/.local/bin`. The scripts need `git`, `gh`, `jq`, `perl` and `curl`, and `gh` needs the `project` permission (`gh auth refresh -s project`).
+- **Report a bug or propose an idea:** open an issue with one of the [forms](https://github.com/DadiMarket/dadi-wardlock/issues/new/choose).
+- **Report a vulnerability:** do it in private, as [SECURITY.md](SECURITY.md) explains. Do not open an issue.
+- **Send code or documentation:** follow [Send a change](#send-a-change).
 
-**One issue = one branch = one worktree = one pull request.** Nothing is built without an issue. Everything is written in English.
+Everything is written in English. Never include player data, database exports, `server.cfg`, keys or passwords.
 
-## Life of an issue
+## Send a change
 
-| Status | Meaning | Who moves it here |
-| --- | --- | --- |
-| Backlog | Blocked, or not specified well enough | Whoever creates the issue |
-| Ready | Meets the checklist below. The top card goes first | A maintainer |
-| In progress | Has an assignee and a branch | Whoever claims it |
-| In review | The pull request is ready for review | Whoever opens the pull request |
-| Done | The issue is closed | A maintainer, by merging |
+**One issue = one branch = one pull request.** Every change starts from an issue.
 
-If a review asks for changes, the card stays in *In review* until they are done. If the work turns out to be blocked, it goes back to *Backlog* with a comment that says why.
+1. Find the issue, or open one. Say in a comment that you want to work on it, and wait for a maintainer to confirm it. An issue with an assignee is already taken.
+2. Fork the repository and run `scripts/setup.sh` once. It turns on the git hooks and installs `qbx-lint` and `gitleaks` in `~/.local/bin`, so the same [checks](#checks) that run on GitHub also run on your computer. It needs `git`, `curl`, `jq` and `perl`.
+3. Create a [branch](#branches-and-commits) with the number of the issue, and make the change with its tests.
+4. Open a [pull request](#pull-requests) to `main` and complete the template. Say what you tested, and what you did not.
+5. A maintainer reviews it. When it is approved and the checks pass, the maintainers merge it.
 
-### Ready checklist
+If you use an AI agent, point it to [AGENTS.md](AGENTS.md). You are responsible for what you send.
+
+By sending a pull request, you agree to publish your change under the GPL-3.0.
+
+## How the project is managed
+
+The Dadi Market team maintains wardlock: it decides what is built, reviews every contribution and publishes the versions.
+
+The team plans the work in a private [project board](https://github.com/orgs/DadiMarket/projects/7), which is only open to its members. You do not need it to contribute: the goal, the scope, the decisions and the progress of each change are in its issue.
+
+| Status | Meaning |
+| --- | --- |
+| Backlog | Blocked, or not specified well enough |
+| Ready | It can be started. The order is the priority |
+| In progress | Someone is working on it |
+| In review | Its pull request is waiting for a review |
+| Done | The issue is closed |
+
+An issue is *Ready* when:
 
 - It follows its template, and every *Done when* point can be checked.
 - Every issue in *Blocked by* is closed.
-- It has a Type, a label, an Executor and a Phase.
-- It fits in one pull request. If not, split it into sub-issues.
-
-### Executor
-
-| Value | Meaning |
-| --- | --- |
-| Agent | An agent can build and verify it without the game |
-| Agent + human test | An agent builds it, and the maintainer who opened the pull request tests it in game or on a server |
-| Human | A decision or a manual test. Agents do not take it |
-
-## Working at the same time
-
-- `scripts/start-issue.sh <issue> <type>` claims an issue. It checks that the issue is *Ready*, unblocked and free, creates the branch and a separate worktree, assigns you and moves the card.
-- A pushed branch or an assignee means the issue is taken. Do not work on it.
-- Each agent works only in the worktree of its issue, never in another one or in the main clone.
-- If two *Ready* issues change the same files, do them one after the other: mark one as *Blocked by* the other.
-- Bring `main` into the branch before asking for a review, and run the checks again.
-- After merging, remove the worktree: `git worktree remove <path>`.
+- It fits in one pull request. If not, it is split into sub-issues.
 
 ## Issues
 
@@ -50,8 +50,6 @@ If a review asks for changes, the card stays in *In review* until they are done.
 | Bug | Bug | `bug` | Something that does not work as documented |
 | Task | Task | `task` | Setup, documentation, refactors, tests |
 | Research or decision | Task | `research` | A question to answer before building |
-
-Vulnerabilities are not reported in an issue: see [SECURITY.md](SECURITY.md).
 
 The forms add the label. Three more labels exist: `needs-decision` marks an [open question](#open-questions), `needs-info` is added and removed automatically when an issue does not follow its template, and `size-exception` allows a big pull request.
 
@@ -67,7 +65,7 @@ Issues hold the discussion. Pull requests only apply what an issue has already d
 - An open question lives in an open issue with the `needs-decision` label. The research form adds it.
 - If a question appears in a pull request, solve it there before merging, or move it to a new research issue and link it.
 - Do not discuss in closed issues. Open them again, or create a new one.
-- To close a question, both maintainers agree, the issue body says `**Decision:** ...`, and the label is removed.
+- To close a question, the maintainers agree, the issue body says `**Decision:** ...`, and the label is removed.
 - A pull request cannot be merged while its issue is closed, blocked or has `needs-decision`, or while a review comment is not resolved.
 - If an issue is closed with `needs-decision`, GitHub opens it again.
 
@@ -84,23 +82,23 @@ Issues hold the discussion. Pull requests only apply what an issue has already d
 - The body follows the template and includes `Closes #N`.
 - At most 400 changed lines, not counting tests and docs. If it cannot be split, add the `size-exception` label and explain why.
 - Open it as a draft while work is unfinished.
-- Merge with **squash**, and only when all checks pass. Agents only merge when their maintainer tells them to.
-- Merge with `scripts/merge-pr.sh <pull request>`, not with the button on GitHub. It checks everything again first, also that nothing changed after the approval.
-- For *Agent + human test*, the author's maintainer runs the test, and writes the result and who ran it in the pull request before asking for the review. The reviewer checks that evidence, and can repeat the test but is not asked to.
+- Bring `main` into the branch before asking for a review, and run the checks again.
+- If the change needs a test in the game, write the steps, the result and the versions in *Human test* before asking for the review.
 
-### Who reviews
+### Reviews
 
-| Pull request | Review |
+Every contribution from the community is reviewed by a maintainer. The changes of the maintainers follow these rules:
+
+| Change | Review |
 | --- | --- |
-| Changes `docs/` | The other maintainer, always |
-| Code that reads or writes player data, or decides what is saved: garment registry, converter, adapters, migration and correction | The other maintainer, always |
-| Any other new feature | The other maintainer, always |
-| Changes the rules: `CONTRIBUTING.md`, `AGENTS.md`, `.github/`, `.githooks/`, `scripts/` | The other maintainer, always |
-| Anything else, such as tests, `README.md` or small fixes | Not needed. The author's maintainer can merge it |
+| Documentation in `docs/` | Another maintainer |
+| Code that reads or writes player data, or decides what is saved: garment registry, converter, adapters, migration and correction | Another maintainer |
+| Any other new feature | Another maintainer |
+| The rules and the automation of the project: this guide, `.github/`, `.githooks/`, `scripts/` | Another maintainer |
+| Anything else, such as tests, `README.md` or small fixes | Optional |
 
-- If a pull request fits more than one row, or it is not clear, ask for the review.
-- The author is the assignee, and the other maintainer is the reviewer.
-- After the approval, the author's side merges. If the reviewer asks for changes, the author's side makes them and asks for the review again.
+- If a change fits more than one row, or it is not clear, it is reviewed.
+- If the review asks for changes, the author makes them, answers every comment and asks for the review again.
 - An approval is still valid if the only new commits bring `main` without conflicts. Any other change needs another review.
 
 ## Checks
@@ -122,7 +120,7 @@ Issues hold the discussion. Pull requests only apply what an issue has already d
 [`gitleaks`](https://github.com/gitleaks/gitleaks) looks for passwords, keys and tokens. Its rules are in `.gitleaks.toml`, and it never prints what it finds.
 
 - **Stopped before the commit:** take the secret out of the file. If it is an example, use a value such as `changeme` or `<password>`.
-- **Already pushed:** consider it leaked, also if the repository is private. First change it where it is used, and then tell the other maintainer. Removing it in another commit is not enough, because it stays in the history.
+- **Already pushed:** consider it leaked. First change it where it is used, and then tell the maintainers in private, as [SECURITY.md](SECURITY.md) explains. Removing it in another commit is not enough, because it stays in the history.
 - **Not a secret:** add the exception to `.gitleaks.toml`, as narrow as possible, in a reviewed pull request.
 
 ### Lua
@@ -139,11 +137,14 @@ Issues hold the discussion. Pull requests only apply what an issue has already d
 
 ### Rules
 
-The rules are in `scripts/conventions/`, shared by the hooks and GitHub. Do not skip them with `--no-verify`. GitHub does not block a merge when a check fails on this plan, so maintainers only merge when all of them pass.
+The rules are in `scripts/conventions/`, shared by the hooks and GitHub. Do not skip them with `--no-verify`. A pull request is only merged when all of them pass.
 
-## Maintainers
+## For maintainers
 
-- Review before starting something new. The limit is five cards in *In progress* per maintainer.
-- The assignee is responsible for the work, including what their agents do.
-- After merging, move the issues that are now unblocked to *Ready*.
-- Order the *Ready* column by hand: that order is the priority.
+- `scripts/start-issue.sh <issue> <type>` claims a *Ready* issue: it assigns it, creates its branch and a separate worktree, and moves the card. An issue with a branch or an assignee is taken.
+- `scripts/merge-pr.sh <pull request>` merges with squash, after checking everything again. Use it instead of the button on GitHub. The author of the change merges it after the approval, and a maintainer merges the ones of the community.
+- Both need `gh` with the `project` permission: `gh auth refresh -s project`.
+- Review before starting something new. The limit is five issues in *In progress* per maintainer.
+- If two *Ready* issues change the same files, mark one as *Blocked by* the other.
+- If the work turns out to be blocked, move it back to *Backlog* with a comment that says why.
+- After merging, remove the worktree and move the issues that are now unblocked to *Ready*.

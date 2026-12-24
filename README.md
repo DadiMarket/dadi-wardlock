@@ -55,7 +55,7 @@ It runs on FiveM Legacy, not on GTAV Enhanced, and does not depend on any framew
 ## Documents
 
 - [docs/](docs/README.md): the technical documentation: design, architecture, each part, and what is still to be verified.
-- [CONTRIBUTING.md](CONTRIBUTING.md): how to work on it, from the issue to the pull request.
+- [CONTRIBUTING.md](CONTRIBUTING.md): how to report a problem or send a change, and how the project is managed.
 - [tools/check-collections](tools/check-collections/README.md) and [tools/check-files](tools/check-files/README.md): resources that test on a real server what the design takes for granted.
 
 ## Development

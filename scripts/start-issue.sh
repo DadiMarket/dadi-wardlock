@@ -34,7 +34,7 @@ card='.data.repository.issue.projectItems.nodes[] | select(.project.number == 7)
 [[ "$(get .data.repository.issue.state)" == OPEN ]] || stop "#$issue is not open"
 status="$(get "$card | .status.name")"
 [[ "$status" == Ready ]] || stop "#$issue is in '${status:-no status}', not in Ready"
-[[ "$(get "$card | .executor.name")" != Human ]] || stop "#$issue is for a person, not an agent"
+[[ "$(get "$card | .executor.name")" != Human ]] || stop "#$issue is a decision or a manual test: it has no branch"
 blockers="$(get '[.data.repository.issue.blockedBy.nodes[] | select(.state == "OPEN") | "#\(.number)"] | join(" ")')"
 [[ -z "$blockers" ]] || stop "#$issue is blocked by $blockers"
 labels=" $(get '[.data.repository.issue.labels.nodes[].name] | join(" ")') "

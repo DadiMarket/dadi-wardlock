@@ -18,8 +18,8 @@ Closes #
 
 ## Human test
 
-<!-- Only for Executor "Agent + human test"; otherwise write "Not needed".
-     The author writes the steps, and the author's maintainer runs them and fills in the rest before asking for the review. -->
+<!-- Only if the change needs a test in the game or on a server; otherwise write "Not needed".
+     Write the steps and the result before asking for the review. -->
 
 - Steps:
 - Run by:
