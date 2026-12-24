@@ -54,6 +54,8 @@ On 5.x, wardlock stops illenium-appearance from saving clothes until they are co
 | Job and gang outfits | `Database.ManagementOutfits.Add` |
 | Migrations of illenium-appearance | `Database.PlayerSkins.Add` and `DeleteByCitizenID`, `Database.Users.UpdateSkinForUser` |
 
+`Framework` and `Database` are tables of illenium-appearance itself, which it fills for the framework of the server. wardlock wraps them inside illenium-appearance and never calls QBCore, Qbox, ESX or ox_core: see [Supported platform](design.md#supported-platform).
+
 The shop charges in a different event from the save, so the script also stops `Framework.RemoveMoney`. If only the save were stopped, the player would pay and lose the clothes. This was tried on the server code of 5.7.0 outside FiveM, with a fake database, on QBCore, ESX and ox_core: nothing was written or charged while blocked, and everything was saved as before once it was open.
 
 **When it opens.**

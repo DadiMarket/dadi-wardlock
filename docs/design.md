@@ -55,12 +55,6 @@ If some records were saved before the change and others after it, a single list 
 
 qb-clothing and esx_skin / skinchanger come after illenium-appearance.
 
-## Open decisions
-
-- Whether to sell it with escrow or release it as open source, and under which license (#3).
-- Where the registry and its previous lists are stored (#19).
-- How long the copies of the backup are kept (#55).
-
 ## Supported platform
 
 **Only FiveM Legacy.** FiveM for GTAV Enhanced is not supported, because:
@@ -74,3 +68,9 @@ Not checked: whether the collection natives, and the order of the collections, a
 wardlock clears what it stores by player ID when the player leaves.
 
 **No framework.** wardlock does not depend on QBCore, Qbox, ESX or ox_core, and does not call their functions. Each adapter belongs to a clothing system, not to a framework, and works with the tables that exist, such as `playerskins` or `users`. Admin permissions use the ACE permissions of FiveM (#15).
+
+## Open decisions
+
+- Whether to sell it with escrow or release it as open source, and under which license (#3).
+- Where the registry and its previous lists are stored (#19).
+- How long the copies of the backup are kept (#55).
