@@ -2,7 +2,7 @@
 
 Two maintainers run this project, each with their own AI agents. Work is tracked in the [Project board](https://github.com/orgs/DadiMarket/projects/7). There are no sprints and no estimates.
 
-Run `scripts/setup.sh` once after cloning: it turns on the git hooks and installs `qbx-lint` in `~/.local/bin`. The scripts need `git`, `gh`, `jq`, `perl` and `curl`, and `gh` needs the `project` permission (`gh auth refresh -s project`).
+Run `scripts/setup.sh` once after cloning: it turns on the git hooks and installs `qbx-lint` and `gitleaks` in `~/.local/bin`. The scripts need `git`, `gh`, `jq`, `perl` and `curl`, and `gh` needs the `project` permission (`gh auth refresh -s project`).
 
 **One issue = one branch = one worktree = one pull request.** Nothing is built without an issue. Everything is written in English.
 
@@ -107,14 +107,23 @@ Issues hold the discussion. Pull requests only apply what an issue has already d
 
 | Where | What it checks |
 | --- | --- |
-| `pre-commit` | Not on `main`, branch name, conflict markers, script syntax, files that may hold credentials or player data, and `qbx-lint` when Lua files change |
+| `pre-commit` | Not on `main`, branch name, conflict markers, script syntax, files that may hold credentials or player data, secrets, and `qbx-lint` when Lua files change |
 | `commit-msg` | Commit message |
 | `pre-push` | No push to `main`, branch name, size (warning only), and tests of the checks. When Lua files, their configuration or the scripts of these checks change, also `qbx-lint`, and the other Lua checks if `lua5.4` and `luacheck` are installed |
 | `conventions` on GitHub | Branch, title, body, commits, files and size of every pull request |
 | `lua` on GitHub | Lint, FiveM mistakes, tests outside the game, and the version in `fxmanifest.lua` |
+| `secrets` on GitHub | Passwords, keys and tokens in every commit, also in the ones that a later commit fixed |
 | `pull request` on GitHub | Checks nothing: it assigns the author and copies the labels of the issue |
 | `discussion` on GitHub | Nothing is pending in the issue or in the review. It runs again when they change |
 | `issues` on GitHub | Template, label and title of every issue |
+
+### Secrets
+
+[`gitleaks`](https://github.com/gitleaks/gitleaks) looks for passwords, keys and tokens. Its rules are in `.gitleaks.toml`, and it never prints what it finds.
+
+- **Stopped before the commit:** take the secret out of the file. If it is an example, use a value such as `changeme` or `<password>`.
+- **Already pushed:** consider it leaked, also if the repository is private. First change it where it is used, and then tell the other maintainer. Removing it in another commit is not enough, because it stays in the history.
+- **Not a secret:** add the exception to `.gitleaks.toml`, as narrow as possible, in a reviewed pull request.
 
 ### Lua
 

@@ -1,0 +1,46 @@
+# Rules of gitleaks: the ones it brings, plus the secrets of a FiveM server.
+# scripts/check-secrets_test.sh has an example of each one.
+[extend]
+useDefault = true
+
+[[rules]]
+id = "fivem-license-key"
+description = "License key of a FiveM server"
+regex = '''cfxk_[A-Za-z0-9]{8,}_[A-Za-z0-9]{4,}'''
+keywords = ["cfxk_"]
+
+[[rules]]
+id = "fivem-server-setting"
+description = "Key or password of server.cfg"
+regex = '''(?i)\b(?:sv_licenseKey|steam_webApiKey|rcon_password)["']?[\s=,:]+["']?([^\s"'#]{4,})'''
+secretGroup = 1
+keywords = ["sv_licensekey", "steam_webapikey", "rcon_password"]
+[[rules.allowlists]]
+description = "Examples of the documentation"
+regexes = ['''(?i)^(?:changeme|none|your[\w-]*|key|password|<[^>]*>?)$''']
+
+[[rules]]
+id = "discord-webhook"
+description = "Discord webhook"
+regex = '''(?i)https://(?:\w+\.)?discord(?:app)?\.com/api/(?:v\d+/)?webhooks/\d{10,}/[\w-]{20,}'''
+keywords = ["webhooks/"]
+
+[[rules]]
+id = "database-url"
+description = "Database connection with a password"
+regex = '''(?i)\b(?:mysql|mariadb|postgres|postgresql|mongodb|mongodb\+srv)://[^\s:/@"']*:([^\s@"']+)@'''
+secretGroup = 1
+keywords = ["mysql://", "mariadb://", "postgres://", "postgresql://", "mongodb://", "mongodb+srv://"]
+[[rules.allowlists]]
+description = "Examples of the documentation"
+regexes = ['''(?i)^(?:pass|password|<[^>]*>?)$''']
+
+[[rules]]
+id = "database-settings"
+description = "Database connection with a password, written as a list of settings"
+regex = '''(?i)mysql_connection_string["']?[\s=,]+["'][^"'\n]*\b(?:password|pwd|pass)=([^;"'\s]+)'''
+secretGroup = 1
+keywords = ["mysql_connection_string"]
+[[rules.allowlists]]
+description = "Examples of the documentation"
+regexes = ['''(?i)^(?:pass|password|<[^>]*>?)$''']
