@@ -17,14 +17,16 @@ When a pack is added or removed, the load order changes, or the game build is up
 
 ## The idea
 
-Give each garment a permanent ID based on a **hash of its files**. The number only says where the garment is today. If it moves, wardlock finds the same hash in its new place and updates what players have saved, so they keep the same clothes and outfits.
+wardlock assigns each garment its own **permanent ID**. The number only says where the garment is today. If it moves, wardlock knows which garment it was from its ID and updates what players have saved, so they keep the same clothes and outfits.
+
+It does not read the clothing files, so it works with open and escrowed packs.
 
 ## What it will do
 
-- Register every garment on the server with its hash.
-- Detect garments that moved, even if a pack was renamed or renumbered internally.
-- Correct clothes and outfits that are already saved.
-- Report garments that no longer exist, without deleting what the player had.
+- Register every garment on the server and give it an ID.
+- Correct saved clothes and outfits when a game update or another pack moves the numbers.
+- Warn when a pack seems to have changed internally, so an administrator can say what moved.
+- Keep the original value of garments that no longer exist.
 
 The first version will support [illenium-appearance](https://github.com/iLLeniumStudios/illenium-appearance) 5.x and 6.x.
 
