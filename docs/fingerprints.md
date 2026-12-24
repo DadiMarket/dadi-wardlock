@@ -11,12 +11,16 @@ The [FiveM sandbox documentation](https://docs.fivem.net/docs/developers/sandbox
 - XXH64 runs at about 110 MB/s. Reading large files in full caused freezes of about 200 ms, so wardlock never does it.
 - Reading everything twice gave the same fingerprints.
 
-The file names give the ped, the collection, the slot and an index:
+The file names give the ped, the collection, the slot and an index. Components and props use different names:
 
 ```text
-stream/<ped>_<collection>/<ped>_<collection>^<slot>_<index>_<u|r>.ydd
-stream/<ped>_<collection>/<ped>_<collection>^<slot>_diff_<index>_<texture>_<suffix>.ytd
+<ped>_<collection>^<slot>_<index>_<u|r>.ydd
+<ped>_<collection>^<slot>_diff_<index>_<texture>_<suffix>.ytd
+<ped>_p_<collection>^p_<slot>_<index>.ydd
+<ped>_p_<collection>^p_<slot>_diff_<index>_<texture>.ytd
 ```
+
+They are usually in `stream/<ped>_<collection>/`, but wardlock looks in all the folders of `stream`. A few files have no collection in the name (`<ped>^<slot>_…`), and some slots skip indexes; the scanner keeps both as they are. All the 45,603 models and textures for the freemode peds on the test server follow these names.
 
 **To be verified** (#48): that this index is the local index of the natives, and how long the fingerprints take when the files are not in memory, on an SSD and on a hard disk.
 
@@ -39,10 +43,51 @@ The clothing packs of a real server with more than 100 daily players have about 
 
 The scan runs in small steps, so it does not freeze the server.
 
-**When they are calculated.** On each start, wardlock compares file names and sizes. It calculates fingerprints the first time, for new files or files with another size, and when an administrator asks. FiveM does not give the modification date of a file to Lua, so a file replaced by another one of the same size is not noticed on start. If the test on a real server shows that fingerprints are fast enough, they will be calculated on every start, which reduces this gap.
+**When they are calculated.** On each start, wardlock compares file names and sizes with the results of the last scan, which are kept in `fingerprints.json`, in its own folder. This file is only a cache: if it is missing or broken, everything is calculated again. What must not be lost is in the garment registry. It calculates fingerprints the first time, for new files or files with another size, and when an administrator asks. FiveM does not give the modification date of a file to Lua, so a file replaced by another one of the same size is not noticed on start. If the test on a real server shows that fingerprints are fast enough, they will be calculated on every start, which reduces this gap.
 
 **Known limit.** A file edited without changing its size or any of the three blocks looks the same as before. The test did not find any, but it only had two older packs to compare. A garment edited like this in its own place keeps its ID, which is the expected result.
 
 ## Files that are not available
 
 Base game and official DLC clothing has no files on the server. It is always located by collection and position.
+
+## API
+
+`server/fingerprint.lua` and `server/scanner.lua` do not call natives. The files, the clock and the waiting come from the caller.
+
+| Function | What it does |
+| --- | --- |
+| `Wardlock.Fingerprint.xxh64(data)` | Returns the XXH64 of a text, with seed 0, as 16 hexadecimal characters |
+| `Wardlock.Fingerprint.ofFile(handle)` | Returns the fingerprint and the size of an open file, or `nil` and the reason |
+| `Wardlock.Scanner.parseName(filename)` | Returns what the name says, or `nil` if it is not the name of a garment |
+| `Wardlock.Scanner.scan(deps, resources)` | Scans the `stream` folder of each resource. It waits, so it must run in a thread |
+| `Wardlock.Scanner.load(read, decode)` | Returns the stored fingerprints by path, or an empty table |
+| `Wardlock.Scanner.save(write, encode, files)` | Stores the fingerprints. Returns `true`, or `nil` and the reason |
+
+`scan` returns:
+
+| Field | Content |
+| --- | --- |
+| `files` | The models and textures, sorted by path |
+| `errors` | `{ path, reason }` of each file or folder that could not be read. They do not stop the scan |
+| `unknown` | `{ count, examples }` of the models and textures that are not clothing of the freemode peds. They are not read |
+| `reused` | How many files kept the fingerprint of the last scan |
+
+Each file has these fields:
+
+```lua
+{
+  path = "@my_pack/stream/mp_f_freemode_01_x/mp_f_freemode_01_x^jbib_002_u.ydd",
+  resource = "my_pack",
+  ped = "mp_f_freemode_01",
+  collection = "x",
+  kind = "component", -- or "prop"
+  slot = 11,
+  index = 2, -- the one in the name (#48)
+  part = "model", -- or "texture", which also has `texture`, its letter
+  size = 20000,
+  fingerprint = "xxh64-3x4k:20000:<hash>",
+}
+```
+
+The scan lets the server work when 5 ms have passed. The clock is checked between steps, so a slow step can take longer.

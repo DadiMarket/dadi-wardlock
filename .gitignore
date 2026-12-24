@@ -7,3 +7,5 @@ node_modules/
 # Backups and exports containing player data
 backups/
 *.sql.gz
+# Results of the file scanner, calculated again if they are missing
+fingerprints.json
