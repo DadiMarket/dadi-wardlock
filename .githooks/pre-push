@@ -1,8 +1,11 @@
 #!/usr/bin/env bash
 # Blocks pushes to main and invalid branch names, and warns about big pull requests.
+# The Lua checks only run when the push changes Lua files, their configuration or the scripts that run them.
 set -euo pipefail
 cd "$(git rev-parse --show-toplevel)"
 
+lua_changed=false
+lua_files='(\.lua|^qbxlint\.toml|^\.luacheckrc|^scripts/(check|check-fivem|install-qbx-lint)\.sh)$'
 while read -r _ local_sha remote_ref _; do
   [[ "$remote_ref" == refs/heads/* ]] || continue
   branch="${remote_ref#refs/heads/}"
@@ -17,13 +20,19 @@ while read -r _ local_sha remote_ref _; do
     echo "pre-push: warning: #${issue%%-*} has needs-decision; it cannot be merged until it is decided" >&2
   fi
   if git rev-parse --verify --quiet origin/main >/dev/null; then
+    changed="$(git diff --name-only "origin/main...$local_sha")"
+    if grep -qE "$lua_files" <<<"$changed"; then lua_changed=true; fi
     git diff --numstat "origin/main...$local_sha" | scripts/conventions/check-pr-size.sh ||
       echo "pre-push: warning: the pull request will fail unless it is split or has the size-exception label" >&2
+  else
+    lua_changed=true # without main to compare with, check everything
   fi
 done
 
 scripts/conventions/conventions_test.sh
-if command -v lua5.4 >/dev/null && command -v luacheck >/dev/null; then
+if [[ "$lua_changed" == false ]]; then
+  echo "pre-push: no Lua changes, so the Lua checks are skipped" >&2
+elif command -v lua5.4 >/dev/null && command -v luacheck >/dev/null; then
   scripts/check.sh
 else
   echo "pre-push: lua5.4 or luacheck is missing, so luacheck and the Lua tests only run on GitHub" >&2

@@ -107,7 +107,7 @@ Issues hold the discussion. Pull requests only apply what an issue has already d
 | --- | --- |
 | `pre-commit` | Not on `main`, branch name, conflict markers, script syntax, files that may hold credentials or player data, and `qbx-lint` when Lua files change |
 | `commit-msg` | Commit message |
-| `pre-push` | No push to `main`, branch name, size (warning only), tests of the checks, `qbx-lint`, and the other Lua checks if `lua5.4` and `luacheck` are installed |
+| `pre-push` | No push to `main`, branch name, size (warning only), and tests of the checks. When Lua files, their configuration or the scripts of these checks change, also `qbx-lint`, and the other Lua checks if `lua5.4` and `luacheck` are installed |
 | `conventions` on GitHub | Branch, title, body, commits, files and size of every pull request |
 | `lua` on GitHub | Lint, FiveM mistakes, tests outside the game, and the version in `fxmanifest.lua` |
 | `pull request` on GitHub | Checks nothing: it assigns the author and copies the labels of the issue |
