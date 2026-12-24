@@ -68,11 +68,14 @@ RegisterCommand = function(name, fn, restricted)
   command = fn
 end
 
+local exported = {}
+exports = function(name, fn) exported[name] = fn end
+
 dofile("config.lua")
 Wardlock = { Database = dofile("tests/fake_database.lua")() }
 side = "server"
 for _, file in ipairs({ "shared/config.lua", "shared/clothing_list.lua", "server/clothing_list.lua",
-  "server/list_requests.lua", "server/registry.lua", "server/main.lua" }) do dofile(file) end
+  "server/list_requests.lua", "server/registry.lua", "server/saves.lua", "server/main.lua" }) do dofile(file) end
 side = "client"
 local asked = 0
 local trigger = TriggerClientEvent
@@ -84,6 +87,7 @@ assert(asked == 0 and Wardlock.registry == nil and out[#out]:find("registry is n
 server() -- player 1 reads the list and sends it
 assert(asked == 1)
 
+assert(exported.canSave({}) == false, "saves start blocked")
 assert(live == 0, "the ped must be deleted")
 assert(Wardlock.registry.current == 0, "one client that is not an administrator is not enough")
 me = 2

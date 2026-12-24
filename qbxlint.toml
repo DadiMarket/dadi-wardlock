@@ -11,6 +11,11 @@ root = true
 files = ["tests/**"]
 rules = { "undefined-global" = "off" }
 
+# These files run inside illenium-appearance, with its globals and its libraries. luacheck has the list of them.
+[[overrides]]
+files = ["illenium/**"]
+rules = { "undefined-global" = "off", "fivem/import-not-declared" = "off" }
+
 # Only for editors: the checks do not look at the format.
 [format]
 indent_width = 2

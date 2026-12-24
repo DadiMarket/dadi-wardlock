@@ -12,4 +12,9 @@ files["fxmanifest.lua"] = { ignore = { "113" } }
 -- Code in shared/ and tests/ stays strict: it must run without the game.
 files["client"] = { ignore = { "113" } }
 files["server"] = { ignore = { "113" } }
+-- These files run inside illenium-appearance, and replace its functions.
+files["illenium"] = {
+  globals = { "Framework", "Database" },
+  read_globals = { "AddEventHandler", "GetGameTimer", "GetPlayers", "Wait", "exports", "json", "lib", "source" },
+}
 files["config.lua"] = { globals = { "Config" } }

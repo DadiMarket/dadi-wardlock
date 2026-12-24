@@ -1,3 +1,5 @@
+exports("canSave", Wardlock.Saves.canSave)
+
 local errors = Wardlock.checkConfig(Config)
 for i = 1, #errors do
   print(("[wardlock] %s"):format(errors[i]))

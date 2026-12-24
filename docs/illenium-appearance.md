@@ -83,14 +83,43 @@ Garments of 6.x that moved inside their pack are not updated yet: that needs the
 
 On 5.x, wardlock stops illenium-appearance from saving clothes until they are corrected. The reasons are in #23.
 
-**How.** The server owner adds one more line to the `fxmanifest.lua` of illenium-appearance, at the end of `server_scripts`, like the one for `Config.Outfits`. It loads a wardlock script inside illenium-appearance, which wraps these functions without editing its code:
+> Nothing opens the saves yet: the correction (#11) and the command (#15) will do it. Until then, do not add the line to a real server, because no player could save clothes.
+
+**How.** The server owner adds one more line to the `fxmanifest.lua` of illenium-appearance, at the end of `server_scripts`:
+
+```lua
+server_scripts {
+  -- the files of illenium-appearance, without changes
+  "server/permissions.lua",
+  "@dadi-wardlock/illenium/saves.lua"
+}
+```
+
+Then run `refresh` and restart illenium-appearance. The console says `[wardlock] saves of illenium-appearance are blocked until wardlock allows them`. The line needs the folder to be named `dadi-wardlock`. The file is not in the manifest of wardlock: FiveM reads a server file of another resource from its folder, and `files` is only for files that clients download.
+
+It loads `illenium/saves.lua` inside illenium-appearance, which wraps these functions without editing its code:
 
 | What is saved | Function in 5.7.0 |
 | --- | --- |
 | Current clothes | `Framework.SaveAppearance` |
 | Player outfits, also the ones imported with a code | `Database.PlayerOutfits.Add` and `Update` |
 | Job and gang outfits | `Database.ManagementOutfits.Add` |
-| Migrations of illenium-appearance | `Database.PlayerSkins.Add` and `DeleteByCitizenID`, `Database.Users.UpdateSkinForUser` |
+| Migrations of illenium-appearance, while anything is blocked or paused | `Database.PlayerSkins.Add` and `DeleteByCitizenID`, `Database.Users.UpdateSkinForUser` |
+
+Before each of them, the script asks wardlock through the server export `canSave`. It keeps no copy of the answer, so the order in which the resources start, or a restart of either one, does not matter. No answer means no. There is no event, and clients cannot call server exports, so a client cannot open the saves.
+
+On 6.x the script does nothing. It knows the version by `Database.StarterOutfits`, which 5.x does not have: the manifest of 5.7.0 has `main` as its version. If a function of the table is missing, the console says which one is not protected.
+
+`server/saves.lua` has the state, and starts blocked:
+
+| Function | What it does |
+| --- | --- |
+| `Wardlock.Saves.open()` | Opens the saves for everyone |
+| `Wardlock.Saves.open({ collections = {...}, players = {...} })` | Opens them, except for these collections of paused packs and these players. A player is the ID that illenium-appearance uses: `citizenid`, `identifier` or `charId` |
+| `Wardlock.Saves.close(reason)` | Blocks them. The console shows the reason |
+| `Wardlock.Saves.canSave(save)` | Returns if a save is allowed, and why not. It is the export |
+
+Each call to `open` replaces the previous one. A paused pack needs the last list of the [garment registry](registry.md), to know the collection of each garment. Without it, no clothes are saved.
 
 `Framework` and `Database` are tables of illenium-appearance itself, which it fills for the framework of the server. wardlock wraps them inside illenium-appearance and never calls QBCore, Qbox, ESX or ox_core: see [Supported platform](design.md#supported-platform).
 
@@ -100,11 +129,11 @@ The shop charges in a different event from the save, so the script also stops `F
 
 1. On start, saves are blocked.
 2. wardlock asks the first client that connects for the clothing list, and the server validates it.
-3. If nothing changed since the last list, saves open.
+3. If nothing changed since the last list, and the correction of that list ended, saves open. The same list is not enough: the server may have stopped in the middle of the correction. The correction (#11) knows it, so it is the one that opens them.
 4. If something changed, a second client has to send the same list before the correction runs, so a single client is not trusted. If the first client is an administrator, one is enough, so a small server is not left blocked.
 5. When the correction ends, saves open.
 
-**What the player sees.** A message that the clothes are being updated, and no charge. Preferably the message appears before the shop opens.
+**What the player sees.** A message that the clothes are being updated, and no charge. It also appears when a shop is opened, and at most once every 5 seconds. It uses `lib.notify` of ox_lib, which illenium-appearance already needs and uses for its own messages, on every framework. illenium-appearance also shows its own message that the purchase failed.
 
 **Paused packs.** A pause can last days, so it does not block everyone. While a pack is paused, saves stay blocked only for players who have garments of that pack in their records, and for any save that includes one.
 
@@ -113,7 +142,14 @@ The shop charges in a different event from the save, so the script also stops `F
 **Limits.**
 
 - Resources that write to the database directly, without going through illenium-appearance, are not covered. The installation guide (#17) says so.
+- A clothing shop of another resource can charge by itself and only use illenium-appearance to save. While saves are blocked, its charge is not stopped, so the player pays and the clothes are not saved.
+- If saves close between the charge of a purchase and its save, the player pays and the clothes are not saved. It is a very short moment, because the shop sends one after the other.
 - A new character cannot save its clothes while saves are blocked.
+- With a paused pack, a charge waits up to 2 seconds for the clothes that come after it. If they arrive later, the charge is made, and clothes of the pack are still not saved. Paying for a tattoo has no clothes after it, so it always waits those 2 seconds.
+- With a paused pack, a player who pays for one garment while wearing another of the pack cannot save, because a save has all the clothes.
+- The migration commands of illenium-appearance say that they worked although they were blocked. The console of the server says that they were not saved.
 - illenium-appearance keeps outfits in memory (`outfitCache`). The correction (#11) has to end before they are read, or that memory has to be emptied.
 
-**To be verified** in FiveM: the load order of the line in `fxmanifest.lua`, the messages, how long saves stay blocked, and what happens if the wardlock folder is missing or renamed. If the line then fails to load and illenium-appearance keeps saving without the block, wardlock cannot report it, so the installation guide (#17) has to warn about it.
+**Tested in FiveM** (#72), on Qbox with a modified copy of 5.7.0: the line in `fxmanifest.lua` loads, the message appears, clothes and outfits are not saved while blocked and are saved after opening, and a restart or a stop of wardlock blocks them again.
+
+**To be verified** in FiveM: that illenium-appearance does not charge while blocked, how long saves stay blocked, and what happens if the wardlock folder is missing or renamed (#17). In the code of FiveM, a script that is not found is only reported as `Failed to load script`. If the line fails to load and illenium-appearance keeps saving without the block, wardlock cannot report it, so the installation guide (#17) has to warn about it.

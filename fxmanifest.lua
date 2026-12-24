@@ -10,7 +10,8 @@ client_scripts { 'client/*.lua' }
 server_scripts {
   '@oxmysql/lib/MySQL.lua', 'server/database.lua',
   'server/backup.lua', 'server/clothing_list.lua', 'server/converter.lua', 'server/fingerprint.lua',
-  'server/illenium.lua', 'server/list_requests.lua', 'server/registry.lua', 'server/scanner.lua',
+  'server/illenium.lua', 'server/list_requests.lua', 'server/registry.lua', 'server/saves.lua',
+  'server/scanner.lua',
   'server/main.lua',
 }
 dependency 'oxmysql'
