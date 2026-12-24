@@ -9,7 +9,7 @@ The blacklist and the whitelist of illenium-appearance have clothing numbers wri
 | `shared/blacklist.lua` | `Config.Blacklist` | 5.x and 6.x |
 | `shared/whitelist.lua` | `Config.Whitelist` | 6.x. On 5.x it does not exist, and that is not an error |
 
-The files are read from the clothing resource, `Config.ClothingResource`, which is `illenium-appearance` by default. wardlock reads each one with `LoadResourceFile` and runs it with only an empty `Config` in its environment, so it cannot change anything in wardlock. A file that does not compile or fails when it runs is reported, and the others are still checked.
+The files are read from the clothing resource, `Config.ClothingResource`, which is `illenium-appearance` by default. wardlock reads each one with `LoadResourceFile` and runs it with only an empty `Config` in its environment, so it cannot change anything in wardlock. A file that does not compile, fails when it runs, or does not have its table is reported, and the others are still checked. An empty table is right.
 
 Only `drawables` are checked. Textures belong to the garment, and `jobs`, `gangs`, `aces` and `citizenids` are not numbers of clothes.
 
@@ -52,6 +52,8 @@ shared/blacklist.lua (numbers of list 1)
   Blacklist mp_f_freemode_01 props.hats: 12 missing
 40 numbers did not move
 ```
+
+If a file does not have its table, because the name is written in another way or a fork uses another one, its numbers were not checked: `shared/blacklist.lua: Config.Blacklist was not found`.
 
 | Status | What to do |
 | --- | --- |

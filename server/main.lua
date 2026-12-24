@@ -45,18 +45,21 @@ local function sendRanges()
   end)
 end
 -- The configuration files of the clothing resource whose numbers are checked. See docs/config-report.md.
-local CONFIG_FILES = { "shared/blacklist.lua", "shared/whitelist.lua" }
-local OPTIONAL = { ["shared/whitelist.lua"] = true } -- only 6.x has it
+-- `table` is the table that each one must have. `optional`: only 6.x has the file.
+local CONFIG_FILES = {
+  { name = "shared/blacklist.lua", table = "Blacklist" },
+  { name = "shared/whitelist.lua", table = "Whitelist", optional = true },
+}
 local REPORT = "reports/config.txt"
 
 -- Reads the files of the clothing resource, never writes them, and saves the report in the folder of wardlock.
 local function reportConfig()
   local resource, files = Config.ClothingResource, {}
-  for _, name in ipairs(CONFIG_FILES) do
-    local text = LoadResourceFile(resource, name)
-    if text or not OPTIONAL[name] then
-      local config, err = Wardlock.ConfigReport.load(text, name)
-      files[#files + 1] = { name = name, config = config, error = err }
+  for _, file in ipairs(CONFIG_FILES) do
+    local text = LoadResourceFile(resource, file.name)
+    if text or not file.optional then
+      local config, err = Wardlock.ConfigReport.load(text, file.name)
+      files[#files + 1] = { name = file.name, table = file.table, config = config, error = err }
     end
   end
   local result = Wardlock.ConfigReport.check(files, function(...) return converter:convert(...) end)

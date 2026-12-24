@@ -34,12 +34,12 @@ local female = {
   props = { bracelets = { { drawables = { 13 } } } },
 }
 local files = {
-  { name = "shared/blacklist.lua", config = {
+  { name = "shared/blacklist.lua", table = "Blacklist", config = {
     WardlockList = 3, Blacklist = { male = male, female = female },
     Whitelist = { male = { hair = { { drawables = { 14 } } } } },
   } },
   { name = "shared/bad.lua", error = "syntax error" },
-  { name = "shared/empty.lua", config = { Blacklist = { male = {} } } },
+  { name = "shared/empty.lua", table = "Blacklist", config = { Blacklist = { male = {} } } },
 }
 local calls = {}
 local function convert(list, model, kind, slot, number)
@@ -100,11 +100,13 @@ same(calls[13][4], 3)
 same(calls[14][3], "prop")
 same(calls[14][4], 7)
 local defaultConfig = { Blacklist = { male = { hair = { { drawables = { 20 } } } } } }
-Report.check({ { name = "default.lua", config = defaultConfig } }, convert)
+Report.check({ { name = "default.lua", table = "Blacklist", config = defaultConfig } }, convert)
 same(calls[16][1], 1, "default list")
 
 local numericConfig = { Blacklist = { male = { hair = { { drawables = { 1.5, "x", 5.0 } } } } } }
-local numeric = Report.check({ { name = "bad-numbers", config = numericConfig } }, function(_, _, _, _, number)
+local numeric = Report.check({
+  { name = "bad-numbers", table = "Blacklist", config = numericConfig },
+}, function(_, _, _, _, number)
   assert(number == 5 and math.type(number) == "integer", "convert should receive integer 5")
   return { number = number, status = "ok" }
 end)
@@ -132,3 +134,25 @@ local clean, cleanMustFix = Report.text({ entries = {}, failed = {}, unchanged =
 same(cleanMustFix, false)
 same(clean, "wardlock: numbers in the clothing configuration, compared with clothing list 1\n"
   .. "Nothing to fix.\n2 numbers did not move\n")
+
+-- A file that runs without its table was not checked, so the report cannot say that everything is right.
+local function reportOf(source, name, tableName)
+  local loaded, loadError = Report.load(source, name)
+  local checked = Report.check({ { name = name, table = tableName, config = loaded, error = loadError } }, convert)
+  return Report.text(checked, 2)
+end
+local TITLE = "wardlock: numbers in the clothing configuration, compared with clothing list 2\n"
+for source, want in pairs({
+  ["Config.BlackList = { male = {} }"] = "Blacklist",
+  ["Config.Blacklist = 5"] = "Blacklist",
+  ["Config = nil"] = "Blacklist",
+  ["Config = 5"] = "Blacklist",
+  [""] = "Whitelist",
+}) do
+  local report, fix = reportOf(source, "file.lua", want)
+  same(report, TITLE .. "file.lua: Config." .. want .. " was not found\n0 numbers did not move\n", source)
+  same(fix, true, source)
+end
+local emptyTable, emptyFix = reportOf("Config.Blacklist = {}", "file.lua", "Blacklist")
+same(emptyTable, TITLE .. "Nothing to fix.\n0 numbers did not move\n", "an empty table is right")
+same(emptyFix, false)

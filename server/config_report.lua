@@ -93,16 +93,22 @@ local function scanList(result, convert, file, list, tableName, listConfig)
   end
 end
 
+-- Each file is { name, table, config } or { name, error }. `table` is the table of `Config` that the file must have:
+-- without it nothing would be checked, and the report would look right.
 function ConfigReport.check(files, convert)
   local result = { entries = {}, unchanged = 0, failed = {} }
   for _, file in ipairs(files) do
     if file.error then
       result.failed[#result.failed + 1] = { file = file.name, error = file.error }
-    elseif type(file.config) == "table" then
-      local list = file.config.WardlockList
+    else
+      local config = type(file.config) == "table" and file.config or {}
+      if type(config[file.table]) ~= "table" then
+        result.failed[#result.failed + 1] = { file = file.name, table = file.table }
+      end
+      local list = config.WardlockList
       if list == nil then list = 1 end
-      scanList(result, convert, file.name, list, "Blacklist", file.config.Blacklist)
-      scanList(result, convert, file.name, list, "Whitelist", file.config.Whitelist)
+      scanList(result, convert, file.name, list, "Blacklist", config.Blacklist)
+      scanList(result, convert, file.name, list, "Whitelist", config.Whitelist)
     end
   end
   return result
@@ -112,7 +118,8 @@ function ConfigReport.text(result, current)
   local mustFix = #result.entries > 0 or #result.failed > 0
   local lines = { "wardlock: numbers in the clothing configuration, compared with clothing list " .. tostring(current) }
   for _, failed in ipairs(result.failed) do
-    lines[#lines + 1] = failed.file .. ": could not be read: " .. failed.error
+    lines[#lines + 1] = failed.file .. ": "
+      .. (failed.table and ("Config.%s was not found"):format(failed.table) or "could not be read: " .. failed.error)
   end
   local groups, groupOrder = {}, {}
   for _, entry in ipairs(result.entries) do
