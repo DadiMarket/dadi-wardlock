@@ -44,6 +44,7 @@ It runs on FiveM Legacy, not on GTAV Enhanced, and does not depend on any framew
 | Permanent IDs | Built and tested on MariaDB and MySQL. Nothing uses them yet |
 | Number converter | Built. Nothing uses it yet |
 | Reading and writing the clothes of illenium-appearance | Built. Nothing uses it yet |
+| Reading and writing the clothes of qb-clothing | Built. Nothing uses it yet |
 | Blocking saves on illenium-appearance 5.x | Built. Nothing opens them yet, so do not use it |
 | Export for the presets of other resources | Built, on the client and on the server. Not tried in game |
 | Configuration numbers report | Built. Not tried on a real server |

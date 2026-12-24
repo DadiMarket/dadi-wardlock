@@ -11,6 +11,7 @@
 | [Backup](backup.md) | API, table, and how a record is changed and restored |
 | [Migration](correction.md) | How the saved clothes move to the current list, the dry run, the report, and interruptions |
 | [illenium-appearance](illenium-appearance.md) | What each version saves, what wardlock does, and how saves are blocked on 5.x |
+| [qb-clothing](qb-clothing.md) | What it saves, and what wardlock changes |
 | [Presets](presets.md) | Job outfits, exports for other resources, and the list of each preset |
 | [Configuration numbers report](config-report.md) | The numbers of the blacklist and the whitelist that must be fixed |
 

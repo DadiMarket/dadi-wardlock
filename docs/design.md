@@ -50,7 +50,7 @@ If some records were saved before the change and others after it, a single list 
 | System | Where it saves | Note |
 | --- | --- | --- |
 | **illenium-appearance (first)** | See [illenium-appearance](illenium-appearance.md) | Handles collections since 6.0.0, but not for data saved before that |
-| qb-clothing | `playerskins`, `player_outfits` | Same tables, different format |
+| qb-clothing | See [qb-clothing](qb-clothing.md) | Same tables as illenium-appearance, different format. It only saves global numbers |
 | esx_skin / skinchanger | `users.skin`, uniforms in `job_grades` | One field per garment (`torso_1`, `torso_2`) |
 
 qb-clothing and esx_skin / skinchanger come after illenium-appearance.
