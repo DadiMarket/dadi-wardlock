@@ -9,14 +9,30 @@ return function()
     end
     return result
   end
-  function db.query(sql)
+  -- One page of garments, in the order of the primary key.
+  local function page(sql, values)
+    local id, list = values[1], values[3]
+    local limit = tonumber(sql:match("ORDER BY `id`, `first_list` LIMIT (%d+)$"))
+    assert(limit < 1000 and #values == 3 and values[2] == id)
+    local rows, result = copy(db.garments), {}
+    table.sort(rows, function(a, b)
+      if a.id ~= b.id then return a.id < b.id end
+      return a.first_list < b.first_list
+    end)
+    for _, row in ipairs(rows) do
+      if #result < limit and (row.id > id or row.id == id and row.first_list > list) then result[#result + 1] = row end
+    end
+    return result
+  end
+  function db.query(sql, values)
     if db.broken then error("no connection") end
     if sql:find("CREATE TABLE IF NOT EXISTS", 1, true) then
       db.created = db.created + 1
       return {}
     end
-    return copy(assert(sql:find("FROM `wardlock_lists`", 1, true) and db.lists
-      or sql:find("FROM `wardlock_garments`", 1, true) and db.garments, sql))
+    if sql:find("FROM `wardlock_garments`", 1, true) then return page(sql, values) end
+    assert(sql:find("FROM `wardlock_lists`", 1, true), sql)
+    return copy(db.lists)
   end
   function db.transaction(queries)
     db.transactions = db.transactions + 1
@@ -25,22 +41,20 @@ return function()
     if db.during then db.during() end
     local first = queries[1].values
     for _, row in ipairs(db.lists) do if row.number == first[1] then return false end end
-    for i, item in ipairs(queries) do
-      local columns = i == 1 and 3 or 7
-      local _, marks = item.query:gsub("%?", "")
-      assert(marks == #item.values and marks % columns == 0 and marks > 0, "wrong number of values")
-      db.largest = math.max(db.largest, marks)
-      for at = 1, #item.values, columns do
-        local v = table.move(item.values, at, at + columns - 1, 1, {})
-        if i == 1 then
-          assert(item.query:find("INTO `wardlock_lists`", 1, true))
-          db.lists[#db.lists + 1] = { number = v[1], build = v[2], content = v[3] }
-        else
-          assert(item.query:find("INTO `wardlock_garments`", 1, true))
-          db.garments[#db.garments + 1] = { id = v[1], first_list = v[2], ped = v[3], kind = v[4], slot = v[5],
-            collection = v[6], local_index = v[7] }
-        end
+    assert(queries[1].query:find("INTO `wardlock_lists`", 1, true) and #first == 3)
+    db.lists[#db.lists + 1] = { number = first[1], build = first[2], content = first[3] }
+    for i = 2, #queries do
+      local sql, rows = queries[i].query, 0
+      assert(sql:find("INTO `wardlock_garments`", 1, true) and #queries[i].values == 0 and not sql:find("?", 1, true))
+      for id, list, ped, kind, slot, name, index in
+        sql:gmatch("%((%d+), (%d+), '([%w_]+)', '(%l+)', (%d+), X'(%x*)', (%d+)%)") do
+        rows = rows + 1
+        db.garments[#db.garments + 1] = { id = math.tointeger(id), first_list = math.tointeger(list), ped = ped,
+          kind = kind, slot = math.tointeger(slot), local_index = math.tointeger(index),
+          collection = name:gsub("%x%x", function(byte) return string.char(tonumber(byte, 16)) end) }
       end
+      assert(rows > 0 and select(2, sql:gsub("%(", "")) == rows + 1, "a row was not understood")
+      db.largest = math.max(db.largest, rows)
     end
     return true
   end

@@ -181,7 +181,42 @@ for i = 1, 1000 do many[i] = 1 end
 registry = Registry.load(db)
 same(select(2, registry:register(build({ "", many }))), 24000)
 same(#db.garments, 24000)
-same(db.largest, 3500)
+same(db.largest, 500)
+restarted = Registry.load(db) -- in pages
+same(id(restarted, "", 999), id(registry, "", 999))
+same(restarted.lastId, 24000)
+
+-- The name of a collection comes from a client: it cannot change the query.
+local evil = "x') -- ? é (9 'a\\"
+db = database()
+registry = Registry.load(db)
+same(select(2, registry:register(build(base, { evil, { 1 } }))), 72)
+same(#db.garments, 72)
+same((Registry.load(db):positionOf(id(registry, evil, 0))), evil)
+
+-- The work is spread over frames. If it stops at any of them, the list is saved completely or not at all.
+db = database()
+Registry.load(db):register(build(base))
+local before, after = #db.garments, 4800
+local some = table.move(many, 1, 200, 1, {})
+local frames = 0
+repeat
+  registry = Registry.load(db, function() if coroutine.isyieldable() then coroutine.yield() end end)
+  local work = coroutine.create(function() return registry:register(build({ "", some })) end)
+  for _ = 0, frames do assert(coroutine.resume(work)) end
+  local finished = coroutine.status(work) == "dead"
+  same(registry.current, finished and 2 or 1)
+  same(registry:text(), db.lists[registry.current].content)
+  local stored = #db.lists == 2
+  same(#db.garments, stored and after or before)
+  same(Registry.load(db).current, #db.lists)
+  if stored and not finished then -- stopped after saving: it is there after a restart
+    same(id(registry, "", 199), nil)
+    assert(id(Registry.load(db), "", 199))
+  end
+  frames = frames + 1
+until stored
+assert(frames > 8, "4,800 garments cannot be done in a few frames: " .. frames)
 
 -- Together with the converter: a saved number follows its garment.
 dofile("server/converter.lua")

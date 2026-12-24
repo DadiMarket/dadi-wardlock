@@ -6,7 +6,8 @@ Registry.__index = Registry
 Wardlock.Registry = Registry
 
 local List = Wardlock.ClothingList
-local ROWS = 500 -- garments in one query
+local ROWS = 500 -- garments in one query. oxmysql warns when it reads 1000 rows or more
+local STEP = 1000 -- garments in one server frame
 
 local LISTS = [[
 CREATE TABLE IF NOT EXISTS `wardlock_lists` (
@@ -30,34 +31,51 @@ CREATE TABLE IF NOT EXISTS `wardlock_garments` (
   UNIQUE KEY `one_garment` (`ped`, `kind`, `slot`, `collection`, `local_index`, `first_list`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin]]
 
+-- One page of garments, after an ID and its list. It follows the primary key.
+local PAGE = "SELECT `id`, `first_list`, `ped`, `kind`, `slot`, `collection`, `local_index` FROM `wardlock_garments` "
+  .. "WHERE `id` >= ? AND (`id` > ? OR `first_list` > ?) ORDER BY `id`, `first_list` LIMIT " .. ROWS
+
 local function place(ped, kind, slot, collection, index)
   return ("%s\n%s\n%d\n%s\n%d"):format(ped, kind, slot, collection, index)
 end
 
--- Rows have to be added in the order of their lists.
+-- Waits for the next frame each STEP garments.
+local function count(self)
+  self.counted = self.counted + 1
+  if self.counted % STEP == 0 then self.pause() end
+end
+
+-- The rows of an ID have to be added in the order of their lists.
 local function remember(self, row)
   local key = place(row.ped, row.kind, row.slot, row.collection, row.local_index)
-  self.byPlace[key] = self.byPlace[key] or {}
-  table.insert(self.byPlace[key], row)
+  local rows = self.byPlace[key] or {}
+  self.byPlace[key] = rows
+  local at = #rows + 1
+  while at > 1 and rows[at - 1].first_list > row.first_list do at = at - 1 end
+  table.insert(rows, at, row)
   self.byId[row.id] = row
   self.lastId = math.max(self.lastId, row.id)
 end
 
 -- Creates the tables if they do not exist, and reads what they have. `db` is the one of server/backup.lua.
+-- `pause` waits for the next server frame, so the work does not stop the server. Without it, nothing waits.
 -- `current` is the number of the last list, or 0. It raises an error if the database fails.
-function Registry.load(db)
+function Registry.load(db, pause)
   db.query(LISTS, {})
   db.query(GARMENTS, {})
-  local self = setmetatable({ db = db, current = 0, texts = {}, lists = {}, byPlace = {}, byId = {}, lastId = 0 },
-    Registry)
+  local self = setmetatable({ db = db, pause = pause or function() end, counted = 0, current = 0, texts = {},
+    lists = {}, byPlace = {}, byId = {}, lastId = 0 }, Registry)
   for _, row in ipairs(db.query("SELECT `number`, `build`, `content` FROM `wardlock_lists` ORDER BY `number`", {})) do
     self.texts[row.number] = { build = row.build, content = row.content }
     self.current = row.number
   end
-  for _, row in ipairs(db.query("SELECT `id`, `first_list`, `ped`, `kind`, `slot`, `collection`, `local_index` "
-    .. "FROM `wardlock_garments` ORDER BY `first_list`, `id`", {})) do
-    remember(self, row)
-  end
+  local id, list = 0, 0
+  repeat
+    local rows = db.query(PAGE, { id, id, list })
+    for _, row in ipairs(rows) do remember(self, row) end
+    if #rows > 0 then id, list = rows[#rows].id, rows[#rows].first_list end
+    self.pause()
+  until #rows < ROWS
   return self
 end
 
@@ -106,6 +124,7 @@ local function newGarments(self, list, number)
       for s, slot in ipairs(ped[kind]) do
         for c, textures in ipairs(slot.textures) do
           for index = 0, #textures - 1 do
+            count(self)
             local rowsHere = self.byPlace[place(model, kind, s - 1, ped.collections[c], index)]
             local last = rowsHere and rowsHere[#rowsHere]
             -- The last garment of this position can have moved to another one.
@@ -122,6 +141,24 @@ local function newGarments(self, list, number)
   return rows
 end
 
+-- The values are written in the query, because as parameters they would be about 100,000 in one call to oxmysql.
+-- The collection comes from a client, so it goes in hexadecimal. The rest are numbers and names of wardlock.
+local function insertGarments(self, rows, first, last)
+  local values = {}
+  for i = first, last do
+    local row = rows[i]
+    local collection = row.collection:gsub(".", function(char) return ("%02X"):format(char:byte()) end)
+    values[#values + 1] = ("(%d, %d, '%s', '%s', %d, X'%s', %d)"):format(
+      row.id, row.first_list, row.ped, row.kind, row.slot, collection, row.local_index)
+    count(self)
+  end
+  return {
+    query = "INSERT INTO `wardlock_garments` (`id`, `first_list`, `ped`, `kind`, `slot`, `collection`, "
+      .. "`local_index`) VALUES " .. table.concat(values, ", "),
+    values = {},
+  }
+end
+
 -- Stores a checked list and gives an ID to the garments that are new, all or nothing. The others keep theirs.
 -- Returns the number of the list and how many garments are new, or nil and the reason.
 -- The same text as the last list changes nothing.
@@ -136,24 +173,17 @@ function Registry:register(list)
     values = { number, list.build, text },
   } }
   for first = 1, #rows, ROWS do
-    local marks, values = {}, {}
-    for i = first, math.min(first + ROWS - 1, #rows) do
-      local row = rows[i]
-      marks[#marks + 1] = "(?, ?, ?, ?, ?, ?, ?)"
-      table.move({ row.id, row.first_list, row.ped, row.kind, row.slot, row.collection, row.local_index },
-        1, 7, #values + 1, values)
-    end
-    queries[#queries + 1] = {
-      query = "INSERT INTO `wardlock_garments` (`id`, `first_list`, `ped`, `kind`, `slot`, `collection`, "
-        .. "`local_index`) VALUES " .. table.concat(marks, ", "),
-      values = values,
-    }
+    queries[#queries + 1] = insertGarments(self, rows, first, math.min(first + ROWS - 1, #rows))
   end
   -- Two lists at the same time would have the same number, so the database rejects the second one.
   local ok, saved = pcall(self.db.transaction, queries)
   if not ok or saved ~= true then return nil, "the clothing list could not be saved in the database" end
 
+  -- The new list is the current one only when all its garments are in memory.
+  for _, row in ipairs(rows) do
+    remember(self, row)
+    count(self)
+  end
   self.current, self.texts[number] = number, { build = list.build, content = text }
-  for _, row in ipairs(rows) do remember(self, row) end
   return number, #rows
 end

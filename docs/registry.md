@@ -50,13 +50,19 @@ The file hashes are not stored yet (#20).
 
 Two lists at the same time would have the same number, so the database rejects the second one.
 
+The work is spread over several server frames, 1,000 garments in each one, so the server does not stop:
+
+- If the resource stops before the transaction, nothing was written. If it stops after it, the list is complete in the database and is read at the next start. `registry.current` changes last, when all the garments are in memory.
+- The garments are written as text in the queries, 500 in each one, and not as parameters. With 15,000 garments, parameters would be about 100,000 values in one call to oxmysql. The name of the collection comes from a client, so it is written in hexadecimal and cannot change the query.
+- At the start, the garments are read in pages of 500 rows. oxmysql warns when a query returns 1,000 rows or more (`mysql_resultset_warning`).
+
 **Limit.** The registry only knows positions. If a garment is inserted in the middle of a pack, the ones after it get the ID of another garment. #20 finds those changes, and pauses the pack when in doubt, before the list is registered. Until then, wardlock must not correct clothes.
 
 ## API
 
 | Function | What it does |
 | --- | --- |
-| `Wardlock.Registry.load(db)` | Creates the tables if they do not exist, reads them, and returns the registry. It raises an error if the database fails |
+| `Wardlock.Registry.load(db, pause)` | Creates the tables if they do not exist, reads them, and returns the registry. `pause` waits for the next server frame, also in `register`; without it, nothing waits. It raises an error if the database fails |
 | `registry.current` | Number of the last list, or 0 |
 | `registry:text()` | Text of the last list, or `nil` |
 | `registry:list(number)` | A stored list, or `nil`. It must not be changed |

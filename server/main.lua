@@ -101,7 +101,7 @@ local function askPlayers(first)
 end
 
 CreateThread(function()
-  local ok, result = pcall(Wardlock.Registry.load, Wardlock.Database)
+  local ok, result = pcall(Wardlock.Registry.load, Wardlock.Database, function() Wait(0) end)
   if not ok then
     print("[wardlock] stopped: the garment registry could not be read: " .. tostring(result))
     return
