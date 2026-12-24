@@ -103,13 +103,23 @@ One case cannot be detected without hashes: if two garments with the same number
 
 ## Reading the files
 
-The [FiveM sandbox documentation](https://docs.fivem.net/docs/developers/sandbox/) allows a server script to list (`io.readdir`) and open (`io.open`) files from another resource, in read mode. **To be verified** on a real server:
+The [FiveM sandbox documentation](https://docs.fivem.net/docs/developers/sandbox/) allows a server script to list (`io.readdir`) and open (`io.open`) files from another resource, in read mode. **Tested on a real server** (#5), with an open clothing pack of 7,854 models and textures, and an escrowed pack of peds:
 
-- Reading binary files, and whether `file:seek` works with files of another resource.
-- How long it takes to open about 30,000 files and read their samples inside FiveM, on an SSD and on a hard disk.
-- How the collection and local index are obtained from the file names and the `.ymt` and `.meta` files.
+- Binary files can be read, and `file:seek` works with files of another resource. There were no errors in 4 GB.
+- The fingerprints of the open pack (3 GB) took 3.6 seconds of work on an SSD, spread over 34 seconds so the server keeps running. The files were probably already in memory.
+- XXH64 runs at about 110 MB/s. Reading large files in full caused freezes of about 200 ms, so wardlock never does it.
+- Reading everything twice gave the same fingerprints.
 
-[Escrow](https://docs.fivem.net/docs/server-manual/asset-escrow/) encrypts `.ydd` files. An encrypted file can still be hashed, but a new version of the pack may give a different hash for the same garment. `.ytd` files are not on the list of supported types, so textures should remain comparable, and rule 3 would recognize the garment. **To be verified** with a real pack.
+The file names give the ped, the collection, the slot and an index:
+
+```text
+stream/<ped>_<collection>/<ped>_<collection>^<slot>_<index>_<u|r>.ydd
+stream/<ped>_<collection>/<ped>_<collection>^<slot>_diff_<index>_<texture>_<suffix>.ytd
+```
+
+**To be verified** (#48): that this index is the local index of the natives, and how long the fingerprints take when the files are not in memory, on an SSD and on a hard disk.
+
+[Escrow](https://docs.fivem.net/docs/server-manual/asset-escrow/) encrypts `.ydd` files. An encrypted file can still be hashed, but a new version of the pack may give a different hash for the same garment. `.ytd` files are not on the list of supported types, so textures should remain comparable, and rule 3 would recognize the garment. In the escrowed pack of the test, all the `.ydd` files were encrypted and none of the `.ytd` were. **To be verified** (#48) with a clothing pack, and with two versions of the same one.
 
 ### File fingerprints
 
@@ -124,7 +134,7 @@ The clothing packs of a real server with more than 100 daily players have about 
 - 6,690 files share their fingerprint with another one. They were read in full, and all of them are exact copies: no two different files had the same fingerprint. Reading them in full would not tell them apart, so wardlock does not do it.
 - 766 garments have an identical copy, with the same model and textures. 63 of them have it inside their own collection.
 - Two older packs were compared with the current ones. In one, the collection had been renamed and two hats had another number, and the fingerprints found both. In the other, nothing had changed.
-- Hashing the samples of all the files took about 1 second in Lua 5.4 on a desktop computer. The time to read them inside FiveM is still to be verified.
+- Hashing the samples of all the files took about 1 second in Lua 5.4 on a desktop computer. For the time inside FiveM, see [Reading the files](#reading-the-files).
 
 The scan runs in small steps, so it does not freeze the server.
 
