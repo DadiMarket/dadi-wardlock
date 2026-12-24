@@ -17,13 +17,15 @@ When a pack is added or removed, the load order changes, or the game build is up
 
 ## The idea
 
-Save each garment by its **collection** (the pack's internal name) and its **index within that collection**, and work out the global number on every load. `my_pack` + `12` is still the same jacket even if everything around it moves.
+Give each garment a permanent ID based on a **hash of its files**. The number only says where the garment is today. If it moves, wardlock finds the same hash in its new place and updates what players have saved, so they keep the same clothes and outfits.
 
 ## What it will do
 
-- Take a snapshot of the server's clothing catalog.
-- Convert clothes that are already saved, using that snapshot.
-- Correct the numbers when the catalog changes.
+- Register every garment on the server with its hash.
+- Detect garments that moved, even if a pack was renamed or renumbered internally.
+- Correct clothes and outfits that are already saved.
 - Report garments that no longer exist, without deleting what the player had.
+
+The first version will support [illenium-appearance](https://github.com/iLLeniumStudios/illenium-appearance) 5.x and 6.x.
 
 See [docs/design.md](docs/design.md) for the details.
