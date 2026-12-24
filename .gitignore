@@ -1,0 +1,9 @@
+node_modules/
+*.log
+.env
+.vscode/
+.idea/
+.DS_Store
+# Copias y exportaciones con datos de jugadores
+backups/
+*.sql.gz
