@@ -61,7 +61,6 @@ qb-clothing and esx_skin / skinchanger come after illenium-appearance.
 
 - It only supports the latest game build, so the owner cannot start a server with the previous build to register the clothing before an update, as [Main limitation](#main-limitation) requires.
 - When a pack has a `stream_enhanced` folder, it loads it instead of `stream`, and the file scanner (#31) reads `stream`.
-- Escrow is not implemented there yet (#3).
 
 Not checked: whether the collection natives, and the order of the collections, are the same on Enhanced. The decision and its reasons are in #43.
 
@@ -69,7 +68,16 @@ wardlock clears what it stores by player ID when the player leaves.
 
 **No framework.** wardlock does not depend on QBCore, Qbox, ESX or ox_core, and does not call their functions. Each adapter belongs to a clothing system, not to a framework, and works with the tables that exist, such as `playerskins` or `users`. Admin permissions use the ACE permissions of FiveM (#15).
 
+## License and support
+
+**wardlock is open source, under the [GPL-3.0](../LICENSE).** Anyone can use, change and sell it. Whoever distributes a copy, changed or not, has to give its code under the same license. The decision is in #3.
+
+- **No escrow.** All the files are open, so there is no list of files that the server owner can edit.
+- **Numbered versions.** The number is in `fxmanifest.lua`. The [security policy](../SECURITY.md#supported-versions) says which ones get fixes.
+- **Official support** comes from Dadi Market.
+
+This is only about wardlock. The clothing packs of a server can have escrow: see [File fingerprints](fingerprints.md#reading-the-files).
+
 ## Open decisions
 
-- Whether to sell it with escrow or release it as open source, and under which license (#3).
 - How long the copies of the backup are kept (#55).

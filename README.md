@@ -65,3 +65,9 @@ Run `scripts/setup.sh` once after cloning, and `scripts/check.sh` to run the che
 ## Security
 
 Report vulnerabilities in private, as [SECURITY.md](SECURITY.md) explains.
+
+## License
+
+wardlock is open source, under the [GNU General Public License v3.0](LICENSE). It is published in numbered versions, with official support from Dadi Market.
+
+Copyright (C) 2026 Dadi Market
