@@ -1,0 +1,52 @@
+name: discussion changes
+
+# Labels, issues and reviews change without a commit, so the check has to run again.
+on:
+  issues:
+    types: [labeled, unlabeled, closed, reopened]
+  pull_request_review:
+    types: [submitted, dismissed]
+
+permissions:
+  actions: write
+  issues: write
+  pull-requests: read
+
+env:
+  GH_TOKEN: ${{ github.token }}
+  GH_REPO: ${{ github.repository }}
+
+jobs:
+  keep-open:
+    if: >-
+      github.event_name == 'issues' && github.event.action == 'closed' &&
+      contains(github.event.issue.labels.*.name, 'needs-decision')
+    runs-on: ubuntu-latest
+    env:
+      ISSUE: ${{ github.event.issue.number }}
+    steps:
+      - name: Open the issue again
+        run: |
+          gh issue reopen "$ISSUE" --comment "Opened again because it has the \`needs-decision\` label. Write the decision in the issue and remove the label before closing it. If its card moved to *Done*, move it back."
+
+  check-again:
+    runs-on: ubuntu-latest
+    env:
+      ISSUE: ${{ github.event.issue.number }}
+      HEAD: ${{ github.event.pull_request.head.sha }}
+    steps:
+      - name: Run the discussion check again
+        run: |
+          if [[ -n "$HEAD" ]]; then
+            heads="$HEAD"
+          else
+            heads="$(gh api "repos/$GH_REPO/pulls?state=open&per_page=100" --paginate |
+              jq -r --arg issue "$ISSUE" '.[] | select(.head.ref | test("^[a-z]+/" + $issue + "-")) | .head.sha')"
+          fi
+          for head in $heads; do
+            run="$(gh api "repos/$GH_REPO/actions/workflows/discussion.yml/runs?head_sha=$head&event=pull_request" \
+              --jq '.workflow_runs[0].id // empty')"
+            [[ -n "$run" ]] || continue
+            gh run watch "$run" >/dev/null 2>&1 || true
+            gh run rerun "$run"
+          done

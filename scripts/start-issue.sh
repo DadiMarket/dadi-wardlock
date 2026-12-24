@@ -7,7 +7,7 @@ set -euo pipefail
 issue="${1:?usage: start-issue.sh <issue> <type>}"
 type="${2:?usage: start-issue.sh <issue> <type>}"
 repo="DadiMarket/dadi-wardlock"
-max_in_progress=2
+max_in_progress=5
 [[ "$issue" =~ ^[1-9][0-9]*$ ]] || { echo "start-issue: the issue must be a number" >&2; exit 1; }
 stop() {
   echo "start-issue: $*" >&2
@@ -22,6 +22,7 @@ data="$(gh api graphql -F n="$issue" -f query='query($n: Int!) {
       assignees(first: 10) { nodes { login } } } } } } } }
   repository(owner: "DadiMarket", name: "dadi-wardlock") { issue(number: $n) { title state
     assignees(first: 10) { nodes { login } }
+    labels(first: 20) { nodes { name } }
     blockedBy(first: 50) { nodes { number state } }
     projectItems(first: 10) { nodes { id project { number }
       status: fieldValueByName(name: "Status") { ... on ProjectV2ItemFieldSingleSelectValue { name } }
@@ -36,6 +37,10 @@ status="$(get "$card | .status.name")"
 [[ "$(get "$card | .executor.name")" != Human ]] || stop "#$issue is for a person, not an agent"
 blockers="$(get '[.data.repository.issue.blockedBy.nodes[] | select(.state == "OPEN") | "#\(.number)"] | join(" ")')"
 [[ -z "$blockers" ]] || stop "#$issue is blocked by $blockers"
+labels=" $(get '[.data.repository.issue.labels.nodes[].name] | join(" ")') "
+if [[ "$labels" == *" needs-decision "* && "$labels" != *" research "* ]]; then
+  stop "#$issue has an open question; decide it and remove needs-decision first"
+fi
 others="$(get '[.data.repository.issue.assignees.nodes[].login | select(. != $me)] | join(" ")')"
 [[ -z "$others" ]] || stop "#$issue is assigned to $others"
 mine="$(get '[.data.organization.projectV2.items.nodes[] | select(any(.content.assignees.nodes[]?; .login == $me))] | length')"

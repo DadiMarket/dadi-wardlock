@@ -51,12 +51,23 @@ If a review asks for changes, the card stays in *In review* until they are done.
 | Task | Task | `task` | Setup, documentation, refactors, tests |
 | Research or decision | Task | `research` | A question to answer before building |
 
-The forms add the label. Two more labels exist: `needs-info` is added and removed automatically when an issue does not follow its template, and `size-exception` allows a big pull request.
+The forms add the label. Three more labels exist: `needs-decision` marks an [open question](#open-questions), `needs-info` is added and removed automatically when an issue does not follow its template, and `size-exception` allows a big pull request.
 
 - **Title:** says the result in plain words, without a prefix: `Clothing catalog snapshot`.
 - **Dependencies:** use GitHub's *Blocked by* relationship, not text in the body.
 - **Changes of scope:** edit the issue body, so it is always current. Use comments for discussion and findings.
-- **Closing without a pull request:** decisions and research may close with a comment that links the result.
+- **Closing without a pull request:** research and decisions can close when the issue body says `**Decision:** ...` and `needs-decision` is removed.
+
+## Open questions
+
+Issues hold the discussion. Pull requests only apply what an issue has already decided.
+
+- An open question lives in an open issue with the `needs-decision` label. The research form adds it.
+- If a question appears in a pull request, solve it there before merging, or move it to a new research issue and link it.
+- Do not discuss in closed issues. Open them again, or create a new one.
+- To close a question, both maintainers agree, the issue body says `**Decision:** ...`, and the label is removed.
+- A pull request cannot be merged while its issue is closed, blocked or has `needs-decision`, or while a review comment is not resolved.
+- If an issue is closed with `needs-decision`, GitHub opens it again.
 
 ## Branches and commits
 
@@ -72,6 +83,7 @@ The forms add the label. Two more labels exist: `needs-info` is added and remove
 - At most 400 changed lines, not counting tests and docs. If it cannot be split, add the `size-exception` label and explain why.
 - Open it as a draft while work is unfinished.
 - Merge with **squash**, and only when all checks pass. Agents only merge when their maintainer tells them to.
+- Merge with `scripts/merge-pr.sh <pull request>`, not with the button on GitHub. It checks everything again first, also that nothing changed after the approval.
 - For *Agent + human test*, the maintainer writes the result of the test in the pull request before merging.
 
 ### Who reviews
@@ -99,6 +111,7 @@ The forms add the label. Two more labels exist: `needs-info` is added and remove
 | `conventions` on GitHub | Branch, title, body, commits, files and size of every pull request |
 | `lua` on GitHub | Lint, tests outside the game, and the version in `fxmanifest.lua` |
 | `pull request` on GitHub | Checks nothing: it assigns the author and copies the labels of the issue |
+| `discussion` on GitHub | Nothing is pending in the issue or in the review. It runs again when they change |
 | `issues` on GitHub | Template, label and title of every issue |
 
 ### Lua
@@ -115,7 +128,7 @@ The rules are in `scripts/conventions/`, shared by the hooks and GitHub. Do not 
 
 ## Maintainers
 
-- Review before starting something new. The limit is two cards in *In progress* and two in *In review* per maintainer.
+- Review before starting something new. The limit is five cards in *In progress* per maintainer.
 - The assignee is responsible for the work, including what their agents do.
 - After merging, move the issues that are now unblocked to *Ready*.
 - Order the *Ready* column by hand: that order is the priority.

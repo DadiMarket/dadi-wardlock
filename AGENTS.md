@@ -14,6 +14,8 @@ Read [CONTRIBUTING.md](CONTRIBUTING.md) for the workflow and [docs/design.md](do
 ## Working
 
 - For a bug, reproduce it before changing anything.
+- The issue holds the discussion, not the pull request. Write questions, options and answers there.
+- When you find an open question, add `needs-decision` to the issue, or create a research issue and link it. Only remove the label when both maintainers agree and the issue says `**Decision:** ...`.
 - Stay within the issue's scope. If you find something else, open a new issue in *Backlog*.
 - Points marked **to be verified** in the design are not facts. Do not build on them until their issue is closed.
 - Never skip the hooks with `--no-verify`, and never touch another issue's branch or worktree.
@@ -26,7 +28,7 @@ Read [CONTRIBUTING.md](CONTRIBUTING.md) for the workflow and [docs/design.md](do
 2. Check every *Done when* point and write the evidence in the pull request: command, output or file.
 3. Say clearly what you did not test. Never mark an in-game test as done if a person did not do it.
 4. Update `docs/design.md` if the behavior or a decision changed.
-5. Open the pull request with the template, wait for its checks to pass, move the card to *In review*, ask the other maintainer for a review if "Who reviews" in `CONTRIBUTING.md` says so, and stop. Merge only if the review is approved or not needed, and your maintainer told you to. Never merge someone else's pull request.
+5. Move to an issue any question that is still open. Open the pull request with the template, wait for its checks to pass, move the card to *In review*, ask the other maintainer for a review if "Who reviews" in `CONTRIBUTING.md` says so, and stop. Merge with `scripts/merge-pr.sh`, only if the review is approved or not needed, and your maintainer told you to. Never merge someone else's pull request.
 
 When a review asks for changes, solve or answer every comment before asking for another review.
 

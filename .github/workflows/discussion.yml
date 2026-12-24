@@ -1,0 +1,25 @@
+name: discussion
+
+on:
+  pull_request:
+    types: [opened, edited, synchronize, reopened, ready_for_review]
+
+permissions:
+  contents: read
+  issues: read
+  pull-requests: read
+
+jobs:
+  discussion:
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      PR: ${{ github.event.pull_request.number }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Nothing is pending
+        shell: bash # stops if pr-state.sh fails, because it sets pipefail
+        run: scripts/pr-state.sh "$PR" | scripts/conventions/check-discussion.sh

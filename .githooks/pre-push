@@ -12,6 +12,10 @@ while read -r _ local_sha remote_ref _; do
   fi
   [[ ! "$local_sha" =~ ^0+$ ]] || continue # deleting a branch
   scripts/conventions/check-branch.sh "$branch"
+  issue="${branch#*/}"
+  if gh issue view "${issue%%-*}" --json labels --jq '.labels[].name' 2>/dev/null | grep -qx needs-decision; then
+    echo "pre-push: warning: #${issue%%-*} has needs-decision; it cannot be merged until it is decided" >&2
+  fi
   if git rev-parse --verify --quiet origin/main >/dev/null; then
     git diff --numstat "origin/main...$local_sha" | scripts/conventions/check-pr-size.sh ||
       echo "pre-push: warning: the pull request will fail unless it is split or has the size-exception label" >&2

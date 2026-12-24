@@ -2,6 +2,9 @@
 # Tests for the checks in this folder.
 set -uo pipefail
 here="$(cd "$(dirname "$0")" && pwd)"
+# Inside a hook, git points these variables to the real repository, and the tests would write in it.
+# shellcheck disable=SC2046 # one word per variable
+unset $(git rev-parse --local-env-vars)
 tmp="$(mktemp -d)"
 trap 'rm -rf "$tmp"' EXIT
 failures=0
@@ -75,6 +78,50 @@ expect fail "issue other template" issue "Catalog snapshot" research "$task"
 expect fail "issue no checkbox" issue "Catalog snapshot" task "${task/- \[ \] /}"
 expect fail "issue empty section" issue "Catalog snapshot" task "${task/$'\nB\n'/}"
 expect fail "issue prefix" issue "feat: catalog snapshot" task "$task"
+
+research=$'### Question\n\nA\n\n### Points to answer\n\nB\n\n### Done when\n\n- [ ] C\n\n### How to verify\n\nD\n'
+expect pass "research open" issue "Choose x" $'research\nneeds-decision' "$research"
+expect fail "research without decision" issue "Choose x" research "$research"
+expect pass "research decided" issue "Choose x" research "${research/$'\nB\n'/$'\n**Decision:** B\n'}"
+
+state='{"pullRequest":{"reviewDecision":null,"reviewThreads":{"nodes":[{"isResolved":true,"path":"a"}]}},
+  "issue":{"number":7,"state":"OPEN","labels":{"nodes":[{"name":"task"}]},"blockedBy":{"nodes":[{"number":3,"state":"CLOSED"}]}}}'
+discussion() { jq "$1" <<<"$state" >"$tmp/state"; "$here/check-discussion.sh" <"$tmp/state"; }
+expect pass "discussion nothing pending" discussion .
+expect pass "discussion approved" discussion '.pullRequest.reviewDecision = "APPROVED"'
+expect fail "discussion changes requested" discussion '.pullRequest.reviewDecision = "CHANGES_REQUESTED"'
+expect fail "discussion open thread" discussion '.pullRequest.reviewThreads.nodes[0].isResolved = false'
+expect fail "discussion needs-decision" discussion '.issue.labels.nodes += [{"name": "needs-decision"}]'
+expect fail "discussion closed issue" discussion '.issue.state = "CLOSED"'
+expect fail "discussion blocked issue" discussion '.issue.blockedBy.nodes[0].state = "OPEN"'
+expect fail "discussion no issue" discussion '.issue = null'
+
+expect fail "discussion no data" "$here/check-discussion.sh" </dev/null
+expect fail "discussion no pull request" discussion '.pullRequest = null'
+
+# An approval, in a temporary repository.
+repo="$tmp/approval"
+git init -q -b main "$repo"
+save() {
+  printf '%s\n' "$2" >"$repo/$1"
+  git -C "$repo" add "$1"
+  git -C "$repo" -c user.name=test -c user.email=test@localhost -c core.hooksPath=/dev/null commit -qm "$1"
+}
+approval() { (cd "$repo" && "$here/check-approval.sh" main "$approved" HEAD); }
+save base 1
+git -C "$repo" switch -qc work
+save work 1
+approved="$(git -C "$repo" rev-parse HEAD)"
+expect pass "approval same commit" approval
+git -C "$repo" switch -q main
+save other 1
+git -C "$repo" switch -q work
+git -C "$repo" -c user.name=test -c user.email=test@localhost -c core.hooksPath=/dev/null merge -q --no-edit main
+expect pass "approval only brings main" approval
+save work 2
+expect fail "approval changed later" approval
+approved=0000000000000000000000000000000000000000
+expect fail "approval unknown commit" approval
 
 ((failures == 0)) || { echo "$failures test(s) failed"; exit 1; }
 echo "conventions: all tests passed"

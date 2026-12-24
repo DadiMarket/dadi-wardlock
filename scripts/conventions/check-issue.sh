@@ -24,6 +24,9 @@ for section in "${sections[@]}"; do
   [[ -n "$text" && "$text" != "_No response_" ]] || err "the section '### ${section}' is missing or empty"
 done
 grep -qE '^- \[[ xX]\] ' <<<"$body" || err "'Done when' needs at least one '- [ ]' point"
+if [[ "$kinds" == research ]] && ! grep -qx needs-decision <<<"${ISSUE_LABELS-}" && ! grep -qF '**Decision:' <<<"$body"; then
+  err "a research issue without needs-decision has to say '**Decision:** ...'"
+fi
 if [[ "${ISSUE_TITLE-}" =~ ^[a-z]+(\([^\)]*\))?!?:\  ]]; then
   err "the title must not have a prefix such as 'feat:'"
 fi
