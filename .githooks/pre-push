@@ -19,3 +19,8 @@ while read -r _ local_sha remote_ref _; do
 done
 
 scripts/conventions/conventions_test.sh
+if command -v lua5.4 >/dev/null && command -v luacheck >/dev/null; then
+  scripts/check.sh
+else
+  echo "pre-push: lua5.4 or luacheck is missing, so the Lua checks only run on GitHub" >&2
+fi

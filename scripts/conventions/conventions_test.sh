@@ -52,6 +52,12 @@ expect fail "size 401" size "300\t101\tserver/a.lua\n"
 expect pass "size tests and docs" size "900\t0\ttests/a.lua\n900\t0\tREADME.md\n900\t0\tdocs/x\n"
 expect pass "size binary" size "-\t-\ta.png\n"
 
+files() { printf '%b' "$1" >"$tmp/files"; "$here/check-files.sh" <"$tmp/files"; }
+expect pass "files" files "server/main.lua\n.env.example\n"
+expect fail "files env" files "server/main.lua\nserver/.env\n"
+expect fail "files backup" files "backups/players.sql\n"
+expect fail "files dump" files "old/players.sql.gz\n"
+
 body=$'Closes #7\n\n## Summary\nText\n## Done when\n- [x] a: b\n## Not tested\nNothing\n## Human test\nNot needed\n## Review notes\nNone\n'
 expect pass "pr" pr main feat/7-x "feat: add x" "$body"
 expect pass "pr crlf" pr main feat/7-x "feat: add x" "${body//$'\n'/$'\r\n'}"

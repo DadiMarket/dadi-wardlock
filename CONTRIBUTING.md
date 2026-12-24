@@ -71,7 +71,7 @@ The forms add the label. Two more labels exist: `needs-info` is added and remove
 - The body follows the template and includes `Closes #N`.
 - At most 400 changed lines, not counting tests and docs. If it cannot be split, add the `size-exception` label and explain why.
 - Open it as a draft while work is unfinished.
-- A maintainer reviews and merges, using **squash**. Agents never merge.
+- A maintainer reviews and merges, using **squash**. Agents only merge when their maintainer tells them to, and all checks pass.
 - For *Agent + human test*, the maintainer writes the result of the test in the pull request before merging.
 
 ## Checks
@@ -80,9 +80,21 @@ The forms add the label. Two more labels exist: `needs-info` is added and remove
 | --- | --- |
 | `pre-commit` | Not on `main`, branch name, conflict markers, script syntax, files that may hold credentials or player data |
 | `commit-msg` | Commit message |
-| `pre-push` | No push to `main`, branch name, size (warning only), tests of the checks |
-| `conventions` on GitHub | Branch, title, body, commits and size of every pull request |
+| `pre-push` | No push to `main`, branch name, size (warning only), tests of the checks, and the Lua checks if the tools are installed |
+| `conventions` on GitHub | Branch, title, body, commits, files and size of every pull request |
+| `lua` on GitHub | Lint, tests outside the game, and the version in `fxmanifest.lua` |
+| `pull request` on GitHub | Checks nothing: it assigns the author and copies the labels of the issue |
 | `issues` on GitHub | Template, label and title of every issue |
+
+### Lua
+
+`scripts/check.sh` runs the same Lua checks as GitHub. It needs `lua5.4` and `luacheck`.
+
+- Tests are files named `tests/<name>_test.lua`. Each one runs with plain Lua 5.4 and fails with `error` or `assert`.
+- Code in `shared/` cannot use FiveM natives, so it can be tested outside the game.
+- Write standard Lua 5.4. The extensions that FiveM adds, such as `+=` or hashes in backticks, do not pass the lint.
+
+### Rules
 
 The rules are in `scripts/conventions/`, shared by the hooks and GitHub. Do not skip them with `--no-verify`. GitHub does not block a merge when a check fails on this plan, so maintainers only merge when all of them pass.
 

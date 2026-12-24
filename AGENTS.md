@@ -26,7 +26,7 @@ Read [CONTRIBUTING.md](CONTRIBUTING.md) for the workflow and [docs/design.md](do
 2. Check every *Done when* point and write the evidence in the pull request: command, output or file.
 3. Say clearly what you did not test. Never mark an in-game test as done if a person did not do it.
 4. Update `docs/design.md` if the behavior or a decision changed.
-5. Open the pull request with the template, wait for its checks to pass, move the card to *In review* and stop. Do not merge.
+5. Open the pull request with the template, wait for its checks to pass, move the card to *In review* and stop. Merge only if your maintainer told you to, and never someone else's pull request.
 
 When a review asks for changes, solve or answer every comment before asking for another review.
 

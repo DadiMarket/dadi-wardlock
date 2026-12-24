@@ -35,6 +35,11 @@ jobs:
             base64 -d <<<"$message" >"$RUNNER_TEMP/message"
             scripts/conventions/check-commit-msg.sh "$RUNNER_TEMP/message"
           done <"$RUNNER_TEMP/commits"
+      - name: Files
+        if: always()
+        run: |
+          gh api "$PR/files" --paginate --jq '.[] | select(.status != "removed") | .filename' >"$RUNNER_TEMP/names"
+          scripts/conventions/check-files.sh <"$RUNNER_TEMP/names"
       - name: Size
         if: always() && !contains(github.event.pull_request.labels.*.name, 'size-exception')
         run: |

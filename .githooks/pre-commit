@@ -15,12 +15,10 @@ fi
 # Conflict markers and trailing whitespace.
 git diff --cached --check
 
+git diff --cached --name-only --diff-filter=ACMR | scripts/conventions/check-files.sh
+
 while IFS= read -r -d '' file; do
   case "$file" in
-    .env | */.env | backups/* | *.sql.gz)
-      echo "pre-commit: $file may contain credentials or player data; do not commit it" >&2
-      exit 1
-      ;;
     *.sh | .githooks/*) git show ":$file" | bash -n ;;
   esac
 done < <(git diff --cached --name-only --diff-filter=ACMR -z)

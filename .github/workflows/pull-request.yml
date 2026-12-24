@@ -1,0 +1,29 @@
+name: pull request
+
+on:
+  pull_request:
+    types: [opened, reopened]
+
+permissions:
+  issues: write
+  pull-requests: write
+
+jobs:
+  details:
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      REPO: repos/${{ github.repository }}
+      NUMBER: ${{ github.event.pull_request.number }}
+      AUTHOR: ${{ github.event.pull_request.user.login }}
+      BRANCH: ${{ github.event.pull_request.head.ref }}
+    steps:
+      - name: Assign the author and copy the labels of the issue
+        run: |
+          gh api "$REPO/issues/$NUMBER/assignees" -f "assignees[]=$AUTHOR" --silent
+          if [[ ! "$BRANCH" =~ ^[a-z]+/([1-9][0-9]*)- ]]; then
+            echo "::warning::the branch name has no issue number"
+            exit 0
+          fi
+          gh api "$REPO/issues/${BASH_REMATCH[1]}" --jq '{labels: [.labels[].name | select(. != "needs-info")]}' |
+            gh api "$REPO/issues/$NUMBER/labels" --input - --silent
