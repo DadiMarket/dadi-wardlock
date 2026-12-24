@@ -8,6 +8,6 @@ shared_scripts { 'config.lua', 'shared/*.lua' }
 client_scripts { 'client/*.lua' }
 -- In this order: main.lua uses the others, and a pattern does not promise an order.
 server_scripts {
-  'server/backup.lua', 'server/clothing_list.lua', 'server/fingerprint.lua', 'server/list_requests.lua',
-  'server/scanner.lua', 'server/main.lua',
+  'server/backup.lua', 'server/clothing_list.lua', 'server/converter.lua', 'server/fingerprint.lua',
+  'server/list_requests.lua', 'server/scanner.lua', 'server/main.lua',
 }

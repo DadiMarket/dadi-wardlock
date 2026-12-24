@@ -6,6 +6,7 @@
 | [Architecture](architecture.md) | Parts, files, rules of the code, configuration and tests |
 | [Clothing list](clothing-list.md) | How the garments are read from the game, the natives, and the global number |
 | [Garment registry](registry.md) | Permanent IDs, how a garment is found again, and paused packs |
+| [Number converter](converter.md) | How a saved number becomes the current one, and the result of each case |
 | [File fingerprints](fingerprints.md) | How the clothing files are read and recognized |
 | [Backup](backup.md) | API, table, and how a record is changed and restored |
 | [illenium-appearance](illenium-appearance.md) | What each version saves, what wardlock does, and how saves are blocked on 5.x |
