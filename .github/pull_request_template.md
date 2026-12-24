@@ -19,9 +19,10 @@ Closes #
 ## Human test
 
 <!-- Only for Executor "Agent + human test"; otherwise write "Not needed".
-     The author writes the steps. A maintainer fills in the result before merging. -->
+     The author writes the steps, and the author's maintainer runs them and fills in the rest before asking for the review. -->
 
 - Steps:
+- Run by:
 - Game build and versions:
 - Result:
 

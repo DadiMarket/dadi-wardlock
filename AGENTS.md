@@ -26,7 +26,7 @@ Read [CONTRIBUTING.md](CONTRIBUTING.md) for the workflow and [docs/](docs/README
 
 1. Bring `origin/main` into the branch and run the checks again.
 2. Check every *Done when* point and write the evidence in the pull request: command, output or file.
-3. Say clearly what you did not test. Never mark an in-game test as done if a person did not do it.
+3. Say clearly what you did not test. Never mark an in-game test as done if a person did not do it. If the issue is *Agent + human test*, ask your own maintainer to run it, never the other one.
 4. Update the documents in `docs/` if the behavior, an API or a decision changed.
 5. Move to an issue any question that is still open. Open the pull request with the template, wait for its checks to pass, move the card to *In review*, ask the other maintainer for a review if "Who reviews" in `CONTRIBUTING.md` says so, and stop. Merge with `scripts/merge-pr.sh`, only if the review is approved or not needed, and your maintainer told you to. Never merge someone else's pull request.
 

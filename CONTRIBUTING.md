@@ -30,7 +30,7 @@ If a review asks for changes, the card stays in *In review* until they are done.
 | Value | Meaning |
 | --- | --- |
 | Agent | An agent can build and verify it without the game |
-| Agent + human test | An agent builds it, and a maintainer verifies it in game or on a server before merging |
+| Agent + human test | An agent builds it, and the maintainer who opened the pull request tests it in game or on a server |
 | Human | A decision or a manual test. Agents do not take it |
 
 ## Working at the same time
@@ -86,7 +86,7 @@ Issues hold the discussion. Pull requests only apply what an issue has already d
 - Open it as a draft while work is unfinished.
 - Merge with **squash**, and only when all checks pass. Agents only merge when their maintainer tells them to.
 - Merge with `scripts/merge-pr.sh <pull request>`, not with the button on GitHub. It checks everything again first, also that nothing changed after the approval.
-- For *Agent + human test*, the maintainer writes the result of the test in the pull request before merging.
+- For *Agent + human test*, the author's maintainer runs the test, and writes the result and who ran it in the pull request before asking for the review. The reviewer checks that evidence, and can repeat the test but is not asked to.
 
 ### Who reviews
 
