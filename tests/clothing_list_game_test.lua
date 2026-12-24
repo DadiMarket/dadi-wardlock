@@ -15,9 +15,13 @@ end
 RegisterNetEvent = function(name, fn) handlers[name] = fn end
 AddEventHandler = function(name, fn) handlers[side .. ":" .. name] = fn end
 GetCurrentResourceName = function() return "dadi-wardlock" end
--- The client starts its thread once. The server one never ends, so it is not run.
-CreateThread = function(fn) if side == "client" then fn() end end
-Wait = function(time) clock, waits = clock + math.max(time, 100), waits + 1 end
+-- The client runs its thread at once. The one of the server is run later, until the wait of its loop.
+local server
+CreateThread = function(fn) if side == "client" then fn() else server = coroutine.wrap(fn) end end
+Wait = function(time)
+  if time == 5000 then return coroutine.yield() end
+  clock, waits = clock + math.max(time, 100), waits + 1
+end
 GetGameTimer = function() return clock end
 
 -- Client
@@ -65,21 +69,30 @@ RegisterCommand = function(name, fn, restricted)
 end
 
 dofile("config.lua")
+Wardlock = { Database = dofile("tests/fake_database.lua")() }
 side = "server"
 for _, file in ipairs({ "shared/config.lua", "shared/clothing_list.lua", "server/clothing_list.lua",
-  "server/list_requests.lua", "server/main.lua" }) do dofile(file) end
+  "server/list_requests.lua", "server/registry.lua", "server/main.lua" }) do dofile(file) end
 side = "client"
-dofile("client/clothing_list.lua") -- player 1 is ready, reads the list and sends it
+local asked = 0
+local trigger = TriggerClientEvent
+TriggerClientEvent = function(...) asked = asked + 1 trigger(...) end
+dofile("client/clothing_list.lua")
+-- Player 1 is ready before the database has been read: nobody is asked yet.
+command(0)
+assert(asked == 0 and Wardlock.registry == nil and out[#out]:find("registry is not ready", 1, true), out[#out])
+server() -- player 1 reads the list and sends it
+assert(asked == 1)
 
 assert(live == 0, "the ped must be deleted")
-assert(Wardlock.currentList == nil, "one client that is not an administrator is not enough")
+assert(Wardlock.registry.current == 0, "one client that is not an administrator is not enough")
 me = 2
 TriggerServerEvent("wardlock:server:ready")
-local current = assert(Wardlock.currentList, table.concat(out, "\n"))
-local slot = current.list.peds.mp_f_freemode_01.component[1]
+assert(Wardlock.registry.current == 1, table.concat(out, "\n"))
+local slot = Wardlock.registry:list(1).peds.mp_f_freemode_01.component[1]
 assert(slot.total == 5)
 assert(table.concat(slot.textures[1], " ") == "1 2 3" and table.concat(slot.textures[2], " ") == "7 7")
-assert(out[#out] == "[wardlock] clothing list ready: 20 garments, game build 3407, new or with changes", out[#out])
+assert(out[#out] == "[wardlock] clothing list 1 ready: 20 garments, 20 new, game build 3407", out[#out])
 
 -- From the console: administrators first, and a list without changes.
 players, admins = { "1", "2", "3" }, { [3] = true }
@@ -88,17 +101,28 @@ assert(me == 1)
 me = 3
 TriggerServerEvent("wardlock:server:ready")
 command(0)
-assert(me == 3 and out[#out]:find("without changes", 1, true), out[#out])
+assert(me == 3 and out[#out]:find("list 1 ready: 20 garments, 0 new", 1, true), out[#out])
 -- From a player: that one first.
 admins[2] = true
 command(2)
 assert(me == 2)
 
+-- If the list cannot be saved, it says how to try again.
+COUNT.my_pack, Wardlock.Database.broken = 3, true
+command(0)
+assert(Wardlock.registry.current == 1 and out[#out]:find("could not be saved", 1, true), out[#out])
+Wardlock.Database.broken = nil
+command(0)
+assert(out[#out] == "[wardlock] clothing list 2 ready: 24 garments, 4 new, game build 3407", out[#out])
+COUNT.my_pack = 2
+command(0)
+assert(Wardlock.registry.current == 3 and out[#out]:find("0 new", 1, true), out[#out])
+
 -- A model that does not load ends with an error, without peds left behind, and the next player is asked.
 loads = false
 command(0)
 assert(live == 0 and table.concat(out, "\n"):find("mp_m_freemode_01 did not load", 1, true))
-assert(Wardlock.currentList.text == current.text)
+assert(Wardlock.registry.current == 3)
 loads = true
 
 -- Stopping the resource in the middle deletes the ped; stopping another one does not.
@@ -117,4 +141,25 @@ assert(live == 0)
 GetPedCollectionsCount, COUNT[""], waits = function() return 2 end, 1000, 0
 command(0)
 assert(waits >= 20, waits)
+-- If the database cannot be read, nobody is asked and it says why.
+side, Wardlock.Database.broken = "server", true
+dofile("server/main.lua")
+server()
+assert(out[#out]:find("the garment registry could not be read", 1, true), out[#out])
+asked = 0
+fire("wardlock:server:ready", 1)
+command(0)
+assert(asked == 0)
+
+-- The functions of oxmysql.
+local function await(answer) return { await = function(...) return answer, ... end } end
+MySQL = { query = await("rows"), update = await(3), transaction = await(true) }
+dofile("server/database.lua")
+local db, answer, sql, values = Wardlock.Database
+answer, sql, values = db.query("a", 1)
+assert(answer == "rows" and sql == "a" and values == 1)
+answer, sql, values = db.update("b", 2)
+assert(answer == 3 and sql == "b" and values == 2)
+answer, sql = db.transaction("c")
+assert(answer == true and sql == "c")
 print = original

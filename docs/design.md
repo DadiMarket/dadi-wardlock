@@ -72,5 +72,4 @@ wardlock clears what it stores by player ID when the player leaves.
 ## Open decisions
 
 - Whether to sell it with escrow or release it as open source, and under which license (#3).
-- Where the registry and its previous lists are stored (#19).
 - How long the copies of the backup are kept (#55).

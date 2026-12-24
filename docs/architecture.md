@@ -53,7 +53,7 @@ local Backup = {}
 Wardlock.Backup = Backup
 ```
 
-- **The logic does not call natives.** It receives what it needs from outside, such as the functions of the database, so it can be tested without the game. Only `client/` and `server/main.lua` connect it to FiveM.
+- **The logic does not call natives.** It receives what it needs from outside, such as the functions of the database, so it can be tested without the game. Only `client/`, `server/main.lua` and `server/database.lua` connect it to FiveM.
 - **Expected errors are returned, not raised:** `nil` and the reason, as text that an administrator can understand.
 - **Standard Lua 5.4 only.** The additions of CfxLua, such as hashes in backticks or `+=`, are not used, because the tests run in plain Lua.
 

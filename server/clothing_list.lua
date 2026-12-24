@@ -89,7 +89,7 @@ function List.encode(list)
   for _, model in ipairs(List.models) do
     local ped = list.peds[model]
     lines[#lines + 1] = model .. ":" .. table.concat(ped.collections, ",")
-    for _, kind in ipairs({ "component", "prop" }) do
+    for _, kind in ipairs(List.kinds) do
       for i, slot in ipairs(ped[kind]) do
         local parts = {}
         for c, textures in ipairs(slot.textures) do parts[c] = table.concat(textures, " ") end
@@ -98,4 +98,34 @@ function List.encode(list)
     end
   end
   return table.concat(lines, "\n")
+end
+
+local function split(text, separator)
+  local parts = {}
+  for part in (text .. separator):gmatch("(.-)" .. separator) do parts[#parts + 1] = part end
+  return parts
+end
+
+-- The opposite of encode.
+function List.decode(text, build)
+  local list, lines, at = { build = build, peds = {} }, split(text, "\n"), 1
+  for _, model in ipairs(List.models) do
+    local ped = { collections = split(lines[at]:sub(#model + 2), ",") }
+    at = at + 1
+    for _, kind in ipairs(List.kinds) do
+      ped[kind] = {}
+      for i = 1, List.slots[kind] do
+        local total, textures = 0, {}
+        for c, part in ipairs(split(lines[at]:match(":(.*)"), ",")) do
+          textures[c] = {}
+          for count in part:gmatch("%d+") do table.insert(textures[c], math.tointeger(tonumber(count))) end
+          total = total + #textures[c]
+        end
+        ped[kind][i] = { total = total, textures = textures }
+        at = at + 1
+      end
+    end
+    list.peds[model] = ped
+  end
+  return list
 end

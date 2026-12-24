@@ -87,7 +87,8 @@ The `token` is a number that identifies each request. An answer from another pla
 | Function | What it does |
 | --- | --- |
 | `Wardlock.ClothingList.check(list)` | Returns a clean copy of the list, or `nil` and the reason why it is not valid |
+| `Wardlock.ClothingList.decode(text, build)` | Returns the list of a text made by `encode` |
 | `Wardlock.ClothingList.encode(list)` | Returns the list as text. Two lists are the same only if their texts are the same. The game build is left out |
 | `Wardlock.ListRequests.new(deps)` | Creates the queue of clients. `deps` has the functions that it needs, described in `server/list_requests.lua` |
 
-`Wardlock.currentList` has the last accepted list, as `{ list, text }`, until the resource stops. The registry (#19) will store it.
+An accepted list is stored in the [garment registry](registry.md), which compares it with the last one, also after a restart.

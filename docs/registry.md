@@ -1,24 +1,73 @@
 # Garment registry
 
-How wardlock identifies each garment, and how it finds it again when the clothing changes. Where the registry is stored is still open (#19).
+How wardlock identifies each garment, and how it finds it again when the clothing changes.
 
 ## What the registry stores
 
-| Field | Example |
-| --- | --- |
-| Garment ID | `a81f3c...` |
-| Ped model | `mp_m_freemode_01` |
-| Type and slot | component 11 |
-| Collection and local index | `my_pack`, 12 |
-| Number of textures | 4 |
-| File hashes, if available | one for the model (`.ydd`) and one per texture (`.ytd`) |
-| Current global number | 432 |
+The registry is in two tables of the server database, never in the files of the resource. It survives when the resource is updated, and if someone restores an old copy of the database, the registry goes back with the clothes that it describes.
 
 The collection is the internal name of the pack. FiveM provides it together with the position of the garment inside the pack, and neither changes when other packs or DLCs are added. That is how wardlock knows that number 432 today is the garment that was 412 yesterday.
 
-The ID is generated once, when the garment is first seen, and must be unique. After that, the registry is the reference: the ID is not calculated again.
+The ID is generated once, when the garment is first seen, and must be unique. After that, the registry is the reference: the ID is not calculated again. It is a number that grows by one, and it is never used again for another garment.
 
 For props, `-1` means nothing is worn. It has no ID and is kept as is.
+
+### Table `wardlock_lists`
+
+One row for each clothing list that was different from the previous one.
+
+| Column | Type | Content |
+| --- | --- | --- |
+| `number` | `INT UNSIGNED` | 1, 2, 3 and so on. It is the number that [presets](presets.md#which-list-a-preset-belongs-to) use |
+| `build` | `INT UNSIGNED` | Game build of the client that sent it |
+| `content` | `LONGTEXT` | The list as text: collections in order, and the textures of each garment |
+| `created_at` | `TIMESTAMP` | When it was stored |
+
+### Table `wardlock_garments`
+
+Where each garment is.
+
+| Column | Type | Example |
+| --- | --- | --- |
+| `id` | `INT UNSIGNED` | 1842 |
+| `first_list` | `INT UNSIGNED` | 1: it is in this position since list 1 |
+| `ped` | `VARCHAR(32)` | `mp_m_freemode_01` |
+| `kind`, `slot` | `VARCHAR(9)`, `TINYINT UNSIGNED` | `component`, 11 |
+| `collection`, `local_index` | `VARCHAR(64)`, `INT UNSIGNED` | `my_pack`, 12 |
+
+A garment has one row for each position it has had. If it moves inside its pack, it gets another row with the new `first_list`, and the old lists still find it in its old place.
+
+The global number is not stored for each garment, because it can be calculated from the list: see [Global number](clothing-list.md#global-number). When a pack is added, only its garments are written, and not the thousands whose number moved.
+
+The file hashes are not stored yet (#20).
+
+## How a list is registered
+
+1. If the text of the list is the same as the last one, nothing changes. The game build is not compared.
+2. Each garment is looked up by ped, kind, slot, collection and local index. If it is known, it keeps its ID, also when its pack was removed and comes back.
+3. The others get new IDs.
+4. The list and the new garments are saved in one transaction. If it fails, nothing changes, and the console says how to try again.
+
+Two lists at the same time would have the same number, so the database rejects the second one.
+
+**Limit.** The registry only knows positions. If a garment is inserted in the middle of a pack, the ones after it get the ID of another garment. #20 finds those changes, and pauses the pack when in doubt, before the list is registered. Until then, wardlock must not correct clothes.
+
+## API
+
+| Function | What it does |
+| --- | --- |
+| `Wardlock.Registry.load(db)` | Creates the tables if they do not exist, reads them, and returns the registry. It raises an error if the database fails |
+| `registry.current` | Number of the last list, or 0 |
+| `registry:text()` | Text of the last list, or `nil` |
+| `registry:list(number)` | A stored list, or `nil`. It must not be changed |
+| `registry:idAt(number, ped, kind, slot, collection, index)` | ID of the garment that had that position in that list, or `nil` |
+| `registry:positionOf(id)` | Last known collection and local index, as two values, or `nil`. The pack may not be loaded now |
+| `registry:source()` | The registry as the [converter](converter.md) needs it: functions without `self`, and `current` always up to date |
+| `registry:register(list)` | Stores a list. Returns its number and how many garments are new, or `nil` and the reason |
+
+`Wardlock.registry` is the one that the resource uses. It is `nil` until the database has been read, and no client is asked for the list before that.
+
+**Verified** outside FiveM on MariaDB 11 and MySQL 8.0, with 13,184 garments. **To be verified** inside FiveM, with oxmysql.
 
 ## How a garment is found again
 

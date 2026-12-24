@@ -8,4 +8,5 @@ Wardlock = Wardlock or {}
 Wardlock.ClothingList = {
   models = { "mp_m_freemode_01", "mp_f_freemode_01" },
   slots = { component = 12, prop = 13 },
+  kinds = { "component", "prop" }, -- always in this order
 }

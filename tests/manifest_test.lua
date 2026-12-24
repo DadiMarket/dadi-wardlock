@@ -1,7 +1,7 @@
 -- Runs the manifest with fake functions, because a misspelled name is not an error for Lua.
 local known = {
   fx_version = true, game = true, name = true, author = true, description = true, version = true,
-  shared_scripts = true, client_scripts = true, server_scripts = true,
+  shared_scripts = true, client_scripts = true, server_scripts = true, dependency = true,
 }
 local seen = {}
 local env = setmetatable({}, {

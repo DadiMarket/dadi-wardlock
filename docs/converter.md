@@ -47,6 +47,8 @@ The converter receives what it needs from the registry:
 | `source.idAt(number, ped, kind, slot, collection, index)` | ID of the garment that had that position in that list, or `nil` |
 | `source.positionOf(id)` | Its current collection and index, or `nil` |
 
+`Wardlock.registry:source()` gives the one of the [garment registry](registry.md).
+
 A stored list must not change, because the converter remembers what it calculates from it. A list that does not exist is asked for again the next time.
 
 ## How it converts
