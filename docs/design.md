@@ -2,6 +2,16 @@
 
 Initial proposal. None of this is implemented yet. Anything marked **to be verified** must be tested on a real server.
 
+## Goal
+
+Players and jobs keep the clothes they already saved. In order of importance:
+
+1. What each player is wearing.
+2. The outfits each player has saved.
+3. The presets that jobs and other resources use, such as uniforms.
+
+The numbers shown in the clothing store do not matter: they are only used when buying something new, and they may change.
+
 ## Core idea: wardlock assigns an ID to each garment
 
 wardlock gives each garment its own permanent ID and keeps it in a registry. The game number is only where the garment is today. When numbers move, the ID stays the same and wardlock updates what players have saved.
@@ -10,7 +20,7 @@ wardlock gives each garment its own permanent ID and keeps it in a registry. The
 saved number -> garment ID -> current number
 ```
 
-wardlock does not read or hash the clothing files, so it works the same with open and escrowed packs.
+wardlock also reads the clothing files and stores their hashes next to the ID. The hash is not the ID: it is a clue to find a garment again when its pack changes internally. If a file cannot be read or is encrypted, the garment still has its ID and is located by its position in the pack.
 
 ### What the registry stores
 
@@ -21,6 +31,7 @@ wardlock does not read or hash the clothing files, so it works the same with ope
 | Type and slot | component 11 |
 | Collection and local index | `my_pack`, 12 |
 | Number of textures | 4 |
+| File hashes, if available | one for the model (`.ydd`) and one per texture (`.ytd`) |
 | Current global number | 432 |
 
 The collection is the internal name of the pack. FiveM provides it together with the position of the garment inside the pack, and neither changes when other packs or DLCs are added. That is how wardlock knows that number 432 today is the garment that was 412 yesterday.
@@ -38,31 +49,96 @@ These natives only exist on the client, so a connected client has to read the li
 ## Parts
 
 1. **Clothing list (client).** Goes through the collections of the male and female freemode peds and sends the list to the server.
-2. **Garment registry (server).** Assigns an ID to each new garment, updates the current numbers, and keeps the previous lists.
-3. **Converter.** Pure logic, no natives: translates a saved number to a garment ID, and the ID to the current number. It can be tested outside the game.
-4. **Adapters.** They read and write the format of each clothing system.
-5. **Migration and correction.** With a backup, a dry run mode, a report and rollback.
+2. **File scanner (server).** Lists the `stream` files of the clothing packs and calculates their hashes. Results are cached, so only new or changed files are read again.
+3. **Garment registry (server).** Assigns an ID to each new garment, stores its position and hashes, and keeps the previous lists.
+4. **Converter.** Pure logic, no natives: translates a saved number to a garment ID, and the ID to the current number. It can be tested outside the game.
+5. **Adapters.** They read and write the format of each clothing system.
+6. **Migration and correction.** With a backup, a dry run mode, a report and rollback.
 
 ## What happens with each change
 
-| Change | Result |
-| --- | --- |
-| New official DLC or game build | Corrected automatically |
-| Pack added, or load order changed | Corrected automatically |
-| Pack removed | The saved value is kept, so the clothes come back if the pack does |
-| Garments added at the end of a pack | They get new IDs; the rest are not affected |
-| Collection renamed | An administrator tells wardlock the new name, and the IDs are kept |
-| Garments inserted, removed or reordered inside a pack | An administrator has to say which ones moved |
+| Change | With file hashes | Without file hashes |
+| --- | --- | --- |
+| New official DLC or game build | Found by collection and position | Same |
+| Another pack added, or load order changed | Found by collection and position | Same |
+| Pack removed | The saved value is kept, so the clothes come back if the pack does | Same, until an administrator says whether it was renamed |
+| Collection renamed | Found by hash | An administrator gives the new name, and the IDs are kept |
+| Garments added at the end of a pack | They get new IDs; the rest are not affected | The pack is paused until an administrator confirms they are at the end |
+| Garments inserted, removed or reordered inside a pack | Found by hash | The pack is paused until an administrator says which ones moved |
 
-In the last two cases the game gives no information that identifies the garment. wardlock warns when a collection disappears, or when the number of garments or textures changes, but it cannot detect every case: if two garments with the same number of textures swap places, nothing looks different.
+### How a garment is found again
 
-Comparing the files could automate part of this. It is left out of the first version because escrow encrypts the models.
+The rules are applied in this order:
+
+1. Same position and same hashes: nothing changed.
+2. Same hashes in another position: the garment moved.
+3. Only the model or only the textures match: the garment was edited. It is accepted if there is a single candidate, and marked in the report.
+4. No candidate, or several: nothing is changed, and an administrator decides.
+
+Two garments with identical files have different IDs. They are told apart by collection and order, and marked in the report if that is not enough.
+
+### Packs without hashes
+
+If a garment has no hashes, only its position is used. That is safe when other packs move, but not when its own pack changes: if a garment is inserted in the middle, position 12 becomes a different jacket.
+
+For that reason, wardlock **pauses a pack** when its collection disappears, or its number of garments or textures changes, and the hashes cannot resolve it. While a pack is paused:
+
+- Its saved clothes are not corrected, and its IDs are not reassigned.
+- The other packs are corrected as usual.
+- The report shows what changed and what has to be decided.
+
+An administrator resolves it by giving the new name of the collection, by saying which garments moved, or by confirming that the new ones are at the end. Garments added at the end also need this confirmation, because without hashes they look the same as garments inserted in the middle.
+
+One case cannot be detected without hashes: if two garments with the same number of textures swap places, nothing looks different and the pack is not paused.
+
+## Reading the files
+
+The [FiveM sandbox documentation](https://docs.fivem.net/docs/developers/sandbox/) allows a server script to list (`io.readdir`) and open (`io.open`) files from another resource, in read mode. **To be verified** on a real server:
+
+- Reading binary files of several megabytes, and how long a full scan takes.
+- How the collection and local index are obtained from the file names and the `.ymt` and `.meta` files.
+
+[Escrow](https://docs.fivem.net/docs/server-manual/asset-escrow/) encrypts `.ydd` files. An encrypted file can still be hashed, but a new version of the pack may give a different hash for the same garment. `.ytd` files are not on the list of supported types, so textures should remain comparable, and rule 3 would recognize the garment. **To be verified** with a real pack.
+
+Base game and official DLC clothing has no files on the server. It is always located by collection and position.
 
 ## Main limitation
 
 A saved number can only be interpreted with the clothing list that was in place when it was saved. **wardlock must register the clothing before the game build is updated or packs are changed.** If the clothes have already shifted, start a server with the previous build and packs, and register the clothing there.
 
 If some records were saved before the change and others after it, a single list does not work for all of them. This can also happen on 5.x between a change and the correction, because the new numbers are not known until a client connects. Clothes must not be saved during that time. **How to block it is still to be designed.**
+
+## Job presets and other resources
+
+Uniforms are handled in one of three ways, depending on where they are stored:
+
+| Where the preset is | Example | What wardlock does |
+| --- | --- | --- |
+| Database | `management_outfits`, `job_grades` | Corrects the saved record, like a player outfit |
+| illenium-appearance job outfits | `Config.Outfits` | Injects the current numbers in memory |
+| Lua configuration of another resource | The `config.lua` of a police job | Offers exports that the resource calls |
+
+wardlock never rewrites the files of other resources.
+
+### Injection in illenium-appearance
+
+illenium-appearance keeps `Config.Outfits` in a table and reads it each time a player opens the job outfits. The server owner adds one line to its `fxmanifest.lua`, after `shared/config.lua`, to load a wardlock script inside illenium-appearance. That script replaces the numbers in the table with the current ones. The file on disk does not change.
+
+**To be verified** on 5.7.0 and 6.0.1: that the numbers are replaced before the first player can open the job outfits, on the client and on the server.
+
+### Exports for other resources
+
+Job resources that write presets in their own `config.lua` call an export before applying them. It receives the preset as it is written and returns it with the current numbers.
+
+- It works on the client and on the server.
+- It accepts the usual formats: `components` and `props` lists, and named garments such as `torso2` with `item` and `texture`.
+- A garment that is not found is returned unchanged and marked, so the resource can decide what to do.
+
+The resource must be editable. If its code is encrypted, only its author can add the call.
+
+### Which list a preset belongs to
+
+A number in a configuration file only makes sense with the clothing list that was in place when it was written. By default, wardlock uses the first list it registered. A preset written later must say which list it uses, or its numbers would be converted twice. **How a preset says it is still to be designed.**
 
 ## Clothing systems
 
@@ -97,9 +173,10 @@ From 6.0.0 on, illenium-appearance keeps newly saved clothes stable by itself. T
 
 ### What wardlock does in each case
 
-- **6.x:** use the registry to add the three collection fields to old records and leave `drawable` untouched. When an administrator reports that a garment moved within its pack, update `collection` and `localIndex`. illenium-appearance then resolves the right garment by itself. `collectionDrawable` must be equal to `drawable`, or the collection is ignored.
+- **6.x:** use the registry to add the three collection fields to old records and leave `drawable` untouched. When a garment moved within its pack, update `collection` and `localIndex`. illenium-appearance then resolves the right garment by itself. `collectionDrawable` must be equal to `drawable`, or the collection is ignored.
 - **5.x:** recalculate `drawable` whenever the clothing list changes, because this version ignores the collection fields.
-- **Configuration files:** report the affected numbers and their new value, without editing the files.
+- **Job outfits and other presets:** see [Job presets and other resources](#job-presets-and-other-resources).
+- **Blacklists and whitelists:** report the affected numbers and their new value, without editing the files.
 
 ### Data to cover
 
@@ -118,4 +195,6 @@ On 5.7.0 the outfit columns are `varchar(1500)` and `varchar(1000)`. They must b
 
 ## Open decisions
 
+- How to block saving on illenium-appearance 5.x until clothes are corrected (#23).
+- How a preset says which clothing list it uses.
 - Whether to sell it with escrow or release it as open source, and under which license.

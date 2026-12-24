@@ -19,13 +19,15 @@ When a pack is added or removed, the load order changes, or the game build is up
 
 wardlock assigns each garment its own **permanent ID**. The number only says where the garment is today. If it moves, wardlock knows which garment it was from its ID and updates what players have saved, so they keep the same clothes and outfits.
 
-It does not read the clothing files, so it works with open and escrowed packs.
+It also stores a hash of the clothing files, to recognize a garment when its pack changes internally.
 
 ## What it will do
 
 - Register every garment on the server and give it an ID.
-- Correct saved clothes and outfits when a game update or another pack moves the numbers.
-- Warn when a pack seems to have changed internally, so an administrator can say what moved.
+- Correct what players are wearing and the outfits they have saved.
+- Correct the job outfits of illenium-appearance, both in the database and in its configuration.
+- Offer exports so other job resources can get the current numbers of their presets.
+- Find garments that moved because a pack was renamed or renumbered internally.
 - Keep the original value of garments that no longer exist.
 
 The first version will support [illenium-appearance](https://github.com/iLLeniumStudios/illenium-appearance) 5.x and 6.x.
