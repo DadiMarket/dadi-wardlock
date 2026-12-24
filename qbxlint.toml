@@ -1,0 +1,17 @@
+# qbx-lint knows FiveM: natives, fxmanifest.lua, and which functions exist on each side.
+# Rules: https://github.com/Qbox-project/qbx-lua/blob/main/docs/rules.md
+root = true
+
+[rules]
+# It suggests hashes in backticks, which are not standard Lua.
+"fivem/hash-literal" = "off"
+
+# The tests run with plain Lua, outside the game. luacheck looks for unknown globals there.
+[[overrides]]
+files = ["tests/**"]
+rules = { "undefined-global" = "off" }
+
+# Only for editors: the checks do not look at the format.
+[format]
+indent_width = 2
+line_width = 120

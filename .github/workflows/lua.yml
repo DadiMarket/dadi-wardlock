@@ -24,6 +24,10 @@ jobs:
         run: |
           sudo apt-get update -qq
           sudo apt-get install -y -qq --no-install-recommends lua5.4 lua-check
+      - name: Install qbx-lint
+        run: |
+          scripts/install-qbx-lint.sh "$RUNNER_TEMP/qbx-lint"
+          echo "$RUNNER_TEMP/qbx-lint" >>"$GITHUB_PATH"
       - name: Test the checks
         run: scripts/check_test.sh
       - name: Lint and tests

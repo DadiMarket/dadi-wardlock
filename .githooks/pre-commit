@@ -22,3 +22,11 @@ while IFS= read -r -d '' file; do
     *.sh | .githooks/*) git show ":$file" | bash -n ;;
   esac
 done < <(git diff --cached --name-only --diff-filter=ACMR -z)
+
+# FiveM mistakes. It checks a copy of what is staged, not files with changes that are not in the commit.
+if git diff --cached --name-only | grep -qE '(\.lua|^qbxlint\.toml)$'; then
+  staged="$(mktemp -d)"
+  trap 'rm -rf "$staged"' EXIT
+  git checkout-index --all --prefix="$staged/"
+  scripts/check-fivem.sh "$staged"
+fi

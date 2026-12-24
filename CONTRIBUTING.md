@@ -2,7 +2,7 @@
 
 Two maintainers run this project, each with their own AI agents. Work is tracked in the [Project board](https://github.com/orgs/DadiMarket/projects/7). There are no sprints and no estimates.
 
-Run `scripts/setup.sh` once after cloning: it turns on the git hooks. The scripts need `git`, `gh`, `jq` and `perl`, and `gh` needs the `project` permission (`gh auth refresh -s project`).
+Run `scripts/setup.sh` once after cloning: it turns on the git hooks and installs `qbx-lint` in `~/.local/bin`. The scripts need `git`, `gh`, `jq`, `perl` and `curl`, and `gh` needs the `project` permission (`gh auth refresh -s project`).
 
 **One issue = one branch = one worktree = one pull request.** Nothing is built without an issue. Everything is written in English.
 
@@ -105,18 +105,22 @@ Issues hold the discussion. Pull requests only apply what an issue has already d
 
 | Where | What it checks |
 | --- | --- |
-| `pre-commit` | Not on `main`, branch name, conflict markers, script syntax, files that may hold credentials or player data |
+| `pre-commit` | Not on `main`, branch name, conflict markers, script syntax, files that may hold credentials or player data, and `qbx-lint` when Lua files change |
 | `commit-msg` | Commit message |
-| `pre-push` | No push to `main`, branch name, size (warning only), tests of the checks, and the Lua checks if the tools are installed |
+| `pre-push` | No push to `main`, branch name, size (warning only), tests of the checks, `qbx-lint`, and the other Lua checks if `lua5.4` and `luacheck` are installed |
 | `conventions` on GitHub | Branch, title, body, commits, files and size of every pull request |
-| `lua` on GitHub | Lint, tests outside the game, and the version in `fxmanifest.lua` |
+| `lua` on GitHub | Lint, FiveM mistakes, tests outside the game, and the version in `fxmanifest.lua` |
 | `pull request` on GitHub | Checks nothing: it assigns the author and copies the labels of the issue |
 | `discussion` on GitHub | Nothing is pending in the issue or in the review. It runs again when they change |
 | `issues` on GitHub | Template, label and title of every issue |
 
 ### Lua
 
-`scripts/check.sh` runs the same Lua checks as GitHub. It needs `lua5.4` and `luacheck`.
+`scripts/check.sh` runs the same Lua checks as GitHub. It needs `lua5.4`, `luacheck` and `qbx-lint`.
+
+- `luacheck` checks that the code is standard Lua, without unused or accidental variables.
+- [`qbx-lint`](https://github.com/Qbox-project/qbx-lua) knows FiveM: misspelled natives, entries of `fxmanifest.lua`, and functions that do not exist on that side. Its rules are in `qbxlint.toml`.
+- Optional: the same project has a language server for editors, `qbx-lua-ls`, that shows these problems while writing.
 
 - Tests are files named `tests/<name>_test.lua`. Each one runs with plain Lua 5.4 and fails with `error` or `assert`.
 - Code in `shared/` cannot use FiveM natives, so it can be tested outside the game.

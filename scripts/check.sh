@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Checks the Lua code: manifest version, lint, and the tests that run outside the game.
-# Needs lua5.4 and luacheck (Ubuntu: sudo apt install lua5.4 lua-check).
+# Needs lua5.4 and luacheck (Ubuntu: sudo apt install lua5.4 lua-check), and qbx-lint (scripts/install-qbx-lint.sh).
 set -euo pipefail
+scripts="$(cd "$(dirname "$0")" && pwd)"
 cd "$(git rev-parse --show-toplevel)"
 
 mapfile -t lua_files < <(git ls-files '*.lua')
@@ -24,6 +25,7 @@ if [[ -f fxmanifest.lua ]]; then
 fi
 
 luacheck --codes "${lua_files[@]}" || status=1
+"$scripts/check-fivem.sh" || status=1
 
 mapfile -t tests < <(git ls-files 'tests/*_test.lua')
 for file in "${tests[@]}"; do
