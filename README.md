@@ -43,7 +43,8 @@ It runs on FiveM Legacy, not on GTAV Enhanced, and does not depend on any framew
 | Fingerprints of the clothing files | Built. Nothing uses them yet |
 | Permanent IDs | Built and tested on MariaDB and MySQL. Nothing uses them yet |
 | Number converter | Built. Nothing uses it yet |
-| Correction of saved clothes, and illenium-appearance | Not started (#10, #11, #12) |
+| Reading and writing the clothes of illenium-appearance | Built. Nothing uses it yet |
+| Correction of saved clothes | Not started (#10, #11) |
 | Admin commands and installation guide | Not started (#15, #17) |
 
 ## Documents

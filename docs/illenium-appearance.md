@@ -41,6 +41,44 @@ Clothing as items (6.x) also stores pieces in `player_worn_clothing` and in inve
 
 On 5.7.0 the outfit columns are `varchar(1500)` and `varchar(1000)`. They must be `text` before adding the collection fields, or the data may not fit.
 
+## Adapter
+
+`server/illenium.lua` turns the saved text of a column into its new text. It does not read or write the database, and it receives the converter and the JSON functions.
+
+- `Illenium.tables(version)`: the tables and columns of a version (`5` or `6`), with their key and the column that has the ped model.
+- `Illenium.convert(version, part, text, model, convert, json)`: the new text of a column, or nothing if there is nothing to write, and what happened with each garment.
+- `Illenium.narrowColumns(version, types)`: the `components` and `props` columns that are not `text`, `mediumtext` or `longtext`. It must be empty before writing on 6.x.
+
+### Format of each record
+
+| Table | Key | Ped model | Columns |
+| --- | --- | --- | --- |
+| `playerskins` | `id` | `model` inside `skin`, and the column `model` | `skin` |
+| `users` (ESX) | `identifier` | `model` inside `skin` | `skin` |
+| `player_outfits` | `id` | column `model` | `components`, `props`, and `hair` on 6.x |
+| `management_outfits` | `id` | column `model` | `components`, `props` |
+| `starter_outfits` (6.x) | `id` | column `model` | `components`, `props` |
+
+All the columns are JSON:
+
+| Part | Format on 5.x |
+| --- | --- |
+| `components` | A list of `{ component_id, drawable, texture }` |
+| `props` | A list of `{ prop_id, drawable, texture }`. `drawable` is `-1` if there is none |
+| `hair` | `{ style, color, highlight, texture }`. `style` is the drawable of component 2 |
+| `skin` | `{ model, components, props, hair, headBlend, faceFeatures, headOverlays, tattoos, eyeColor }` |
+
+On 6.x each component, each prop and the hair can also have `collection` (`""` is the base game), `localIndex` and `collectionDrawable`. `player_outfits.hair` is only filled with `Config.OutfitsIncludeHairAndMakeup`.
+
+### What changes
+
+- **5.x:** only `drawable`, or `style` in the hair.
+- **6.x:** only the three collection fields. `collectionDrawable` is the saved `drawable`. If the garment already has a collection that illenium-appearance would use, it is not touched: that collection is the truth, and its number may come from another list.
+- A garment that cannot be converted keeps its value and is reported, and the rest of the record is converted.
+- A record that is empty, cannot be read, has the format of another clothing system or belongs to another ped is not written, and the reason is returned.
+
+Garments of 6.x that moved inside their pack are not updated yet: that needs the current position of a collection and local index, not of a number.
+
 ## Blocking saves on 5.x
 
 On 5.x, wardlock stops illenium-appearance from saving clothes until they are corrected. The reasons are in #23.
