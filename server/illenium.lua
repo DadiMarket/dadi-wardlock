@@ -118,6 +118,7 @@ end
 --   text: the new text, or nil if there is nothing to write
 --   garments: { kind, slot, number, status, to } of each one. `status` is "changed", "kept" (it was right),
 --     "invalid" (it is not written as expected), or the one of the converter. `to` is its number today
+--   ped: the ped of the garments, or nil if there is a problem
 --   problem: why the record was not converted, or nil: "empty", "it cannot be read", "other format" or "other ped"
 function Illenium.convert(version, part, text, model, convert, json)
   checkVersion(version)
@@ -140,5 +141,5 @@ function Illenium.convert(version, part, text, model, convert, json)
   if not state.ped then return stop("other ped") end
 
   parts[part](state, value)
-  return { text = state.changed and json.encode(value) or nil, garments = state.garments }
+  return { text = state.changed and json.encode(value) or nil, garments = state.garments, ped = state.ped }
 end

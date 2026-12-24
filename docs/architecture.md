@@ -28,7 +28,7 @@ flowchart LR
 3. **Garment registry (server).** Assigns an ID to each new garment, stores its position and hashes, and keeps the previous lists.
 4. **Converter.** Pure logic, no natives: translates a saved number to a garment ID, and the ID to the current number. It can be tested outside the game.
 5. **Adapters.** They read and write the format of each clothing system.
-6. **Migration and correction.** With a backup, a dry run mode, a report and rollback.
+6. **Migration and correction.** With a backup, a dry run mode, a report and rollback. See [Migration](correction.md).
 
 ## Files
 
