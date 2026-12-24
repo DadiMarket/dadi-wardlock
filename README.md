@@ -37,7 +37,7 @@ The first version will support [illenium-appearance](https://github.com/iLLenium
 | Part | Status |
 | --- | --- |
 | Backup of the records before changing them, and rollback | Built and tested on MariaDB and MySQL. Nothing uses it yet |
-| Clothing list from the game | In review (#7) |
+| Clothing list from the game | Built. Nothing stores it or uses it yet |
 | Fingerprints of the clothing files | Built. Nothing uses them yet |
 | Permanent IDs and number converter | Not started (#19, #8) |
 | Correction of saved clothes, and illenium-appearance | Not started (#10, #11, #12) |

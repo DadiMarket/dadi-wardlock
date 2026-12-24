@@ -34,7 +34,7 @@ flowchart LR
 
 | Path | Side | What it has |
 | --- | --- | --- |
-| `fxmanifest.lua` | | Loads `config.lua` and `shared/`, then `client/` or `server/` |
+| `fxmanifest.lua` | | Loads `config.lua` and `shared/`, then `client/` or `server/`. The server files are listed one by one, with `main.lua` last |
 | `config.lua` | Both | The options of the server owner |
 | `shared/` | Both | Code that does not depend on the side, such as the check of the configuration |
 | `client/` | Client | What only the game can answer. Players can read and change it |

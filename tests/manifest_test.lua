@@ -16,3 +16,11 @@ for name in pairs(known) do assert(seen[name], "missing in fxmanifest.lua: " .. 
 assert(seen.fx_version == "cerulean")
 assert(seen.game == "gta5")
 assert(seen.shared_scripts[1] == "config.lua", "config.lua must load first")
+
+-- The server files are listed one by one, so a new one must not be forgotten. main.lua uses the others.
+local listed = {}
+for _, file in ipairs(seen.server_scripts) do listed[file] = true end
+local files = assert(io.popen("ls server/*.lua"))
+for file in files:lines() do assert(listed[file], file .. " is missing in fxmanifest.lua") end
+files:close()
+assert(seen.server_scripts[#seen.server_scripts] == "server/main.lua", "main.lua must load last")
