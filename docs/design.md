@@ -58,6 +58,19 @@ qb-clothing and esx_skin / skinchanger come after illenium-appearance.
 ## Open decisions
 
 - Whether to sell it with escrow or release it as open source, and under which license (#3).
-- Which edition of FiveM is supported, and whether wardlock uses the functions of a framework (#43).
 - Where the registry and its previous lists are stored (#19).
 - How long the copies of the backup are kept (#55).
+
+## Supported platform
+
+**Only FiveM Legacy.** FiveM for GTAV Enhanced is not supported, because:
+
+- It only supports the latest game build, so the owner cannot start a server with the previous build to register the clothing before an update, as [Main limitation](#main-limitation) requires.
+- When a pack has a `stream_enhanced` folder, it loads it instead of `stream`, and the file scanner (#31) reads `stream`.
+- Escrow is not implemented there yet (#3).
+
+Not checked: whether the collection natives, and the order of the collections, are the same on Enhanced. The decision and its reasons are in #43.
+
+wardlock clears what it stores by player ID when the player leaves.
+
+**No framework.** wardlock does not depend on QBCore, Qbox, ESX or ox_core, and does not call their functions. Each adapter belongs to a clothing system, not to a framework, and works with the tables that exist, such as `playerskins` or `users`. Admin permissions use the ACE permissions of FiveM (#15).

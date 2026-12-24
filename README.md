@@ -32,6 +32,8 @@ It also stores a fingerprint of the clothing files, to recognize a garment when 
 
 The first version will support [illenium-appearance](https://github.com/iLLeniumStudios/illenium-appearance) 5.x and 6.x.
 
+It runs on FiveM Legacy, not on GTAV Enhanced, and does not depend on any framework: see [Supported platform](docs/design.md#supported-platform).
+
 ## What exists today
 
 | Part | Status |
