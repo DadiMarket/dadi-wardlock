@@ -71,8 +71,23 @@ The forms add the label. Two more labels exist: `needs-info` is added and remove
 - The body follows the template and includes `Closes #N`.
 - At most 400 changed lines, not counting tests and docs. If it cannot be split, add the `size-exception` label and explain why.
 - Open it as a draft while work is unfinished.
-- A maintainer reviews and merges, using **squash**. Agents only merge when their maintainer tells them to, and all checks pass.
+- Merge with **squash**, and only when all checks pass. Agents only merge when their maintainer tells them to.
 - For *Agent + human test*, the maintainer writes the result of the test in the pull request before merging.
+
+### Who reviews
+
+| Pull request | Review |
+| --- | --- |
+| Changes `docs/design.md` | The other maintainer, always |
+| Code that reads or writes player data, or decides what is saved: garment registry, converter, adapters, migration and correction | The other maintainer, always |
+| Any other new feature | The other maintainer, always |
+| Changes the rules: `CONTRIBUTING.md`, `AGENTS.md`, `.github/`, `.githooks/`, `scripts/` | The other maintainer, always |
+| Anything else, such as tests, other docs or small fixes | Not needed. The author's maintainer can merge it |
+
+- If a pull request fits more than one row, or it is not clear, ask for the review.
+- The author is the assignee, and the other maintainer is the reviewer.
+- After the approval, the author's side merges. If the reviewer asks for changes, the author's side makes them and asks for the review again.
+- An approval is still valid if the only new commits bring `main` without conflicts. Any other change needs another review.
 
 ## Checks
 
