@@ -19,7 +19,7 @@ get() { jq -r "$1" <<<"$info"; }
 [[ "$(get .mergeable)" == MERGEABLE ]] || stop "#$pr has conflicts with main, or GitHub is still checking it"
 
 # The pull requests that always need the other maintainer: "Who reviews" in CONTRIBUTING.md.
-sensitive="$(get '.files[].path' | grep -E '^(docs/design\.md|CONTRIBUTING\.md|AGENTS\.md|\.github/|\.githooks/|scripts/|client/|server/|shared/)' || true)"
+sensitive="$(get '.files[].path' | grep -E '^(docs/|CONTRIBUTING\.md|AGENTS\.md|\.github/|\.githooks/|scripts/|client/|server/|shared/)' || true)"
 if [[ -n "$sensitive" || "$(get .title)" =~ ^feat ]]; then
   [[ "$(get .reviewDecision)" == APPROVED ]] ||
     stop "#$pr needs the approval of the other maintainer: it is a new feature, or changes design, rules or code"

@@ -1,0 +1,16 @@
+# Documentation
+
+| Document | What it has |
+| --- | --- |
+| [Design](design.md) | Goals, main idea, what happens with each change, limitation and open decisions |
+| [Architecture](architecture.md) | Parts, files, rules of the code, configuration and tests |
+| [Clothing list](clothing-list.md) | How the garments are read from the game, the natives, and the global number |
+| [Garment registry](registry.md) | Permanent IDs, how a garment is found again, and paused packs |
+| [File fingerprints](fingerprints.md) | How the clothing files are read and recognized |
+| [Backup](backup.md) | API, table, and how a record is changed and restored |
+| [illenium-appearance](illenium-appearance.md) | What each version saves, what wardlock does, and how saves are blocked on 5.x |
+| [Presets](presets.md) | Job outfits, exports for other resources, and the list of each preset |
+
+These documents describe the first version, and part of it is not built yet: see [what exists today](../README.md#what-exists-today). **To be verified** marks what nobody has tested on a real server. When it is tested, the result replaces the mark.
+
+Each decision has the number of its issue, where the reasons are.

@@ -55,7 +55,7 @@ local function readAt(file, offset, length)
   return data
 end
 
--- Returns the fingerprint and the size, or nil and the reason. See "File fingerprints" in docs/design.md.
+-- Returns the fingerprint and the size, or nil and the reason. See docs/fingerprints.md.
 function CheckFiles.fingerprint(file)
   local size = file:seek("end")
   if not size then return nil, "cannot get the size" end

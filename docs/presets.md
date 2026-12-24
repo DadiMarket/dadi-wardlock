@@ -1,0 +1,58 @@
+# Job presets and other resources
+
+Uniforms are handled in one of three ways, depending on where they are stored:
+
+| Where the preset is | Example | What wardlock does |
+| --- | --- | --- |
+| Database | `management_outfits`, `job_grades` | Corrects the saved record, like a player outfit |
+| illenium-appearance job outfits | `Config.Outfits` | Injects the current numbers in memory |
+| Lua configuration of another resource | The `config.lua` of a police job | Offers exports that the resource calls |
+
+wardlock never rewrites the files of other resources.
+
+## Injection in illenium-appearance
+
+illenium-appearance keeps `Config.Outfits` in a table and reads it each time a player opens the job outfits. The server owner adds one line to its `fxmanifest.lua`, after `shared/config.lua`, to load a wardlock script inside illenium-appearance. That script replaces the numbers in the table with the current ones. The file on disk does not change.
+
+**To be verified** on 5.7.0 and 6.0.1: that the numbers are replaced before the first player can open the job outfits, on the client and on the server.
+
+## Exports for other resources
+
+Job resources that write presets in their own `config.lua` call an export before applying them. It receives the preset as it is written and returns it with the current numbers.
+
+- It works on the client and on the server.
+- It accepts the usual formats: `components` and `props` lists, and named garments such as `torso2` with `item` and `texture`.
+- A garment that is not found is returned unchanged and marked, so the resource can decide what to do.
+
+The resource must be editable. If its code is encrypted, only its author can add the call.
+
+## Which list a preset belongs to
+
+A number in a configuration file only makes sense with the clothing list that was in place when it was written. By default, wardlock uses the first list it registered. A preset written later must say which list it uses, or its numbers would be converted twice.
+
+Each clothing list has a short number: 1, 2, 3 and so on. The list of a preset is chosen in this order:
+
+1. **The mark in the preset,** `wardlock = 3`. It is for presets added to a configuration that already existed.
+2. **The option in the export call,** `{ list = 3 }`. It is for a resource installed later, with all its presets from the same list.
+3. **List 1,** if there is no mark. It covers everything written before wardlock was installed.
+
+```lua
+{
+  name = "New uniform",
+  wardlock = 3,
+  outfitData = { ["torso2"] = { item = 317, texture = 0 } },
+  grades = { 0, 1 },
+}
+```
+
+The server owner asks wardlock for the number of the current list and writes it in the new preset. It does not have to be changed later, because wardlock always converts from that list to the current one.
+
+- If a garment is not in the list of the preset, it is left unchanged and reported, because the mark is probably missing.
+- If the list does not exist, nothing is changed and it is reported.
+- After editing an old preset by hand, all its numbers must be from the current list, and the mark too. One mark cannot describe numbers from two lists.
+
+**Known limit.** If the mark is missing and the number also exists in list 1, wardlock cannot notice it and shows another garment.
+
+The mark is not in the configuration of wardlock, because it would have to identify each preset by its name or position, and would be lost when the preset is renamed or moved.
+
+In the code of illenium-appearance 5.7.0, an extra field in a preset has no effect. **To be verified** on 6.0.1, and in game on both versions.

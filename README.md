@@ -2,7 +2,7 @@
 
 A FiveM resource that keeps players from losing their clothes when clothing numbers change.
 
-> **Status: in design.** There is no code to install yet.
+> **Status: in development.** The first parts are being built, but it does not protect any clothes yet. Do not install it on a live server.
 
 ## The problem
 
@@ -19,7 +19,7 @@ When a pack is added or removed, the load order changes, or the game build is up
 
 wardlock assigns each garment its own **permanent ID**. The number only says where the garment is today. If it moves, wardlock knows which garment it was from its ID and updates what players have saved, so they keep the same clothes and outfits.
 
-It also stores a hash of the clothing files, to recognize a garment when its pack changes internally.
+It also stores a fingerprint of the clothing files, to recognize a garment when its pack changes internally.
 
 ## What it will do
 
@@ -32,7 +32,26 @@ It also stores a hash of the clothing files, to recognize a garment when its pac
 
 The first version will support [illenium-appearance](https://github.com/iLLeniumStudios/illenium-appearance) 5.x and 6.x.
 
-See [docs/design.md](docs/design.md) for the details.
+## What exists today
+
+| Part | Status |
+| --- | --- |
+| Backup of the records before changing them, and rollback | Built and tested on MariaDB and MySQL. Nothing uses it yet |
+| Clothing list from the game | In review (#7) |
+| Fingerprints of the clothing files | In review (#31) |
+| Permanent IDs and number converter | Not started (#19, #8) |
+| Correction of saved clothes, and illenium-appearance | Not started (#10, #11, #12) |
+| Admin commands and installation guide | Not started (#15, #17) |
+
+## Documents
+
+- [docs/](docs/README.md): the technical documentation: design, architecture, each part, and what is still to be verified.
+- [CONTRIBUTING.md](CONTRIBUTING.md): how to work on it, from the issue to the pull request.
+- [tools/check-collections](tools/check-collections/README.md) and [tools/check-files](tools/check-files/README.md): resources that test on a real server what the design takes for granted.
+
+## Development
+
+Run `scripts/setup.sh` once after cloning, and `scripts/check.sh` to run the checks, which need `lua5.4` and `luacheck`. The tests do not need the game.
 
 ## Security
 

@@ -92,11 +92,11 @@ Issues hold the discussion. Pull requests only apply what an issue has already d
 
 | Pull request | Review |
 | --- | --- |
-| Changes `docs/design.md` | The other maintainer, always |
+| Changes `docs/` | The other maintainer, always |
 | Code that reads or writes player data, or decides what is saved: garment registry, converter, adapters, migration and correction | The other maintainer, always |
 | Any other new feature | The other maintainer, always |
 | Changes the rules: `CONTRIBUTING.md`, `AGENTS.md`, `.github/`, `.githooks/`, `scripts/` | The other maintainer, always |
-| Anything else, such as tests, other docs or small fixes | Not needed. The author's maintainer can merge it |
+| Anything else, such as tests, `README.md` or small fixes | Not needed. The author's maintainer can merge it |
 
 - If a pull request fits more than one row, or it is not clear, ask for the review.
 - The author is the assignee, and the other maintainer is the reviewer.

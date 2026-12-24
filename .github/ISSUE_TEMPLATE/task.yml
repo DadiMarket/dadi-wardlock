@@ -48,6 +48,6 @@ body:
     id: references
     attributes:
       label: References
-      description: Section of docs/design.md, documentation, or related issues.
+      description: Document in docs/ and its section, or related issues.
     validations:
       required: false

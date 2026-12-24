@@ -33,4 +33,4 @@ Closes #
 
 - [ ] It only contains changes the issue asks for
 - [ ] No player data, credentials or server keys
-- [ ] `docs/design.md` is up to date
+- [ ] The documents in `docs/` are up to date
