@@ -38,12 +38,52 @@ The proposal for these cases is a **hash registry**: identify each garment by th
 
 | System | Where it saves | Note |
 | --- | --- | --- |
-| illenium-appearance | `playerskins`, `player_outfits` | Its `main` branch already handles collections; old data and older versions would still need covering |
+| **illenium-appearance (first)** | See below | Handles collections since 6.0.0, but not for data saved before that |
 | qb-clothing | `playerskins`, `player_outfits` | Same tables, different format |
 | esx_skin / skinchanger | `users.skin`, uniforms in `job_grades` | One field per garment (`torso_1`, `torso_2`) |
 
+qb-clothing and esx_skin / skinchanger come after illenium-appearance.
+
+## First target: illenium-appearance
+
+Chosen because it is the most used clothing system according to 5metrics. The points below come from reading its code (releases 5.7.0 and 6.0.1, and `main` at `4634a61`), not from running it.
+
+### What each version does
+
+| Version | Released | How it saves a garment |
+| --- | --- | --- |
+| 5.7.0 | December 2024 | Global number only (`drawable`, `texture`) |
+| 6.0.0 and later | December 2026 | Also saves `collection`, `localIndex` and `collectionDrawable` |
+
+From 6.0.0 on, illenium-appearance keeps newly saved clothes stable by itself. These gaps remain:
+
+1. **Clothes saved before 6.0.0** have no collection. They only get one when the player saves again, and by then the number may already point to another garment.
+2. **Servers that stay on 5.x** have no protection at all.
+3. **Missing collections.** If the pack is not loaded, 6.x falls back to the saved global number, which may show a different garment.
+4. **Numbers in configuration files**, such as uniforms, blacklists and whitelists, are written by hand as global numbers. Only clothing groups accept a collection.
+
+### What wardlock does in each case
+
+- **6.x:** use the snapshot to add the three collection fields to old records and leave `drawable` untouched. illenium-appearance then resolves the right garment by itself. `collectionDrawable` must be equal to `drawable`, or the collection is ignored.
+- **5.x:** recalculate `drawable` whenever the catalog changes, because this version ignores the collection fields.
+- **Configuration files:** report the affected numbers and their new value, without editing the files.
+
+### Data to cover
+
+| Data | Where |
+| --- | --- |
+| Current clothes | `playerskins.skin` (QBCore, Qbox, ox_core), `users.skin` (ESX) |
+| Player outfits | `player_outfits.components`, `player_outfits.props` |
+| Job and gang outfits | `management_outfits.components`, `management_outfits.props` |
+| Starter outfits (6.x) | `starter_outfits.components`, `starter_outfits.props` |
+
+Hair is also a drawable (component 2). It is stored apart, in `hair.style`.
+
+Clothing as items (6.x) also stores pieces in `player_worn_clothing` and in inventory metadata. It was added together with collections, so it is left out of the first version.
+
+On 5.7.0 the outfit columns are `varchar(1500)` and `varchar(1000)`. They must be `text` before adding the collection fields, or the data may not fit.
+
 ## Open decisions
 
-- Which clothing system to support first.
 - Whether the hash registry is part of the first version.
 - Whether to sell it with escrow or release it as open source, and under which license.
