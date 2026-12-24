@@ -17,7 +17,10 @@ AddEventHandler = function(name, fn) handlers[side .. ":" .. name] = fn end
 GetCurrentResourceName = function() return "dadi-wardlock" end
 -- The client runs its thread at once. The one of the server is run later, until the wait of its loop.
 local server
-CreateThread = function(fn) if side == "client" then fn() else server = coroutine.wrap(fn) end end
+-- Other threads of the server, such as the one that builds the ranges, run at once.
+CreateThread = function(fn) if side == "client" or server then fn() else server = coroutine.wrap(fn) end end
+local exported = { client = {}, server = {} }
+exports = function(name, fn) exported[side][name] = fn end
 Wait = function(time)
   if time == 5000 then return coroutine.yield() end
   clock, waits = clock + math.max(time, 100), waits + 1
@@ -42,6 +45,7 @@ GetHashKey = function(model) return assert(HASH[model]) end
 RequestModel, SetModelAsNoLongerNeeded = function() end, function() end
 HasModelLoaded = function() return loads end
 PlayerPedId = function() return 1 end
+GetEntityModel = function() return HASH.mp_f_freemode_01 end
 GetEntityCoords = function() return { x = 1.0, y = 2.0, z = 3.0 } end
 CreatePed = function(_, hash, _, _, _, _, network)
   assert(network == false)
@@ -60,6 +64,13 @@ TriggerLatentServerEvent = function(name, speed, ...) assert(speed > 0) fire(nam
 
 -- Server
 TriggerClientEvent = function(name, player, ...) me = player fire(name, 65535, ...) end
+local sent, got = 0, {}
+TriggerLatentClientEvent = function(name, player, speed, ...)
+  assert(player ~= -1, "the ranges are only sent to the clients that are ready")
+  assert(speed > 0)
+  sent, got[player] = sent + 1, (got[player] or 0) + 1
+  fire(name, 65535, ...)
+end
 IsPlayerAceAllowed = function(player, ace) assert(ace == "command.wardlock_list") return admins[player] and 1 or 0 end
 GetPlayerIdentifierByType = function(player, kind) assert(kind == "license") return "license:" .. player end
 GetPlayers = function() return players end
@@ -68,28 +79,41 @@ RegisterCommand = function(name, fn, restricted)
   command = fn
 end
 
-local exported = {}
-exports = function(name, fn) exported[name] = fn end
-
 dofile("config.lua")
 Wardlock = { Database = dofile("tests/fake_database.lua")() }
 side = "server"
-for _, file in ipairs({ "shared/config.lua", "shared/clothing_list.lua", "server/clothing_list.lua",
-  "server/list_requests.lua", "server/registry.lua", "server/saves.lua", "server/main.lua" }) do dofile(file) end
+for _, file in ipairs({ "shared/config.lua", "shared/clothing_list.lua", "shared/preset.lua", "shared/ranges.lua",
+  "server/clothing_list.lua", "server/converter.lua", "server/list_requests.lua", "server/registry.lua",
+  "server/saves.lua", "server/main.lua" }) do dofile(file) end
 side = "client"
 local asked = 0
 local trigger = TriggerClientEvent
 TriggerClientEvent = function(...) asked = asked + 1 trigger(...) end
 dofile("client/clothing_list.lua")
+dofile("client/presets.lua")
 -- Player 1 is ready before the database has been read: nobody is asked yet.
 command(0)
 assert(asked == 0 and Wardlock.registry == nil and out[#out]:find("registry is not ready", 1, true), out[#out])
 server() -- player 1 reads the list and sends it
 assert(asked == 1)
 
-assert(exported.canSave({}) == false, "saves start blocked")
+assert(exported.server.canSave({}) == false, "saves start blocked")
 assert(live == 0, "the ped must be deleted")
 assert(Wardlock.registry.current == 0, "one client that is not an administrator is not enough")
+
+-- Presets of other resources: nothing is converted until the list of this start is accepted.
+local preset = {
+  components = { { component_id = 0, drawable = 4, texture = 1 } },
+  outfitData = { torso2 = { item = 3, texture = 0 } },
+}
+local function convertPreset(where, options)
+  return exported[where].convertPreset(preset, options)
+end
+local _, problems = convertPreset("server", { model = "mp_f_freemode_01" })
+assert(#problems == 1 and problems[1].status == "not ready")
+_, problems = convertPreset("client")
+assert(#problems == 1 and problems[1].status == "not ready")
+players = { "1", "2", "4" } -- player 4 is connected, but its client is still loading
 me = 2
 TriggerServerEvent("wardlock:server:ready")
 assert(Wardlock.registry.current == 1, table.concat(out, "\n"))
@@ -97,6 +121,65 @@ local slot = Wardlock.registry:list(1).peds.mp_f_freemode_01.component[1]
 assert(slot.total == 5)
 assert(table.concat(slot.textures[1], " ") == "1 2 3" and table.concat(slot.textures[2], " ") == "7 7")
 assert(out[#out] == "[wardlock] clothing list 1 ready: 20 garments, 20 new, game build 3407", out[#out])
+
+-- Now both sides convert, the client from the ranges it received. Slot 11 has no garments.
+assert(sent == 2 and got[1] == 1 and got[2] == 1 and not got[4], "the clients that are ready get them once")
+-- A client that asks again and again gets them only once.
+me = 2
+TriggerServerEvent("wardlock:server:ready")
+TriggerServerEvent("wardlock:server:ready")
+assert(sent == 2, "player 2 already has the ranges")
+-- The one that was loading gets them when it is ready.
+me = 4
+TriggerServerEvent("wardlock:server:ready")
+assert(sent == 3 and got[4] == 1, "player 4 gets the ranges when it is ready")
+me = 2
+for _, where in ipairs({ "server", "client" }) do
+  local converted
+  converted, problems = convertPreset(where, { model = "mp_f_freemode_01" })
+  assert(converted.components[1].drawable == 4 and converted.components[1].texture == 1, where)
+  assert(#problems == 1 and problems[1].key == "outfitData.torso2" and problems[1].status == "not in list", where)
+  assert(preset.components[1].drawable == 4, "the preset is not modified")
+end
+_, problems = convertPreset("server", {})
+assert(problems[1].status == "unknown model", "the server needs the model")
+_, problems = convertPreset("client", { list = 9 })
+assert(problems[1].status == "unknown list")
+
+-- From another resource. FiveM packs what crosses an export: a function becomes a table with a reference and a
+-- metatable whose __gc deletes it, and on the way back a reference becomes a function again.
+local references, added, deleted = {}, 0, 0
+local reference = { __gc = function(self) deleted = deleted + 1 references[self.__cfx_functionReference] = nil end }
+local function pack(value, back)
+  if type(value) == "function" then
+    added = added + 1
+    references[added] = value
+    return setmetatable({ __cfx_functionReference = added }, reference)
+  end
+  if type(value) ~= "table" then return value end
+  if back and value.__cfx_functionReference then
+    local fn = references[value.__cfx_functionReference]
+    return function(...) return fn(...) end
+  end
+  local copy = {}
+  for k, v in pairs(value) do copy[k] = pack(v, back) end
+  return copy
+end
+local function fromResource(where, value, options)
+  local converted, list = exported[where].convertPreset(pack(value), pack(options))
+  return pack(converted, true), pack(list, true)
+end
+for _, where in ipairs({ "server", "client" }) do
+  local applied = 0
+  local job = { onApply = function() applied = applied + 1 end, components = { { component_id = 0, drawable = 2 } } }
+  local converted, list = fromResource(where, job, { model = "mp_f_freemode_01" })
+  assert(#list == 0 and converted.components[1].drawable == 2, where)
+  collectgarbage()
+  collectgarbage()
+  assert(deleted <= added, "a reference is never deleted twice")
+  converted.onApply()
+  assert(applied == 1, "the function of the preset still works: " .. where)
+end
 
 -- From the console: administrators first, and a list without changes.
 players, admins = { "1", "2", "3" }, { [3] = true }
@@ -146,7 +229,7 @@ GetPedCollectionsCount, COUNT[""], waits = function() return 2 end, 1000, 0
 command(0)
 assert(waits >= 20, waits)
 -- If the database cannot be read, nobody is asked and it says why.
-side, Wardlock.Database.broken = "server", true
+side, Wardlock.Database.broken, server = "server", true, nil
 dofile("server/main.lua")
 server()
 assert(out[#out]:find("the garment registry could not be read", 1, true), out[#out])

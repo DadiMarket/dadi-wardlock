@@ -24,7 +24,58 @@ Job resources that write presets in their own `config.lua` call an export before
 - It accepts the usual formats: `components` and `props` lists, and named garments such as `torso2` with `item` and `texture`.
 - A garment that is not found is returned unchanged and marked, so the resource can decide what to do.
 
-The resource must be editable. If its code is encrypted, only its author can add the call.
+The resource must be editable. If its code is encrypted, only its author can add the call. The decision and its reasons are in #33.
+
+### API
+
+```lua
+local converted, problems = exports["dadi-wardlock"]:convertPreset(preset, { model = "mp_m_freemode_01", list = 2 })
+```
+
+- `converted` is a copy of the preset with the current numbers. The preset that was received is never modified.
+- `problems` is a list, empty when everything was converted. Each one is `{ key = "torso2", number = 317, status = "missing" }`: the garment keeps its number in `converted`. The preset itself is not marked, so the resource can still give it to its clothing system.
+- `model` is required on the server. On the client, without it, the model of the player's ped is used.
+- `list` is the [list of the preset](#which-list-a-preset-belongs-to) when the preset has no mark.
+
+When nothing can be converted, `converted` is an unchanged copy and `problems` has one entry, without `key`:
+
+| Status | Why |
+| --- | --- |
+| `not ready` | The list of this start is not accepted yet. Before that, an old number could look right |
+| `unknown list` | The list of the preset does not exist |
+| `unknown model` | The model is not one of the freemode peds |
+| `invalid preset` | The preset is not a plain table: it is not a table, or it has a metatable |
+
+A garment can have the statuses of the [converter](converter.md) (`missing`, `not in list`, `unknown list`), `paused` when its pack is paused (#20), or `invalid` when its number is not written as expected.
+
+### Formats
+
+| Format | Example | Number that changes |
+| --- | --- | --- |
+| Lists | `components = { { component_id = 11, drawable = 55, texture = 0 } }`, `props = { { prop_id = 0, drawable = 10, texture = 0 } }` | `drawable` |
+| Named garments, at the top of the preset or in `outfitData` | `torso2 = { item = 317, texture = 0 }` | `item` |
+
+The names and their slots are the ones of illenium-appearance:
+
+| Name | Slot | Name | Slot |
+| --- | --- | --- | --- |
+| `mask` | component 1 | `vest` | component 9 |
+| `arms` | component 3 | `decals` | component 10 |
+| `pants` | component 4 | `torso2` | component 11 |
+| `bag` | component 5 | `hat` | prop 0 |
+| `shoes` | component 6 | `glass` | prop 1 |
+| `accessory` | component 7 | `ear` | prop 2 |
+| `t-shirt` | component 8 | `watch`, `bracelet` | prop 6, prop 7 (6.x) |
+
+The texture is not changed, because it belongs to the garment. Any other field, and any name that is not in the table, is copied as it is.
+
+The lists are read by their integer keys in order, so a list with holes, or with the slots as keys (`props = { [0] = ... }`), is converted whole. The key of a problem is that integer key.
+
+A table with a metatable is not copied: `converted` has the same table. A function that crosses an export is such a table, and a copy would delete its reference twice.
+
+### On the client
+
+The converter only runs on the server. When a list is accepted, the server sends a table of ranges once to each client that is ready, and to the others when they are, for each list, model and slot: the first number, how many, and how much they moved, or their status. Most packs move as a whole, so they are one range, and a garment that moved inside its pack is a range of one. The export of the client answers from it at once. Until it arrives, it gives `not ready`.
 
 ## Which list a preset belongs to
 

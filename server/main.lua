@@ -17,6 +17,33 @@ local function isAdmin(player)
 end
 
 local registry -- nil until the database has been read
+local converter -- nil until the database has been read
+local ready = false -- true when the list of this start is accepted: before that, old numbers could look right
+local ranges -- the ranges that clients use to convert presets, see shared/ranges.lua
+local SPEED = 100000 -- bytes per second to send the ranges
+local sent = {} -- the players who already have the current ranges, so a client cannot ask for them again and again
+local loaded = {} -- the players whose client is ready: only they can receive the ranges
+
+-- Builds the ranges of every stored list and sends them to the clients that are ready. It runs in a thread.
+local function sendRanges()
+  CreateThread(function()
+    local current, lists = registry.current, {}
+    for number = 1, current do
+      lists[number] = registry:list(number)
+      Wait(0)
+    end
+    local convert = function(...) return converter:convert(...) end
+    local built = Wardlock.Ranges.build(lists, convert, function() Wait(0) end)
+    -- A list accepted in the meantime changed the converter: its own build sends the right ranges.
+    if registry.current ~= current then return end
+    -- Only to the clients that are ready: one that is still loading gets them when it says it is ready.
+    ranges, sent = built, {}
+    for player in pairs(loaded) do
+      sent[player] = true
+      TriggerLatentClientEvent("wardlock:client:ranges", tonumber(player), SPEED, ranges)
+    end
+  end)
+end
 local requests = Wardlock.ListRequests.new({
   ask = function(player, id) TriggerClientEvent("wardlock:client:readList", player, id) end,
   isAdmin = isAdmin,
@@ -37,16 +64,29 @@ local requests = Wardlock.ListRequests.new({
     end
     print(("[wardlock] clothing list %d ready: %d garments, %d new, game build %d"):format(
       number, garments, added, list.build))
+    ready = true
+    sendRanges()
   end,
   log = function(message) print("[wardlock] " .. message) end,
 })
 
 requests.done = true -- nobody is asked until the registry is ready
 
-RegisterNetEvent("wardlock:server:ready", function() requests:ready(source) end)
+RegisterNetEvent("wardlock:server:ready", function()
+  local player = source
+  loaded[tostring(player)] = true
+  if ranges and not sent[tostring(player)] then
+    sent[tostring(player)] = true
+    TriggerLatentClientEvent("wardlock:client:ranges", player, SPEED, ranges)
+  end
+  requests:ready(player)
+end)
 RegisterNetEvent("wardlock:server:list", function(id, list) requests:received(source, id, list) end)
 RegisterNetEvent("wardlock:server:listFailed", function(id) requests:failed(source, id) end)
-AddEventHandler("playerDropped", function() requests:dropped(source) end)
+AddEventHandler("playerDropped", function()
+  sent[tostring(source)], loaded[tostring(source)] = nil, nil
+  requests:dropped(source)
+end)
 
 -- Asks the clients that are ready: the first ones of the list, then the other administrators, then the rest.
 local function askPlayers(first)
@@ -68,6 +108,7 @@ CreateThread(function()
   end
   registry = result
   Wardlock.registry = registry
+  converter = Wardlock.Converter.new(registry:source())
   askPlayers({})
   while true do
     Wait(5000)
@@ -84,3 +125,13 @@ RegisterCommand(COMMAND, function(source)
   print("[wardlock] reading the clothing list again")
   if askPlayers({ source }) == 0 then print("[wardlock] it will start when a player has loaded") end
 end, true)
+
+-- The export for job resources on the server. `options.model` is required here. See docs/presets.md.
+exports("convertPreset", function(preset, options)
+  options = type(options) == "table" and options or {}
+  return Wardlock.Preset.convert(preset, options, {
+    ready = ready,
+    hasList = function(number) return registry:list(number) ~= nil end,
+    convert = function(...) return converter:convert(...) end,
+  })
+end)
