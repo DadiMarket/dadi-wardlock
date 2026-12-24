@@ -144,15 +144,52 @@ db.broken = true
 assert(not pcall(Registry.load, db), "loading must not hide an error of the database")
 db.broken = nil
 
--- Two lists at the same time: the second one is rejected, and nothing is mixed.
+-- Two registries of the same database: it rejects the second list, and nothing is mixed.
 db.during = function()
   db.during = nil
-  same(registry:register(build(base, { "fast", { 1 } })), 3)
+  same(Registry.load(db):register(build(base, { "fast", { 1 } })), 3)
 end
 same(registry:register(build(base, { "slow", { 1 } })), nil)
+same(registry.current, 2)
+same(id(registry, "slow", 0), nil)
+registry = Registry.load(db)
 same(registry.current, 3)
 assert(id(registry, "fast", 0))
-same(id(registry, "slow", 0), nil)
+same(registry:idAt(3, M, "component", 11, "slow", 0), nil)
+
+-- A list that arrives while another one is being saved does not reach the database, and the first one is saved.
+db = database()
+local onPause = function() end
+registry = Registry.load(db, function() onPause() end)
+local large = {}
+for i = 1, 100 do large[i] = 1 end
+local tried = 0
+local function second()
+  local result, reason = registry:register(build(base, pack))
+  same(result, nil)
+  same(reason, "another list is being saved")
+  tried = tried + 1
+end
+onPause, db.during = second, second
+number, added = registry:register(build({ "", large }))
+same(number, 1)
+same(added, 2400)
+same(db.transactions, 1)
+assert(tried > 3, "it was tried before, during and after the transaction: " .. tried)
+onPause, db.during = function() end, nil
+
+-- The next list is accepted after one that ended, one that failed, and one that raised an error.
+same(registry:register(build(base, { "ended", large })), 2)
+db.broken = true
+same(registry:register(build(base, { "failed", large })), nil)
+db.broken = nil
+same(registry:register(build(base, { "failed", large })), 3)
+onPause = function() error("stopped here") end
+local ok, problem = pcall(registry.register, registry, build(base, { "raised", large }))
+assert(not ok and problem:find("stopped here", 1, true), "the error must not be hidden")
+same(registry.current, 3)
+onPause = function() end
+same(registry:register(build(base, { "raised", large })), 4)
 
 -- A garment that moved has two rows: each list gives the garment that was there.
 db = database()

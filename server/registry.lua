@@ -159,10 +159,7 @@ local function insertGarments(self, rows, first, last)
   }
 end
 
--- Stores a checked list and gives an ID to the garments that are new, all or nothing. The others keep theirs.
--- Returns the number of the list and how many garments are new, or nil and the reason.
--- The same text as the last list changes nothing.
-function Registry:register(list)
+local function save(self, list)
   local text = List.encode(list)
   if text == self:text() then return self.current, 0 end
 
@@ -175,7 +172,7 @@ function Registry:register(list)
   for first = 1, #rows, ROWS do
     queries[#queries + 1] = insertGarments(self, rows, first, math.min(first + ROWS - 1, #rows))
   end
-  -- Two lists at the same time would have the same number, so the database rejects the second one.
+  -- If something else saved a list in this database, the number is repeated and the database rejects this one.
   local ok, saved = pcall(self.db.transaction, queries)
   if not ok or saved ~= true then return nil, "the clothing list could not be saved in the database" end
 
@@ -186,4 +183,17 @@ function Registry:register(list)
   end
   self.current, self.texts[number] = number, { build = list.build, content = text }
   return number, #rows
+end
+
+-- Stores a checked list and gives an ID to the garments that are new, all or nothing. The others keep theirs.
+-- Returns the number of the list and how many garments are new, or nil and the reason.
+-- The same text as the last list changes nothing. Only one list is saved at a time.
+function Registry:register(list)
+  if self.saving then return nil, "another list is being saved" end
+  self.saving = true
+  -- pcall: after an error, the next list has to be accepted.
+  local ok, number, added = pcall(save, self, list)
+  self.saving = false
+  if not ok then error(number, 0) end
+  return number, added
 end

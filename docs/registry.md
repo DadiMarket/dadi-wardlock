@@ -48,7 +48,7 @@ The file hashes are not stored yet (#20).
 3. The others get new IDs.
 4. The list and the new garments are saved in one transaction. If it fails, nothing changes, and the console says how to try again.
 
-Two lists at the same time would have the same number, so the database rejects the second one.
+Only one list is saved at a time. If another one arrives before the first one ends, it is not saved, and the console says `another list is being saved`. If something else writes a list in the same database, the number is repeated, so the database rejects the second one.
 
 The work is spread over several server frames, 1,000 garments in each one, so the server does not stop:
 
