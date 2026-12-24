@@ -3,7 +3,7 @@
 local COUNT = { [""] = 3, my_pack = 2 }
 local HASH = { mp_m_freemode_01 = 11, mp_f_freemode_01 = 22 }
 local side, handlers, out, live, clock, loads = nil, {}, {}, 0, 0, true
-local players, admins, command, waits, sent = { "1", "2" }, {}, nil, 0, 0
+local players, admins, command, waits, readWaits = { "1", "2" }, {}, nil, 0, 0
 local original = print
 print = function(line) out[#out + 1] = line end
 source = 0
@@ -60,7 +60,7 @@ end
 DeletePed = function() live = live - 1 end
 NetworkIsSessionStarted = function() return true end
 TriggerServerEvent = function(name, ...) fire(name, me, ...) end
-TriggerLatentServerEvent = function(name, speed, ...) assert(speed > 0) sent = waits fire(name, me, ...) end
+TriggerLatentServerEvent = function(name, speed, ...) assert(speed > 0) readWaits = waits fire(name, me, ...) end
 
 -- Server
 TriggerClientEvent = function(name, player, ...) me = player fire(name, 65535, ...) end
@@ -228,8 +228,8 @@ assert(live == 0)
 GetPedCollectionsCount, COUNT[""], waits = function() return 2 end, 1000, 0
 admins[1] = true
 command(0)
-assert(sent >= 20, sent)
-assert(waits > sent, "the server must also use several frames")
+assert(readWaits >= 20, readWaits)
+assert(waits > readWaits, "the server must also use several frames")
 -- If the database cannot be read, nobody is asked and it says why.
 side, Wardlock.Database.broken, server = "server", true, nil
 dofile("server/main.lua")
