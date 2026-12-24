@@ -33,3 +33,7 @@ It also stores a hash of the clothing files, to recognize a garment when its pac
 The first version will support [illenium-appearance](https://github.com/iLLeniumStudios/illenium-appearance) 5.x and 6.x.
 
 See [docs/design.md](docs/design.md) for the details.
+
+## Security
+
+Report vulnerabilities in private, as [SECURITY.md](SECURITY.md) explains.

@@ -51,6 +51,8 @@ If a review asks for changes, the card stays in *In review* until they are done.
 | Task | Task | `task` | Setup, documentation, refactors, tests |
 | Research or decision | Task | `research` | A question to answer before building |
 
+Vulnerabilities are not reported in an issue: see [SECURITY.md](SECURITY.md).
+
 The forms add the label. Three more labels exist: `needs-decision` marks an [open question](#open-questions), `needs-info` is added and removed automatically when an issue does not follow its template, and `size-exception` allows a big pull request.
 
 - **Title:** says the result in plain words, without a prefix: `Clothing catalog snapshot`.
