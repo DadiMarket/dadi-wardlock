@@ -2,6 +2,9 @@ std = "lua54"
 max_line_length = 120
 exclude_files = { ".git" }
 
+globals = { "Wardlock" }
+read_globals = { "Config" }
+
 -- fxmanifest.lua is a list of calls to functions that FiveM provides.
 files["fxmanifest.lua"] = { ignore = { "113" } }
 
