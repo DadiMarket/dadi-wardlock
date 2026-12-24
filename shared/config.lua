@@ -11,9 +11,13 @@ function Wardlock.checkConfig(config)
     table.insert(errors, "Config.Debug must be true or false")
   end
 
+  if type(config.ClothingResource) ~= "string" or config.ClothingResource == "" then
+    table.insert(errors, "Config.ClothingResource must be the name of a resource")
+  end
+
   local unknown = {}
   for key in pairs(config) do
-    if key ~= "Debug" then
+    if key ~= "Debug" and key ~= "ClothingResource" then
       table.insert(unknown, ("Config.%s is not a known option"):format(tostring(key)))
     end
   end

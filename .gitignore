@@ -9,3 +9,5 @@ backups/
 *.sql.gz
 # Results of the file scanner, calculated again if they are missing
 fingerprints.json
+# Reports of wardlock, written again each time
+reports/*.txt

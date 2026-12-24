@@ -44,13 +44,35 @@ local function sendRanges()
     end
   end)
 end
+-- The configuration files of the clothing resource whose numbers are checked. See docs/config-report.md.
+local CONFIG_FILES = { "shared/blacklist.lua", "shared/whitelist.lua" }
+local OPTIONAL = { ["shared/whitelist.lua"] = true } -- only 6.x has it
+local REPORT = "reports/config.txt"
+
+-- Reads the files of the clothing resource, never writes them, and saves the report in the folder of wardlock.
+local function reportConfig()
+  local resource, files = Config.ClothingResource, {}
+  for _, name in ipairs(CONFIG_FILES) do
+    local text = LoadResourceFile(resource, name)
+    if text or not OPTIONAL[name] then
+      local config, err = Wardlock.ConfigReport.load(text, name)
+      files[#files + 1] = { name = name, config = config, error = err }
+    end
+  end
+  local result = Wardlock.ConfigReport.check(files, function(...) return converter:convert(...) end)
+  local text, mustFix = Wardlock.ConfigReport.text(result, registry.current)
+  local saved = SaveResourceFile(GetCurrentResourceName(), REPORT, text, -1)
+  if mustFix then print(("[wardlock] %s: %s"):format(resource, text)) end
+  if not saved then print(("[wardlock] the report could not be saved in %s"):format(REPORT)) end
+end
+
 local requests = Wardlock.ListRequests.new({
   ask = function(player, id) TriggerClientEvent("wardlock:client:readList", player, id) end,
   isAdmin = isAdmin,
   identity = function(player) return GetPlayerIdentifierByType(player, "license") end,
   now = os.time,
   previous = function() return registry:text() end,
-  accept = function(list)
+  accept = function(list, _, changed)
     local number, added = registry:register(list)
     if not number then
       print(("[wardlock] %s. Run `%s` to try again"):format(added, COMMAND))
@@ -66,6 +88,7 @@ local requests = Wardlock.ListRequests.new({
       number, garments, added, list.build))
     ready = true
     sendRanges()
+    if changed then reportConfig() end
   end,
   log = function(message) print("[wardlock] " .. message) end,
 })

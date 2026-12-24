@@ -64,16 +64,27 @@ TriggerLatentServerEvent = function(name, speed, ...) assert(speed > 0) readWait
 
 -- Server
 TriggerClientEvent = function(name, player, ...) me = player fire(name, 65535, ...) end
-local sent, got = 0, {}
+local rangesSent, got = 0, {}
 TriggerLatentClientEvent = function(name, player, speed, ...)
   assert(player ~= -1, "the ranges are only sent to the clients that are ready")
   assert(speed > 0)
-  sent, got[player] = sent + 1, (got[player] or 0) + 1
+  rangesSent, got[player] = rangesSent + 1, (got[player] or 0) + 1
   fire(name, 65535, ...)
 end
 IsPlayerAceAllowed = function(player, ace) assert(ace == "command.wardlock_list") return admins[player] and 1 or 0 end
 GetPlayerIdentifierByType = function(player, kind) assert(kind == "license") return "license:" .. player end
 GetPlayers = function() return players end
+-- The files of illenium-appearance, which wardlock only reads, and the files it saves.
+local clothing, saved = { ["shared/blacklist.lua"] = "Config.Blacklist = {}" }, {}
+LoadResourceFile = function(resource, file)
+  assert(resource == "illenium-appearance", resource)
+  return clothing[file]
+end
+SaveResourceFile = function(resource, file, text, length)
+  assert(resource == "dadi-wardlock" and length == -1)
+  saved[file] = text
+  return true
+end
 RegisterCommand = function(name, fn, restricted)
   assert(name == "wardlock_list" and restricted == true, "the command must be restricted")
   command = fn
@@ -83,8 +94,8 @@ dofile("config.lua")
 Wardlock = { Database = dofile("tests/fake_database.lua")() }
 side = "server"
 for _, file in ipairs({ "shared/config.lua", "shared/clothing_list.lua", "shared/preset.lua", "shared/ranges.lua",
-  "server/clothing_list.lua", "server/converter.lua", "server/list_requests.lua", "server/registry.lua",
-  "server/saves.lua", "server/main.lua" }) do dofile(file) end
+  "server/clothing_list.lua", "server/config_report.lua", "server/converter.lua", "server/list_requests.lua",
+  "server/registry.lua", "server/saves.lua", "server/main.lua" }) do dofile(file) end
 side = "client"
 local asked = 0
 local trigger = TriggerClientEvent
@@ -121,18 +132,20 @@ local slot = Wardlock.registry:list(1).peds.mp_f_freemode_01.component[1]
 assert(slot.total == 5)
 assert(table.concat(slot.textures[1], " ") == "1 2 3" and table.concat(slot.textures[2], " ") == "7 7")
 assert(out[#out] == "[wardlock] clothing list 1 ready: 20 garments, 20 new, game build 3407", out[#out])
+-- The configuration report is saved, and it is not printed when there is nothing to fix.
+assert(saved["reports/config.txt"]:find("Nothing to fix.", 1, true), saved["reports/config.txt"])
 
 -- Now both sides convert, the client from the ranges it received. Slot 11 has no garments.
-assert(sent == 2 and got[1] == 1 and got[2] == 1 and not got[4], "the clients that are ready get them once")
+assert(rangesSent == 2 and got[1] == 1 and got[2] == 1 and not got[4], "the clients that are ready get them once")
 -- A client that asks again and again gets them only once.
 me = 2
 TriggerServerEvent("wardlock:server:ready")
 TriggerServerEvent("wardlock:server:ready")
-assert(sent == 2, "player 2 already has the ranges")
+assert(rangesSent == 2, "player 2 already has the ranges")
 -- The one that was loading gets them when it is ready.
 me = 4
 TriggerServerEvent("wardlock:server:ready")
-assert(sent == 3 and got[4] == 1, "player 4 gets the ranges when it is ready")
+assert(rangesSent == 3 and got[4] == 1, "player 4 gets the ranges when it is ready")
 me = 2
 for _, where in ipairs({ "server", "client" }) do
   local converted
@@ -199,11 +212,23 @@ COUNT.my_pack, Wardlock.Database.broken = 3, true
 command(0)
 assert(Wardlock.registry.current == 1 and out[#out]:find("could not be saved", 1, true), out[#out])
 Wardlock.Database.broken = nil
+-- Hair has no garments in this fake game, so the number is not in the list. The whitelist fails when it runs.
+clothing["shared/blacklist.lua"] = "Config.Blacklist = { female = { hair = { { drawables = { 7 } } } } }"
+clothing["shared/whitelist.lua"] = "Config.Whitelist = vector3(1, 2, 3)"
 command(0)
-assert(out[#out] == "[wardlock] clothing list 2 ready: 24 garments, 4 new, game build 3407", out[#out])
+assert(out[#out - 1] == "[wardlock] clothing list 2 ready: 24 garments, 4 new, game build 3407", out[#out - 1])
+local report = "wardlock: numbers in the clothing configuration, compared with clothing list 2\n"
+  .. "shared/whitelist.lua: could not be read: shared/whitelist.lua:1: attempt to call a nil value (global 'vector3')\n"
+  .. "shared/blacklist.lua (numbers of list 1)\n"
+  .. "  Blacklist mp_f_freemode_01 hair: 7 not in list\n"
+  .. "0 numbers did not move\n"
+assert(saved["reports/config.txt"] == report, saved["reports/config.txt"])
+assert(out[#out] == "[wardlock] illenium-appearance: " .. report, out[#out])
+clothing["shared/whitelist.lua"] = nil
 COUNT.my_pack = 2
 command(0)
-assert(Wardlock.registry.current == 3 and out[#out]:find("0 new", 1, true), out[#out])
+assert(Wardlock.registry.current == 3 and out[#out - 1]:find("0 new", 1, true), out[#out - 1])
+assert(out[#out]:find("compared with clothing list 3", 1, true), "a changed list checks the files again")
 
 -- A model that does not load ends with an error, without peds left behind, and the next player is asked.
 loads = false

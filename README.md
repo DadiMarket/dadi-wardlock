@@ -46,6 +46,7 @@ It runs on FiveM Legacy, not on GTAV Enhanced, and does not depend on any framew
 | Reading and writing the clothes of illenium-appearance | Built. Nothing uses it yet |
 | Blocking saves on illenium-appearance 5.x | Built. Nothing opens them yet, so do not use it |
 | Export for the presets of other resources | Built, on the client and on the server. Not tried in game |
+| Configuration numbers report | Built. Not tried on a real server |
 | Correction of saved clothes | Not started (#10, #11) |
 | Admin commands and installation guide | Not started (#15, #17) |
 

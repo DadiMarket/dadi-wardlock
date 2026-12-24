@@ -68,6 +68,7 @@ The client is never trusted, because a player can change it. What it sends is va
 | Option | Type | Default | What it does |
 | --- | --- | --- | --- |
 | `Config.Debug` | boolean | `false` | Prints extra messages in the console |
+| `Config.ClothingResource` | text | `"illenium-appearance"` | The clothing resource, if the server renamed it. Its [configuration numbers](config-report.md) are checked |
 
 `config.lua` is sent to the clients: it must never have secrets.
 

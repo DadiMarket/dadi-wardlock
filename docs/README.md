@@ -11,6 +11,7 @@
 | [Backup](backup.md) | API, table, and how a record is changed and restored |
 | [illenium-appearance](illenium-appearance.md) | What each version saves, what wardlock does, and how saves are blocked on 5.x |
 | [Presets](presets.md) | Job outfits, exports for other resources, and the list of each preset |
+| [Configuration numbers report](config-report.md) | The numbers of the blacklist and the whitelist that must be fixed |
 
 These documents describe the first version, and part of it is not built yet: see [what exists today](../README.md#what-exists-today). **To be verified** marks what nobody has tested on a real server. When it is tested, the result replaces the mark.
 
