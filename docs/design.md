@@ -44,7 +44,7 @@ For props, `-1` means nothing is worn. It has no ID and is kept as is.
 
 wardlock needs to know which garments exist and which number each one has. It asks the game, through the [collection natives](https://docs.fivem.net/docs/scripting-manual/using-new-game-features/collection-based-natives/), and gets a plain list of names and numbers. No images are involved.
 
-These natives only exist on the client, so a connected client has to read the list and send it to the server. The server validates it before using it.
+These natives only exist on the client, so a connected client has to read the list and send it to the server. The server validates it before using it. The server asks the first client that connects, and an administrator can also start it. If the list changed, a second client confirms it, unless the first one is an administrator (see [Blocking saves on 5.x](#blocking-saves-on-5x)).
 
 **Tested on a real server** (#4), on game build 3407, with addon clothing on both freemode peds, for components and props. 14,857 garments were checked without a failure:
 
@@ -150,7 +150,44 @@ Base game and official DLC clothing has no files on the server. It is always loc
 
 A saved number can only be interpreted with the clothing list that was in place when it was saved. **wardlock must register the clothing before the game build is updated or packs are changed.** If the clothes have already shifted, start a server with the previous build and packs, and register the clothing there.
 
-If some records were saved before the change and others after it, a single list does not work for all of them. This can also happen on 5.x between a change and the correction, because the new numbers are not known until a client connects. Clothes must not be saved during that time. **How to block it is still to be designed.**
+If some records were saved before the change and others after it, a single list does not work for all of them. This can also happen on 5.x between a change and the correction, because the new numbers are not known until a client connects. Clothes must not be saved during that time.
+
+### Blocking saves on 5.x
+
+On 5.x, wardlock stops illenium-appearance from saving clothes until they are corrected. The reasons are in #23.
+
+**How.** The server owner adds one more line to the `fxmanifest.lua` of illenium-appearance, at the end of `server_scripts`, like the one for `Config.Outfits`. It loads a wardlock script inside illenium-appearance, which wraps these functions without editing its code:
+
+| What is saved | Function in 5.7.0 |
+| --- | --- |
+| Current clothes | `Framework.SaveAppearance` |
+| Player outfits, also the ones imported with a code | `Database.PlayerOutfits.Add` and `Update` |
+| Job and gang outfits | `Database.ManagementOutfits.Add` |
+| Migrations of illenium-appearance | `Database.PlayerSkins.Add` and `DeleteByCitizenID`, `Database.Users.UpdateSkinForUser` |
+
+The shop charges in a different event from the save, so the script also stops `Framework.RemoveMoney`. If only the save were stopped, the player would pay and lose the clothes. This was tried on the server code of 5.7.0 outside FiveM, with a fake database, on QBCore, ESX and ox_core: nothing was written or charged while blocked, and everything was saved as before once it was open.
+
+**When it opens.**
+
+1. On start, saves are blocked.
+2. wardlock asks the first client that connects for the clothing list, and the server validates it.
+3. If nothing changed since the last list, saves open.
+4. If something changed, a second client has to send the same list before the correction runs, so a single client is not trusted. If the first client is an administrator, one is enough, so a small server is not left blocked.
+5. When the correction ends, saves open.
+
+**What the player sees.** A message that the clothes are being updated, and no charge. Preferably the message appears before the shop opens.
+
+**Paused packs.** A pause can last days, so it does not block everyone. While a pack is paused, saves stay blocked only for players who have garments of that pack in their records, and for any save that includes one.
+
+**When it fails.** If the correction fails, or wardlock is not started, saves stay blocked, and the console explains why and gives the exact command to open them by hand. An administrator can run it, with a warning. This keeps the data safe, but it also closes every clothing shop until someone acts.
+
+**Limits.**
+
+- Resources that write to the database directly, without going through illenium-appearance, are not covered. The installation guide (#17) says so.
+- A new character cannot save its clothes while saves are blocked.
+- illenium-appearance keeps outfits in memory (`outfitCache`). The correction (#11) has to end before they are read, or that memory has to be emptied.
+
+**To be verified** in FiveM: the load order of the line in `fxmanifest.lua`, the messages, how long saves stay blocked, and what happens if the wardlock folder is missing or renamed. If the line then fails to load and illenium-appearance keeps saving without the block, wardlock cannot report it, so the installation guide (#17) has to warn about it.
 
 ## Job presets and other resources
 
@@ -266,5 +303,4 @@ On 5.7.0 the outfit columns are `varchar(1500)` and `varchar(1000)`. They must b
 
 ## Open decisions
 
-- How to block saving on illenium-appearance 5.x until clothes are corrected (#23).
 - Whether to sell it with escrow or release it as open source, and under which license.
