@@ -63,6 +63,14 @@ Another game build, another load order, and a pack that is stopped and started w
 5. **Adapters.** They read and write the format of each clothing system.
 6. **Migration and correction.** With a backup, a dry run mode, a report and rollback.
 
+### Backup
+
+wardlock copies each value to its own table, `wardlock_backups`, before changing it. The copy and the change are one transaction, and the change is taken from the copy, so a record cannot change without one.
+
+- A record is only changed if it still has the value that wardlock read. If a player saved in the meantime, it is skipped.
+- A record is only restored if it still has the value that wardlock wrote. If a player changed it later, it is kept and reported.
+- Each migration or correction is a run with its own name, and it changes each record only once. To undo several, restore the newest first.
+
 ## What happens with each change
 
 | Change | With file hashes | Without file hashes |
