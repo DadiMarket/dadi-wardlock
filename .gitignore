@@ -4,6 +4,6 @@ node_modules/
 .vscode/
 .idea/
 .DS_Store
-# Copias y exportaciones con datos de jugadores
+# Backups and exports containing player data
 backups/
 *.sql.gz

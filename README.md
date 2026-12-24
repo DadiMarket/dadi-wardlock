@@ -1,29 +1,29 @@
 # dadi-wardlock
 
-Recurso para FiveM que evita que los jugadores pierdan su ropa cuando cambian los números de las prendas.
+A FiveM resource that keeps players from losing their clothes when clothing numbers change.
 
-> **Estado: en diseño.** Todavía no hay código que instalar.
+> **Status: in design.** There is no code to install yet.
 
-## El problema
+## The problem
 
-FiveM identifica cada prenda con un número global, que es su posición en una lista única: ropa base, DLC oficiales y packs addon, uno detrás de otro. Los sistemas de ropa guardan ese número.
+FiveM identifies each garment by a global number, which is its position in a single list: base game clothing, official DLCs and addon packs, one after another. Clothing systems save that number.
 
-Si se añade un pack, se quita, se cambia el orden de carga o se sube la build del juego, la lista se mueve. El número guardado sigue siendo el mismo, pero ahora apunta a otra prenda.
+When a pack is added or removed, the load order changes, or the game build is updated, the list shifts. The saved number stays the same, but it now points to a different garment.
 
-| | Antes | Después de añadir un DLC con 20 prendas |
+| | Before | After adding a DLC with 20 garments |
 | --- | --- | --- |
-| Chaqueta 12 del pack `mi_pack` | global 412 | global 432 |
-| Lo que tiene guardado el jugador | 412 | 412, que ahora es otra prenda |
+| Jacket 12 from the `my_pack` pack | global 412 | global 432 |
+| What the player has saved | 412 | 412, which is now a different garment |
 
-## La idea
+## The idea
 
-Guardar cada prenda por su **colección** (el nombre interno del pack) y su **índice dentro de ella**, y calcular el número global en cada carga. `mi_pack` + `12` sigue siendo la misma chaqueta aunque se mueva todo lo demás.
+Save each garment by its **collection** (the pack's internal name) and its **index within that collection**, and work out the global number on every load. `my_pack` + `12` is still the same jacket even if everything around it moves.
 
-## Qué hará
+## What it will do
 
-- Tomar una foto del catálogo de ropa del servidor.
-- Convertir la ropa ya guardada usando esa foto.
-- Corregir los números cuando el catálogo cambie.
-- Avisar de las prendas que ya no existen, sin borrar lo que el jugador tenía.
+- Take a snapshot of the server's clothing catalog.
+- Convert clothes that are already saved, using that snapshot.
+- Correct the numbers when the catalog changes.
+- Report garments that no longer exist, without deleting what the player had.
 
-El detalle está en [docs/diseno.md](docs/diseno.md).
+See [docs/design.md](docs/design.md) for the details.
