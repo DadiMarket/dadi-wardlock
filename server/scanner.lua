@@ -112,7 +112,10 @@ local function list(deps, resource, folder, found, errors, pause, maybe)
   end)
   handle:close()
   if not ok then errors[#errors + 1] = { path = folder, reason = tostring(reason) } end
-  for _, item in ipairs(folders) do list(deps, resource, item.path, found, errors, pause, item.maybe) end
+  for _, item in ipairs(folders) do
+    list(deps, resource, item.path, found, errors, pause, item.maybe)
+    pause()
+  end
 end
 
 -- Returns the fingerprint, the size and if it was reused, or nil and the reason.

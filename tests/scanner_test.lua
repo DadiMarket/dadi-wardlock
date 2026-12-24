@@ -273,3 +273,15 @@ local ok, why = Scanner.save(function() return false end, encode, first.files)
 assert(ok == nil and type(why) == "string")
 ok, why = Scanner.save(write, function() error("cannot encode") end, first.files)
 assert(ok == nil and why:find("cannot encode", 1, true))
+
+-- Files that are not clothing are tried as folders. That also lets the server work.
+local others = {}
+for i = 1, 400 do others[("car%03d.yft"):format(i)] = "car" end
+d = disk({ pack = { stream = others } })
+local tryFolder = d.deps.readdir
+d.deps.readdir = function(path)
+  d.clock = d.clock + 1000000
+  return tryFolder(path)
+end
+assert(#Scanner.scan(d.deps, { "pack" }).files == 0)
+assert(d.waits >= 401 // 5 and d.longest == 5000000, d.longest)

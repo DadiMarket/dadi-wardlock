@@ -1,4 +1,4 @@
--- Recognizes a file by its size and three blocks of 4 KB, hashed with XXH64. See docs/design.md.
+-- Recognizes a file by its size and three blocks of 4 KB, hashed with XXH64. See docs/fingerprints.md.
 Wardlock = Wardlock or {}
 
 local Fingerprint = {}
@@ -59,7 +59,7 @@ local function readAt(file, offset, length)
   return data
 end
 
--- Returns the fingerprint and the size, or nil and the reason. See "File fingerprints" in docs/design.md.
+-- Returns the fingerprint and the size, or nil and the reason. See "File fingerprints" in docs/fingerprints.md.
 function Fingerprint.ofFile(file)
   local size = file:seek("end")
   if not size then return nil, "cannot get the size" end
