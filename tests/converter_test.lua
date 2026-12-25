@@ -37,8 +37,10 @@ local lists = {
 local reads = 0
 local moved, unknown = {}, {}
 local function name(...) return table.concat({ ... }, "/") end
+local paused = {} -- by list and collection
 local source = {
   current = 2,
+  isPaused = function(number, _, collection) return paused[number .. collection] == true end,
   list = function(number)
     reads = reads + 1
     return lists[number]
@@ -66,7 +68,8 @@ local function check(from, kind, slot, number, want, status, collection, index)
   if want == want then same(got.number, want, label) else assert(got.number ~= got.number, label) end
   same(got.collection, collection, label)
   same(got.index, index, label)
-  assert((got.id ~= nil) == (status == "ok" or status == "missing"), label .. ": id")
+  assert((got.id ~= nil) == (status == "ok" or status == "missing"
+    or status == "paused" and collection ~= nil), label .. ": id")
   return got
 end
 
@@ -178,3 +181,14 @@ for _ = 1, 50 do
 end
 same(reads, 2)
 same(text(lists), before)
+
+-- A paused pack: its numbers are kept if it is paused now, or if it was in the list of the number.
+converter = Wardlock.Converter.new(source)
+check(1, "component", 0, 4, 9, "ok", "pack", 1)
+paused["2pack"] = true
+check(1, "component", 0, 4, 4, "paused", "pack", 1)
+check(2, "component", 0, 9, 9, "paused")
+check(1, "component", 0, 7, 12, "ok", "last", 0)
+paused = { ["1pack"] = true }
+check(1, "component", 0, 4, 4, "paused")
+check(2, "component", 0, 9, 9, "ok", "pack", 1)

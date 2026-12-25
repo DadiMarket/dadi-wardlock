@@ -1,11 +1,14 @@
 dofile("shared/clothing_list.lua")
 dofile("server/clothing_list.lua")
+dofile("server/packs.lua")
 dofile("server/registry.lua")
-local List, Registry = Wardlock.ClothingList, Wardlock.Registry
+local List, Packs, Registry = Wardlock.ClothingList, Wardlock.Packs, Wardlock.Registry
 local sample, database = dofile("tests/sample_list.lua"), dofile("tests/fake_database.lua")
 local M, F = "mp_m_freemode_01", "mp_f_freemode_01"
 
-local function same(got, want) assert(got == want, ("got %s, want %s"):format(tostring(got), tostring(want))) end
+local function same(got, want, label)
+  assert(got == want, ("%s: got %s, want %s"):format(label or "value", tostring(got), tostring(want)))
+end
 -- A list where every component slot of both peds has these collections: { name, textures of each garment }.
 local function build(...)
   local list = sample()
@@ -32,7 +35,7 @@ end
 -- An empty database.
 local db = database()
 local registry = Registry.load(db)
-same(db.created, 2)
+same(db.created, 3)
 same(registry.current, 0)
 same(registry:text(), nil)
 same(registry:list(1), nil)
@@ -77,32 +80,37 @@ same(number, 2)
 same(added, 24)
 same(id(registry, "my_pack", 1), jacket)
 
--- Garments at the end of the pack get new IDs, and the rest keep theirs.
+-- More garments in a pack: it has no IDs until an administrator confirms where they are, each ped apart.
 number, added = registry:register(build(base, { "a_pack", { 1 } }, { "my_pack", { 2, 2, 2, 5 } }))
 same(number, 3)
-same(added, 24)
+same(added, 0)
+same(id(registry, "my_pack", 1), nil)
+same(registry:confirm(M, "my_pack"), 4)
+number, added = registry:confirm(F, "my_pack")
+same(number, 5)
+same(added, 12)
 same(id(registry, "my_pack", 1), jacket)
 local last = id(registry, "my_pack", 3)
 assert(last > jacket)
 
 -- A removed pack keeps its IDs, and recovers them when it comes back, also after a restart.
 number, added = registry:register(build(base))
-same(number, 4)
+same(number, 6)
 same(added, 0)
 same((registry:positionOf(jacket)), "my_pack")
 local restarted = Registry.load(db)
-same(restarted.current, 4)
+same(restarted.current, 6)
 same(restarted:text(), registry:text())
 number, added = restarted:register(build(base, { "my_pack", { 2, 2, 2, 5 } }))
-same(number, 5)
+same(number, 7)
 same(added, 0)
 same(id(restarted, "my_pack", 1), jacket)
 same(id(restarted, "my_pack", 3), last)
 
 -- After a restart, the same list is not stored again, and new IDs do not repeat old ones.
 restarted = Registry.load(db)
-same(restarted:register(build(base, { "my_pack", { 2, 2, 2, 5 } })), 5)
-same(#db.lists, 5)
+same(restarted:register(build(base, { "my_pack", { 2, 2, 2, 5 } })), 7)
+same(#db.lists, 7)
 restarted:register(build(base, { "new", { 1 } }))
 local unique = {}
 for _, row in ipairs(db.garments) do
@@ -208,6 +216,7 @@ same(registry:idAt(2, M, "component", 11, "", 2), moved)
 same(select(2, registry:positionOf(moved)), 2)
 -- Its old position is free, so what is there in the next list is a new garment.
 registry:register(build({ "", { 4, 7, 1 } }))
+registry:confirm(M, "")
 assert(id(registry, "", 1) ~= moved and id(registry, "", 2) == moved)
 same(registry:idAt(1, M, "component", 11, "", 1), moved)
 
@@ -234,12 +243,12 @@ same((Registry.load(db):positionOf(id(registry, evil, 0))), evil)
 -- The work is spread over frames. If it stops at any of them, the list is saved completely or not at all.
 db = database()
 Registry.load(db):register(build(base))
-local before, after = #db.garments, 4800
+local before, after = #db.garments, 4848
 local some = table.move(many, 1, 200, 1, {})
 local frames = 0
 repeat
   registry = Registry.load(db, function() if coroutine.isyieldable() then coroutine.yield() end end)
-  local work = coroutine.create(function() return registry:register(build({ "", some })) end)
+  local work = coroutine.create(function() return registry:register(build(base, { "some", some })) end)
   for _ = 0, frames do assert(coroutine.resume(work)) end
   local finished = coroutine.status(work) == "dead"
   same(registry.current, finished and 2 or 1)
@@ -248,8 +257,8 @@ repeat
   same(#db.garments, stored and after or before)
   same(Registry.load(db).current, #db.lists)
   if stored and not finished then -- stopped after saving: it is there after a restart
-    same(id(registry, "", 199), nil)
-    assert(id(Registry.load(db), "", 199))
+    same(id(registry, "some", 199), nil)
+    assert(id(Registry.load(db), "some", 199))
   end
   frames = frames + 1
 until stored
@@ -274,9 +283,204 @@ convert(2, 4, 4, "ok")
 registry:register(build({ "", { 1, 1, 1 } }))
 convert(1, 4, 4, "missing")
 convert(1, 6, 6, "not in list")
-registry:register(build({ "", { 1, 1, 1, 1 } }, pack))
+registry:register(build({ "", { 1, 1, 1 } }, { "new", { 1 } }, pack))
 convert(1, 4, 5, "ok")
 convert(2, 6, 5, "ok")
 registry = Registry.load(db)
 converter = Wardlock.Converter.new(registry:source())
 convert(1, 4, 5, "ok")
+
+-- A pack that changed inside is paused, and the rest of the clothing is not affected.
+local function names(packs, ped)
+  local result = {}
+  for _, item in ipairs(packs) do
+    if item.ped == (ped or M) then result[#result + 1] = item.collection end
+  end
+  return table.concat(result, ",")
+end
+local other = { "other", { 3 } }
+local function fresh(...)
+  db = database()
+  registry = Registry.load(db)
+  registry:register(build(...))
+end
+local kinds = {
+  ["at the end"] = { 2, 3, 4, 5 },
+  ["inserted"] = { 2, 9, 3, 4 },
+  ["inserted, with the textures of the next one"] = { 2, 2, 3, 4 },
+  ["removed in the middle"] = { 2, 4 },
+  ["removed at the end"] = { 2, 3 },
+  ["reordered"] = { 3, 2, 4 },
+  ["another texture"] = { 2, 3, 5 },
+  ["emptied"] = {},
+}
+for label, textures in pairs(kinds) do
+  fresh(base, { "my_pack", { 2, 3, 4 } }, other)
+  local mine, theirs, total = id(registry, "my_pack", 0), id(registry, "other", 0), #db.garments
+  local changes
+  number, added, changes = registry:register(build(base, { "dlc", { 1 } }, { "my_pack", textures }, other))
+  same(number, 2, label)
+  same(added, 24) -- the ones of `dlc`
+  same(#db.garments, total + 24)
+  same(names(changes.paused), "my_pack")
+  same(names(changes.added), "dlc")
+  same(names(changes.removed) .. names(changes.resumed), "")
+  same(names(registry:paused()), "my_pack")
+  same(id(registry, "my_pack", 0), nil)
+  same(registry:idAt(1, M, "component", 11, "my_pack", 0), mine)
+  same(id(registry, "other", 0), theirs)
+  assert(id(registry, "dlc", 0))
+
+  -- It is still paused after a restart, and with the same list, and with a third one where it changed again.
+  registry = Registry.load(db)
+  same(names(registry:paused()), "my_pack")
+  same(id(registry, "my_pack", 0), nil)
+  same(registry:register(build(base, { "dlc", { 1 } }, { "my_pack", textures }, other)), 2)
+  number, added, changes = registry:register(build(base, { "my_pack", { 9, 9 } }, other))
+  same(number, 3)
+  same(added, 0)
+  same(names(changes.paused), "")
+  same(registry:paused()[1].known, 1)
+  same(registry:paused()[1].first, 2)
+
+  -- The pack is as it was: it is resumed alone. Nobody knows what its positions were in the lists between.
+  number, added, changes = registry:register(build(base, { "my_pack", { 2, 3, 4 } }, other))
+  same(number, 4)
+  same(added, 0)
+  same(names(changes.resumed), "my_pack")
+  for _ = 1, 2 do
+    same(#registry:paused(), 0)
+    same(id(registry, "my_pack", 0), mine)
+    same(registry:idAt(3, M, "component", 11, "my_pack", 0), nil)
+    same(registry:isPaused(3, M, "my_pack"), true)
+    same(registry:isPaused(4, M, "my_pack"), false)
+    registry = Registry.load(db)
+  end
+end
+
+-- New packs, another order, and a pack that is removed and comes back do not pause anything.
+fresh(base, pack, other)
+for _, list in ipairs({ build(base, other, pack), build(base, { "x", { 1 } }, other, pack), build(base, other),
+  build(base, pack, other), build(base, { "empty", {} }, pack, other), build(base, pack, other) }) do
+  local changes = select(3, assert(registry:register(list)))
+  same(#changes.paused + #registry:paused(), 0)
+end
+-- A pack without garments is only new the first time.
+same(names(select(3, registry:register(build(base, { "void", {} }, pack, other))).added), "void")
+same(names(select(3, registry:register(build(base, { "void", {} }, other))).added), "")
+registry:register(build(base, pack, other))
+-- A renamed one is a removed one and a new one. If it comes back changed, it is compared with its last list.
+number, added, last = registry:register(build(base, { "renamed", { 2, 2, 2 } }, other))
+same(names(last.removed), "my_pack")
+same(names(last.added), "renamed")
+same(added, 72)
+registry = Registry.load(db)
+last = select(3, registry:register(build(base, { "my_pack", { 2, 2 } }, other)))
+same(names(last.paused), "my_pack")
+same(last.paused[1].known, number - 1)
+
+-- The administrator confirms it. The lists where the pack was already like this count too, but not the ones before.
+fresh(base, { "my_pack", { 2, 3 } }, other)
+jacket = id(registry, "my_pack", 1)
+registry:register(build(base, { "my_pack", { 2, 8 } }, other))
+registry:register(build(base, { "my_pack", { 2, 3, 4 } }, other))
+registry:register(build(base, other))
+registry:register(build(base, { "dlc", { 1 } }, { "my_pack", { 2, 3, 4 } }, other))
+db.broken = true
+same(select(2, registry:confirm(M, "my_pack")), "the clothing list could not be saved in the database")
+db.broken = nil
+same(#db.lists, 5)
+same(names(registry:paused()), "my_pack")
+number, added = registry:confirm(M, "my_pack")
+same(number, 6)
+same(added, 12)
+same(db.lists[6].content, db.lists[5].content)
+for _ = 1, 2 do
+  same(names(registry:paused()), "")
+  same(names(registry:paused(), F), "my_pack")
+  same(id(registry, "my_pack", 1), jacket)
+  same(registry:idAt(2, M, "component", 11, "my_pack", 1), nil)
+  same(registry:idAt(3, M, "component", 11, "my_pack", 1), jacket)
+  same(registry:idAt(3, M, "component", 11, "my_pack", 2), id(registry, "my_pack", 2))
+  assert(id(registry, "my_pack", 2) > jacket)
+  same(registry:idAt(6, F, "component", 11, "my_pack", 1), nil)
+  registry = Registry.load(db)
+end
+-- After that, it is compared with the confirmed list.
+last = select(3, registry:register(build(base, { "my_pack", { 2, 3, 4 } })))
+same(names(last.paused), "")
+last = select(3, registry:register(build(base, { "my_pack", { 2, 3 } })))
+same(names(last.paused), "my_pack")
+
+-- A garment that was removed never comes back as another one: its ID is not given again (review of #95).
+fresh(base, { "my_pack", { 1, 2, 3 } }, other)
+local removed, kept = id(registry, "my_pack", 2), id(registry, "my_pack", 1)
+registry:register(build(base, { "my_pack", { 1, 2 } }, other))
+same(select(2, registry:confirm(M, "my_pack")), 0)
+same(registry:positionOf(removed), "my_pack") -- nothing else took its position
+registry:register(build(base, { "my_pack", { 1, 2, 9 } }, other))
+same(select(2, registry:confirm(M, "my_pack")), 12)
+local taken = id(registry, "my_pack", 2)
+assert(taken > removed, "another garment needs another ID")
+for _ = 1, 2 do
+  same(id(registry, "my_pack", 2), taken)
+  same(id(registry, "my_pack", 1), kept)
+  same(registry:idAt(1, M, "component", 11, "my_pack", 2), removed)
+  same(registry:positionOf(removed), nil)
+  same(select(2, registry:positionOf(taken)), 2)
+  registry = Registry.load(db)
+end
+-- The same happens if it takes a removed position again: the last garment there is the one that counts.
+registry:register(build(base, { "my_pack", { 1 } }, other))
+registry:confirm(M, "my_pack")
+registry:register(build(base, { "my_pack", { 1, 2, 9 } }, other))
+same(select(2, registry:confirm(M, "my_pack")), 24)
+assert(id(registry, "my_pack", 2) > taken and id(registry, "my_pack", 1) > taken)
+same(registry:positionOf(kept), nil)
+
+fresh(base, { "my_pack", { 2, 3, 4 } }, other)
+registry:register(build(base, { "my_pack", { 2, 3 } }, other))
+same(select(2, registry:confirm(M, "other")), "this pack is not paused")
+same(select(2, registry:confirm("x", "my_pack")), "this pack is not paused")
+registry:register(build(base))
+same(registry:paused()[1].differences, nil)
+same(select(2, registry:confirm(M, "my_pack")), "this pack is not on the server now")
+-- Two changes at the same time.
+onPause = function() same(select(2, registry:confirm(M, "my_pack")), "another list is being saved") end
+registry = Registry.load(db, function() if registry and registry.saving then onPause() end end)
+registry:register(build(base, { "large", large }))
+onPause = function() end
+
+-- The report.
+fresh(base, { "my_pack", { 2, 3, 4 } }, other)
+same(Packs.text(select(3, registry:register(build(base, { "my_pack", { 2, 3, 4 } }, other))), registry:paused()), nil)
+local function only(list) -- the report has the 12 slots of 2 peds: only slot 11 of one is compared here
+  local changes = select(3, registry:register(list))
+  for _, group in pairs(changes) do
+    for i = #group, 1, -1 do if group[i].ped ~= M then table.remove(group, i) end end
+  end
+  local packs = {}
+  for _, item in ipairs(registry:paused()) do
+    if item.ped == M then
+      item.differences = item.differences and { item.differences[12] }
+      packs[#packs + 1] = item
+    end
+  end
+  return Packs.text(changes, packs)
+end
+local notes = "The saved clothes of a paused pack are not corrected. The other packs are not affected.\n"
+  .. "Confirm it only if every garment that was there is still in its position, for example if the new ones are "
+  .. "at the end. If not, put back the previous version of the pack.\n"
+  .. "Two garments with the same number of textures that swap their positions cannot be detected."
+same(only(build(base, { "my_pack", { 2, 3, 4, 5 } }, other)), M .. " my_pack: PAUSED since list 2, because it changed "
+  .. "inside. Compared with list 1:\n    component 11: 3 garments before, 4 now. The ones in both have the same "
+  .. "textures, so the change can be at the end\n" .. notes)
+same(only(build(base, { "my_pack", { 2, 7, 3, 4 } }, { "new", { 3 } })), M .. " other: it is not on the server anymore."
+  .. " Its saved clothes are kept\n  If one of these new packs is a removed one with another name, give it its old "
+  .. "name back:\n    " .. M .. " new\n" .. M .. " my_pack: PAUSED since list 2, because it changed inside. "
+  .. "Compared with list 1:\n    component 11: 3 garments before, 4 now. Garment 1 had 3 textures and now has 7, so "
+  .. "it can be another one\n" .. notes)
+same(only(build({ "", { 4 } }, { "my_pack", { 2, 3, 4 } }, { "new", { 3 } })), M .. " my_pack: it is as it was before, "
+  .. "so it is not paused anymore\n" .. M .. " (base game): PAUSED since list 4, because it changed inside. Compared "
+  .. "with list 3:\n    component 11: 2 garments before, 1 now. The ones in both have the same textures, so the "
+  .. "change can be at the end\n" .. notes)

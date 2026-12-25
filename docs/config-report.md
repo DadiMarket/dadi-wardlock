@@ -59,6 +59,7 @@ If a file does not have its table, because the name is written in another way or
 | --- | --- |
 | `55 -> 61` | The garment is now number 61: write 61 |
 | `missing` | The garment is no longer on the server: remove the number |
+| `paused` | The pack of the garment is [paused](registry.md#paused-packs): resolve it first |
 | `not in list` | The number did not exist in that list: check it, or the `Config.WardlockList` of the file |
 | `unknown list` | `Config.WardlockList` names a list that does not exist |
 | `invalid` | The number is not an integer |

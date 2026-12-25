@@ -43,11 +43,11 @@ It changes nothing, and gives the reason, when:
 | `finished` | `true` if everything was migrated. Always `false` in a dry run |
 | `stopped` | Why it stopped in the middle, if it did |
 | `records` | How many were `read`, `changed`, `unchanged`, `already` (done before an interruption), `skipped` (a player saved in the meantime) and `failed` |
-| `garments` | How many are `converted`, `right` (nothing to do), `missing` and `uncertain` |
+| `garments` | How many are `converted`, `right` (nothing to do), `missing`, `paused` and `uncertain` |
 | `list` | The garments that are not `right`. Equal ones are one line: `{ group, status, ped, kind, slot, number, list, to, count, example }`. `list` is the one its number belongs to |
 | `problems` | Records that were not converted, and why: `{ record, reason }`. The clothes of other peds are here too |
 
-A `missing` garment was in the old list and is not in the current one. An `uncertain` one could not be understood: its number is not in the list, or it is not written as expected. Both keep their value.
+A `missing` garment was in the old list and is not in the current one. A `paused` one is of a [paused pack](registry.md#paused-packs). An `uncertain` one could not be understood: its number is not in the list, or it is not written as expected. All of them keep their value.
 
 ## How a migration runs
 

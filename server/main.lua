@@ -76,7 +76,7 @@ local requests = Wardlock.ListRequests.new({
   now = os.time,
   previous = function() return registry:text() end,
   accept = function(list, _, changed)
-    local number, added = registry:register(list)
+    local number, added, changes = registry:register(list)
     if not number then
       print(("[wardlock] %s. Run `%s` to try again"):format(added, COMMAND))
       return
@@ -89,6 +89,8 @@ local requests = Wardlock.ListRequests.new({
     end
     print(("[wardlock] clothing list %d ready: %d garments, %d new, game build %d"):format(
       number, garments, added, list.build))
+    local text = Wardlock.Packs.text(changes, registry:paused())
+    if text then print("[wardlock] clothing packs:\n" .. text) end
     ready = true
     sendRanges()
     if changed then reportConfig() end

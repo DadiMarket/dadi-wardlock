@@ -23,8 +23,8 @@ local result = converter:convert(list, ped, kind, slot, number)
 | --- | --- |
 | `number` | The current number, or the original one if it cannot be converted. It can always be saved |
 | `status` | What happened, see below |
-| `id` | ID of the garment, with `"ok"` and `"missing"` |
-| `collection`, `index` | Its current position, with `"ok"`, and with `"missing"` if the registry has one |
+| `id` | ID of the garment, with `"ok"`, `"missing"`, and `"paused"` if it is known |
+| `collection`, `index` | Its current position, with `"ok"`, and with `"missing"` and `"paused"` if the registry has one |
 
 | Status | Meaning |
 | --- | --- |
@@ -33,6 +33,7 @@ local result = converter:convert(list, ped, kind, slot, number)
 | `"unknown list"` | The list of the number, or the current one, does not exist |
 | `"not in list"` | The list does not have that number, ped or slot, or the garment has no ID |
 | `"missing"` | The garment is known, but it is not in the current list, for example because its pack was removed |
+| `"paused"` | Its pack is [paused](registry.md#paused-packs), or it was in the list of the number, so nobody knows which garment it is |
 
 A decoder of JSON can give `12.0` instead of `12`. It is accepted, and the result is an integer. A number with decimals, or something that is not a number, is `"not in list"`.
 
@@ -46,6 +47,7 @@ The converter receives what it needs from the registry:
 | `source.list(number)` | The list, in the [format of the clothing list](clothing-list.md#format), or `nil` |
 | `source.idAt(number, ped, kind, slot, collection, index)` | ID of the garment that had that position in that list, or `nil` |
 | `source.positionOf(id)` | Its current collection and index, or `nil` |
+| `source.isPaused(number, ped, collection)` | If a pack was paused in that list |
 
 `Wardlock.registry:source()` gives the one of the [garment registry](registry.md).
 

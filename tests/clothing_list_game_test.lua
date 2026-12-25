@@ -95,7 +95,7 @@ Wardlock = { Database = dofile("tests/fake_database.lua")() }
 side = "server"
 for _, file in ipairs({ "shared/config.lua", "shared/clothing_list.lua", "shared/preset.lua", "shared/ranges.lua",
   "server/clothing_list.lua", "server/config_report.lua", "server/converter.lua", "server/list_requests.lua",
-  "server/registry.lua", "server/saves.lua", "server/main.lua" }) do dofile(file) end
+  "server/packs.lua", "server/registry.lua", "server/saves.lua", "server/main.lua" }) do dofile(file) end
 side = "client"
 local asked = 0
 local trigger = TriggerClientEvent
@@ -216,7 +216,11 @@ Wardlock.Database.broken = nil
 clothing["shared/blacklist.lua"] = "Config.Blacklist = { female = { hair = { { drawables = { 7 } } } } }"
 clothing["shared/whitelist.lua"] = "Config.Whitelist = vector3(1, 2, 3)"
 command(0)
-assert(out[#out - 1] == "[wardlock] clothing list 2 ready: 24 garments, 4 new, game build 3407", out[#out - 1])
+assert(out[#out - 2] == "[wardlock] clothing list 2 ready: 24 garments, 0 new, game build 3407", out[#out - 2])
+assert(out[#out - 1]:find("[wardlock] clothing packs:\nmp_m_freemode_01 my_pack: PAUSED since list 2", 1, true),
+  out[#out - 1])
+_, problems = convertPreset("server", { model = "mp_f_freemode_01" })
+assert(problems[1].status == "paused", "a preset with garments of a paused pack")
 local report = "wardlock: numbers in the clothing configuration, compared with clothing list 2\n"
   .. "shared/whitelist.lua: could not be read: shared/whitelist.lua:1: attempt to call a nil value (global 'vector3')\n"
   .. "shared/blacklist.lua (numbers of list 1)\n"
@@ -227,7 +231,8 @@ assert(out[#out] == "[wardlock] illenium-appearance: " .. report, out[#out])
 clothing["shared/whitelist.lua"] = nil
 COUNT.my_pack = 2
 command(0)
-assert(Wardlock.registry.current == 3 and out[#out - 1]:find("0 new", 1, true), out[#out - 1])
+assert(Wardlock.registry.current == 3 and out[#out - 2]:find("0 new", 1, true), out[#out - 2])
+assert(out[#out - 1]:find("my_pack: it is as it was before", 1, true), out[#out - 1])
 assert(out[#out]:find("compared with clothing list 3", 1, true), "a changed list checks the files again")
 
 -- A model that does not load ends with an error, without peds left behind, and the next player is asked.

@@ -1,5 +1,5 @@
-for _, file in ipairs({ "shared/clothing_list.lua", "server/clothing_list.lua", "server/registry.lua",
-  "server/converter.lua", "server/illenium.lua", "server/correction.lua" }) do dofile(file) end
+for _, file in ipairs({ "shared/clothing_list.lua", "server/clothing_list.lua", "server/packs.lua",
+  "server/registry.lua", "server/converter.lua", "server/illenium.lua", "server/correction.lua" }) do dofile(file) end
 local Correction, List = Wardlock.Correction, Wardlock.ClothingList
 local Json, sample = dofile("tests/sample_json.lua"), dofile("tests/sample_list.lua")
 local M = "mp_m_freemode_01"
@@ -227,6 +227,13 @@ world.registry:register(without)
 report = assert(correct())
 same(report.garments.missing, 3)
 same(find("player_outfits", 1).components, jacket(437))
+-- A list where a pack changed inside, and an administrator confirms that its garments did not move.
+local function confirmed(list)
+  assert(world.registry:register(list))
+  for _, pack in ipairs(world.registry:paused()) do
+    assert(pack.collection == "zpack" and world.registry:confirm(pack.ped, pack.collection))
+  end
+end
 -- The pack comes back after two migrations without it, and `zpack` has that number: it is still the same garment.
 local function removed(first)
   start(5, before)
@@ -239,7 +246,7 @@ local function removed(first)
   same(report.finished, true)
   same(find("player_outfits", 1).components, jacket(412))
   outfit(3, jacket(412)) -- saved with list 2, so it is zpack 12
-  world.registry:register(build({ "", 400 }, { "zpack", 60 }))
+  confirmed(build({ "", 400 }, { "zpack", 60 }))
   report = assert(correct())
   same(report.garments.missing, 1)
   same(report.list[1].list, 1, "the report says which list the number belongs to")
@@ -256,7 +263,7 @@ assert(correct())
 same(find("player_outfits", 1).components, jacket(419))
 -- Also when the server moves to 6.x while the pack is not there, and it takes more than one migration.
 removed()
-world.registry:register(build({ "", 400 }, { "zpack", 61 }))
+confirmed(build({ "", 400 }, { "zpack", 61 }))
 assert(correct({ version = 6 }))
 world.registry:register(build({ "", 400 }, { "dlc", 7 }, { "my_pack", 20 }, { "zpack", 61 }))
 assert(correct({ version = 6 }))
@@ -286,7 +293,7 @@ world.onApply = nil
 assert(correct())
 same(find("player_outfits", 1).components, jacket(414))
 -- An interrupted migration on 6.x changes no number: what has no collection is still of list 1.
-start(6, before, build({ "", 390 }, { "new", 30 }))
+start(6, before, build({ "", 400 }, { "new", 30 }))
 outfit(1, Json.encode({ { component_id = 11, drawable = 412 }, { component_id = 8, drawable = 3 } }))
 world.fail = 2
 outfit(2, jacket(3))
@@ -456,3 +463,34 @@ correct()
 same(nested, "another correction is running")
 start(5)
 refused("no clothing list")
+
+-- A pack that changed inside is paused: its garments keep their number, and the others are corrected.
+start(5, build({ "", 400 }, { "my_pack", 20 }, { "zpack", 10 }))
+outfit(1, jacket(412))
+outfit(2, jacket(425))
+world.registry:register(build({ "", 400 }, { "dlc", 5 }, { "my_pack", 21 }, { "zpack", 10 }))
+report = assert(correct())
+same(report.finished, true)
+same(report.garments.paused, 1)
+same(report.garments.converted, 1)
+same(find("player_outfits", 1).components, jacket(412))
+same(find("player_outfits", 2).components, jacket(431), "zpack 5")
+refused("nothing to correct")
+-- A garment that was saved while the pack was paused, and the ones from before, are found after it is confirmed.
+outfit(3, jacket(425)) -- the new one, my_pack 20
+for _, pack in ipairs(world.registry:paused()) do assert(world.registry:confirm(pack.ped, pack.collection)) end
+world.registry:register(build({ "", 400 }, { "my_pack", 21 }, { "zpack", 10 }))
+report = assert(correct())
+same(report.garments.paused, 0)
+same(find("player_outfits", 1).components, jacket(412))
+same(find("player_outfits", 2).components, jacket(426))
+same(find("player_outfits", 3).components, jacket(420))
+-- Without another change of the clothing, confirming it is enough to correct them.
+start(5, before)
+outfit(1, jacket(412))
+world.registry:register(build({ "", 400 }, { "dlc", 5 }, { "my_pack", 21 }))
+assert(correct())
+same(find("player_outfits", 1).components, jacket(412))
+assert(world.registry:confirm(M, "my_pack"))
+assert(correct())
+same(find("player_outfits", 1).components, jacket(417))

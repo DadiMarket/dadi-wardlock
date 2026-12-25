@@ -163,6 +163,7 @@ local converter = Wardlock.Converter.new({
     end
     return ids[key]
   end,
+  isPaused = function() return false end,
   positionOf = function(id) return positions[id].collection, positions[id].index end,
 })
 result = Qb.convert(Json.encode(skin()), HASH_F, function(...) return converter:convert(1, ...) end, Json)

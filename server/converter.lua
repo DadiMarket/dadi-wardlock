@@ -6,8 +6,9 @@ Converter.__index = Converter
 Wardlock.Converter = Converter
 
 -- source: current, the number of the current list; list(number) returns a list or nil;
--- idAt(number, ped, kind, slot, collection, index) returns an ID or nil; and positionOf(id) returns the current
--- collection and index, or nil. A list must not change once it was given.
+-- idAt(number, ped, kind, slot, collection, index) returns an ID or nil; positionOf(id) returns the current
+-- collection and index, or nil; and isPaused(number, ped, collection) says if a pack was paused in that list.
+-- A list must not change once it was given.
 function Converter.new(source)
   return setmetatable({ source = source, cache = {} }, Converter)
 end
@@ -69,10 +70,14 @@ function Converter:convert(list, ped, kind, slot, number)
   end
 
   local c = findCollection(old, integer)
+  if self.source.isPaused(list, ped, old.collections[c]) then return { number = number, status = "paused" } end
   local id = self.source.idAt(list, ped, kind, slot, old.collections[c], integer - old.first[c])
   if not id then return { number = number, status = "not in list" } end
 
   local collection, index = self.source.positionOf(id)
+  if collection and self.source.isPaused(self.source.current, ped, collection) then
+    return { number = number, status = "paused", id = id, collection = collection, index = index }
+  end
   local now = new and collection and new.position[collection]
   if not now or index >= new.count[now] then
     return { number = number, status = "missing", id = id, collection = collection, index = index }

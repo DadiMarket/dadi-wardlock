@@ -46,7 +46,7 @@ When nothing can be converted, `converted` is an unchanged copy and `problems` h
 | `unknown model` | The model is not one of the freemode peds |
 | `invalid preset` | The preset is not a plain table: it is not a table, or it has a metatable |
 
-A garment can have the statuses of the [converter](converter.md) (`missing`, `not in list`, `unknown list`), `paused` when its pack is paused (#20), or `invalid` when its number is not written as expected.
+A garment can have the statuses of the [converter](converter.md) (`missing`, `not in list`, `unknown list`), `paused` when its [pack is paused](registry.md#paused-packs), or `invalid` when its number is not written as expected.
 
 ### Formats
 

@@ -1,5 +1,6 @@
 dofile("shared/clothing_list.lua")
 dofile("server/clothing_list.lua")
+dofile("server/packs.lua")
 dofile("server/registry.lua")
 dofile("server/saves.lua")
 local Saves = Wardlock.Saves

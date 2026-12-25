@@ -32,7 +32,7 @@ CREATE TABLE IF NOT EXISTS `wardlock_kept_garments` (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin]]
 
 -- How each status of the adapter and of the converter counts in the report. Any other one is uncertain.
-local GROUPS = { changed = "converted", kept = "right", none = "right", missing = "missing" }
+local GROUPS = { changed = "converted", kept = "right", none = "right", missing = "missing", paused = "paused" }
 
 function Correction.setup(db)
   db.query(SCHEMA, {})
@@ -279,7 +279,7 @@ local function run(deps, options)
   local report = {
     run = pending.run, from = pending.from, to = to, dryRun = options.dryRun == true, finished = false,
     records = { read = 0, changed = 0, unchanged = 0, already = 0, skipped = 0, failed = 0 },
-    garments = { converted = 0, right = 0, missing = 0, uncertain = 0 },
+    garments = { converted = 0, right = 0, missing = 0, paused = 0, uncertain = 0 },
     list = {}, problems = {},
   }
   if not report.dryRun then

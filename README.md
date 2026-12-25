@@ -41,7 +41,7 @@ It runs on FiveM Legacy, not on GTAV Enhanced, and does not depend on any framew
 | Backup of the records before changing them, and rollback | Built and tested on MariaDB and MySQL. Nothing uses it yet |
 | Clothing list from the game | Built, and stored in the registry |
 | Fingerprints of the clothing files | Built. Nothing uses them yet |
-| Permanent IDs | Built and tested on MariaDB and MySQL. Nothing uses them yet |
+| Permanent IDs, and the pause of the packs that changed inside | Built and tested on MariaDB and MySQL. Nothing uses them yet |
 | Number converter | Built. Nothing uses it yet |
 | Reading and writing the clothes of illenium-appearance | Built. Nothing uses it yet |
 | Reading and writing the clothes of qb-clothing | Built. Nothing uses it yet |

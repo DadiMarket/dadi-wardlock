@@ -22,22 +22,24 @@ wardlock gives each garment its own permanent ID and keeps it in a registry. The
 saved number -> garment ID -> current number
 ```
 
-wardlock also reads the clothing files and stores their hashes, called [fingerprints](fingerprints.md), next to the ID. The hash is not the ID: it is a clue to find a garment again when its pack changes internally. If a file cannot be read or is encrypted, the garment still has its ID and is located by its position in the pack.
+After the first version (#91), wardlock will also store the hashes of the clothing files, called [fingerprints](fingerprints.md), next to the ID. The hash is not the ID: it is a clue to find a garment again when its pack changes internally. If a file cannot be read or is encrypted, the garment still has its ID and is located by its position in the pack.
 
 What is stored and how a garment is found again is in [Garment registry](registry.md).
 
 ## What happens with each change
 
-| Change | With file hashes | Without file hashes |
-| --- | --- | --- |
-| New official DLC or game build | Found by collection and position | Same |
-| Another pack added, or load order changed | Found by collection and position | Same |
-| Pack removed | The saved value is kept, so the clothes come back if the pack does | Same, until an administrator says whether it was renamed |
-| Collection renamed | Found by hash | An administrator gives the new name, and the IDs are kept |
-| Garments added at the end of a pack | They get new IDs; the rest are not affected | The pack is paused until an administrator confirms they are at the end |
-| Garments inserted, removed or reordered inside a pack | Found by hash | The pack is paused until an administrator says which ones moved |
+| Change | What wardlock does |
+| --- | --- |
+| New official DLC or game build | The garments are found by collection and position |
+| Another pack added, or load order changed | The same |
+| Pack removed | The saved value is kept, so the clothes come back if the pack does |
+| Collection renamed | It is a removed pack and a new one. The report puts them together, so its old name can be given back |
+| Garments added or removed at the end of a pack | The pack is paused until an administrator confirms that the others did not move |
+| Garments inserted, removed or reordered inside a pack | The pack is paused until it goes back to its previous version |
 
-The rules are in [How a garment is found again](registry.md#how-a-garment-is-found-again).
+While a pack is paused, its saved clothes are not touched, and the other packs are corrected. After the first version, renamed collections and moved garments will be found by the [fingerprints of their files](fingerprints.md) (#91).
+
+The rules are in [Paused packs](registry.md#paused-packs) and [How a garment is found again](registry.md#how-a-garment-is-found-again).
 
 ## Main limitation
 
