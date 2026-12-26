@@ -152,7 +152,7 @@ On 6.x nobody is asked. It only matters once, when the collection is added to th
 
 **Limits.**
 
-- Resources that write to the database directly, without going through illenium-appearance, are not covered. The installation guide (#17) says so.
+- Resources that write to the database directly, without going through illenium-appearance, are not covered. The [installation guide](installation.md#other-resources) says so.
 - A clothing shop of another resource can charge by itself and only use illenium-appearance to save. While saves are blocked, its charge is not stopped, so the player pays and the clothes are not saved.
 - If saves close between the charge of a purchase and its save, the player pays and the clothes are not saved. It is a very short moment, because the shop sends one after the other.
 - A new character cannot save its clothes while saves are blocked.
@@ -164,4 +164,4 @@ On 6.x nobody is asked. It only matters once, when the collection is added to th
 
 **Tested in FiveM** (#72), on Qbox with a modified copy of 5.7.0: the line in `fxmanifest.lua` loads, the message appears, clothes and outfits are not saved while blocked and are saved after opening, and a restart or a stop of wardlock blocks them again.
 
-**To be verified** in FiveM: that illenium-appearance does not charge while blocked, and what happens if the wardlock folder is missing or renamed (#17). In the code of FiveM, a script that is not found is only reported as `Failed to load script`. If the line fails to load and illenium-appearance keeps saving without the block, wardlock cannot report it, so the installation guide (#17) has to warn about it.
+**Tested in FiveM** (#17), on the same server: with wardlock stopped, buying and saving an outfit in a shop of illenium-appearance did not charge or save anything, and the console said `illenium-appearance did not save or charge: dadi-wardlock does not answer`. With the wardlock folder missing when illenium-appearance started, the console only said `Failed to load script` for both lines, illenium-appearance started, and an outfit was saved and charged. wardlock cannot report it, so the [installation guide](installation.md#if-the-folder-of-wardlock-is-missing-or-renamed) warns about it. A renamed folder is covered in #103.

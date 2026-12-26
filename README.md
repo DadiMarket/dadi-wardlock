@@ -2,7 +2,7 @@
 
 A FiveM resource that keeps players from losing their clothes when clothing numbers change.
 
-> **Status: in development.** The first parts are being built, but it does not protect any clothes yet. Do not install it on a live server.
+> **Status: in development.** It already protects the clothes of [illenium-appearance](https://github.com/iLLeniumStudios/illenium-appearance) 5.x and 6.x, and it can be used on a server. To install it, follow the [installation guide](docs/installation.md).
 
 ## The problem
 
@@ -21,16 +21,16 @@ wardlock assigns each garment its own **permanent ID**. The number only says whe
 
 It also stores a fingerprint of the clothing files, to recognize a garment when its pack changes internally.
 
-## What it will do
+## What it does
 
-- Register every garment on the server and give it an ID.
-- Correct what players are wearing and the outfits they have saved.
-- Correct the job outfits of illenium-appearance, both in the database and in its configuration.
-- Offer exports so other job resources can get the current numbers of their presets.
-- Find garments that moved because a pack was renamed or renumbered internally.
-- Keep the original value of garments that no longer exist.
+- Registers every garment on the server and gives it an ID.
+- Corrects what players are wearing and the outfits they have saved.
+- Corrects the job outfits of illenium-appearance, both in the database and in its configuration.
+- Offers exports so other job resources can get the current numbers of their presets.
+- Keeps the original value of garments that no longer exist.
+- Pauses a pack that changed inside, until the owner confirms it or puts back its previous version.
 
-The first version will support [illenium-appearance](https://github.com/iLLeniumStudios/illenium-appearance) 5.x and 6.x.
+Later versions will use the fingerprints to find garments that moved because a pack was renamed or renumbered internally (#91), and will support more clothing systems.
 
 It runs on FiveM Legacy, not on GTAV Enhanced, and does not depend on any framework: see [Supported platform](docs/design.md#supported-platform).
 
@@ -45,17 +45,18 @@ It runs on FiveM Legacy, not on GTAV Enhanced, and does not depend on any framew
 | Number converter | Built |
 | Reading and writing the clothes of illenium-appearance | Built |
 | Reading and writing the clothes of qb-clothing | Built. Nothing uses it yet |
-| Blocking saves on illenium-appearance 5.x | Built. The correction opens them when it ends |
+| Blocking saves on illenium-appearance 5.x | Built, and tested in game on 5.7.0: nothing is saved or charged while blocked. The correction opens them when it ends |
 | Job outfits in the configuration of illenium-appearance | Built, and tested in game on 5.7.0 |
 | Export for the presets of other resources | Built, on the client and on the server. Not tried in game |
 | Configuration numbers report | Built. Not tried on a real server |
 | Migration of saved clothes, with dry run and report | Built and tested on MariaDB and MySQL |
 | Correction at each start | Built, and tested in game on 5.7.0 |
 | [Administrator commands](docs/commands.md) | Built. `status`, `undo` and `migrate` were tested in game |
-| Installation guide | Not started (#17) |
+| [Installation guide](docs/installation.md) | Written |
 
 ## Documents
 
+- [Installation guide](docs/installation.md): how to install wardlock, register the clothing and change it later.
 - [docs/](docs/README.md): the technical documentation: design, architecture, each part, and what is still to be verified.
 - [CONTRIBUTING.md](CONTRIBUTING.md): how to report a problem or send a change, and how the project is managed.
 - [tools/check-collections](tools/check-collections/README.md) and [tools/check-files](tools/check-files/README.md): resources that test on a real server what the design takes for granted.

@@ -2,6 +2,7 @@
 
 | Document | What it has |
 | --- | --- |
+| [Installation guide](installation.md) | For server owners: requirements, installation, the first registration, and what to do when the clothing changes |
 | [Design](design.md) | Goals, main idea, what happens with each change, limitation and open decisions |
 | [Architecture](architecture.md) | Parts, files, rules of the code, configuration and tests |
 | [Clothing list](clothing-list.md) | How the garments are read from the game, the natives, and the global number |
