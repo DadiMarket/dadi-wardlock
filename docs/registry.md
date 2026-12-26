@@ -104,7 +104,7 @@ The new list is stored in any case, because the numbers of the other packs depen
 A pause ends in two ways:
 
 - **The pack goes back to what it was.** It is resumed alone at the next list. What was saved with its garments in between is not known, so it is never corrected.
-- **An administrator confirms it**, with `registry:confirm`. It means that every garment of `known_list` is still in its position: the new ones are at the end, the removed ones were the last ones, or a garment only has another number of textures. The garments get their IDs back, and the new ones get theirs, also in the previous lists where the pack was already like this. The same list is stored again with a new number, so the [migration](correction.md) has something to do. The command is #15.
+- **An administrator confirms it**, with `registry:confirm`. It means that every garment of `known_list` is still in its position: the new ones are at the end, the removed ones were the last ones, or a garment only has another number of textures. The garments get their IDs back, and the new ones get theirs, also in the previous lists where the pack was already like this. The same list is stored again with a new number, so the [migration](correction.md) has something to do. The command is [`wardlock confirm`](commands.md).
 
 A position that `known_list` does not have gets a new ID, although an older list had another garment there. That one was removed, so its saved clothes are `missing`, and never become the new garment. If the garment that comes back there is the same one, wardlock cannot know it.
 

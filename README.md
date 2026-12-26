@@ -38,7 +38,7 @@ It runs on FiveM Legacy, not on GTAV Enhanced, and does not depend on any framew
 
 | Part | Status |
 | --- | --- |
-| Backup of the records before changing them, and rollback | Built and tested on MariaDB and MySQL. The correction uses it. The command to undo is #15 |
+| Backup of the records before changing them, and rollback | Built and tested on MariaDB and MySQL. The correction uses it, and `wardlock undo` puts it back |
 | Clothing list from the game | Built, and stored in the registry |
 | Fingerprints of the clothing files | Built. Nothing uses them yet |
 | Permanent IDs, and the pause of the packs that changed inside | Built and tested on MariaDB and MySQL |
@@ -51,7 +51,8 @@ It runs on FiveM Legacy, not on GTAV Enhanced, and does not depend on any framew
 | Configuration numbers report | Built. Not tried on a real server |
 | Migration of saved clothes, with dry run and report | Built and tested on MariaDB and MySQL |
 | Correction at each start | Built, and tested in game on 5.7.0 |
-| Admin commands and installation guide | Not started (#15, #17) |
+| [Administrator commands](docs/commands.md) | Built. `status`, `undo` and `migrate` were tested in game |
+| Installation guide | Not started (#17) |
 
 ## Documents
 

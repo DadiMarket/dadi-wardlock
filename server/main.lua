@@ -18,7 +18,7 @@ if #errors == 0 then
 end
 if #errors > 0 then return end
 
-local COMMAND = "wardlock_list"
+local COMMAND = "wardlock"
 
 local function isAdmin(player)
   local allowed = IsPlayerAceAllowed(player, "command." .. COMMAND)
@@ -63,6 +63,7 @@ local CONFIG_FILES = {
 local REPORT = "reports/config.txt"
 
 -- Reads the files of the clothing resource, never writes them, and saves the report in the folder of wardlock.
+-- Returns the report, and if something has to be fixed.
 local function reportConfig()
   local resource, files = Config.ClothingResource, {}
   for _, file in ipairs(CONFIG_FILES) do
@@ -75,8 +76,15 @@ local function reportConfig()
   local result = Wardlock.ConfigReport.check(files, function(...) return converter:convert(...) end)
   local text, mustFix = Wardlock.ConfigReport.text(result, registry.current)
   local saved = SaveResourceFile(GetCurrentResourceName(), REPORT, text, -1)
-  if mustFix then print(("[wardlock] %s: %s"):format(resource, text)) end
   if not saved then print(("[wardlock] the report could not be saved in %s"):format(REPORT)) end
+  return ("%s: %s"):format(resource, text), mustFix
+end
+
+-- After a new list: the presets need its ranges, and the numbers of the configuration can be old.
+local function listChanged()
+  sendRanges()
+  local text, mustFix = reportConfig()
+  if mustFix then print("[wardlock] " .. text) end
 end
 
 -- 5.7.0 does not say its version, so its files say it: only 6.x has starter outfits.
@@ -99,7 +107,7 @@ local requests = Wardlock.ListRequests.new({
     if changed then Wardlock.Saves.close("the clothing changed, and the saved clothes are not corrected yet") end
     local number, added, changes = registry:register(list)
     if not number then
-      print(("[wardlock] %s. Run `%s` to try again"):format(added, COMMAND))
+      print(("[wardlock] %s. Run `%s list` to try again"):format(added, COMMAND))
       return
     end
     local garments = 0
@@ -114,12 +122,14 @@ local requests = Wardlock.ListRequests.new({
     if text then print("[wardlock] clothing packs:\n" .. text) end
     ready = true
     TriggerEvent("wardlock:presetsReady") -- for illenium/outfits.lua
-    sendRanges()
-    if changed then reportConfig() end
+    if changed then listChanged() else sendRanges() end
     CreateThread(function() automatic:run() end)
   end,
   log = function(message) print("[wardlock] " .. message) end,
 })
+
+local suggested = {} -- the players who have the suggestions of the commands
+local suggest -- sends them, see below
 
 requests.done = true -- nobody is asked until the registry is ready
 
@@ -130,12 +140,13 @@ RegisterNetEvent("wardlock:server:ready", function()
     sent[tostring(player)] = true
     TriggerLatentClientEvent("wardlock:client:ranges", player, SPEED, ranges)
   end
+  suggest(tostring(player), true)
   requests:ready(player)
 end)
 RegisterNetEvent("wardlock:server:list", function(id, list) requests:received(source, id, list) end)
 RegisterNetEvent("wardlock:server:listFailed", function(id) requests:failed(source, id) end)
 AddEventHandler("playerDropped", function()
-  sent[tostring(source)], loaded[tostring(source)] = nil, nil
+  sent[tostring(source)], loaded[tostring(source)], suggested[tostring(source)] = nil, nil, nil
   requests:dropped(source)
 end)
 
@@ -177,15 +188,54 @@ CreateThread(function()
   end
 end)
 
--- Restricted: a player needs the permission `command.wardlock_list`. Administrators are asked first.
-RegisterCommand(COMMAND, function(source)
-  if not registry then
-    print("[wardlock] the garment registry is not ready")
-    return
+local commands = Wardlock.Commands.new({
+  registry = function() return registry end,
+  automatic = function() return automatic end,
+  isReady = function() return ready end,
+  saves = Wardlock.Saves, db = Wardlock.Database,
+  readList = function(player) return askPlayers({ player }) end,
+  reportConfig = function() return (reportConfig()) end,
+  listChanged = listChanged,
+  save = function(name, text)
+    local path = "reports/" .. name
+    return SaveResourceFile(GetCurrentResourceName(), path, text, -1) and path
+  end,
+})
+
+-- Restricted: a player needs the permission `command.wardlock`. FiveM checks it before this runs.
+RegisterCommand(COMMAND, function(player, args)
+  local function reply(text)
+    print("[wardlock] " .. text)
+    if player > 0 then TriggerClientEvent("wardlock:client:reply", player, text) end
   end
-  print("[wardlock] reading the clothing list again")
-  if askPlayers({ source }) == 0 then print("[wardlock] it will start when a player has loaded") end
+  CreateThread(function()
+    local ok, reason = pcall(Wardlock.Commands.run, commands, args, reply, player)
+    if not ok then reply("the command failed: " .. tostring(reason)) end
+  end)
 end, true)
+
+local suggestions = Wardlock.Commands.suggestions(commands)
+
+-- Sends the suggestions to a player who has the permission, and removes them if it was lost. With `again`, also if
+-- the player already has them.
+function suggest(player, again)
+  local allowed = isAdmin(player) or nil
+  if allowed == suggested[player] and not (again and allowed) then return end
+  suggested[player] = allowed
+  TriggerClientEvent("wardlock:client:commands", tonumber(player), allowed and suggestions or {})
+end
+
+-- The FiveM chat, and the ones based on it, say it when their page is ready.
+RegisterNetEvent("chat:init", function()
+  if loaded[tostring(source)] then suggest(tostring(source), true) end
+end)
+-- A player can get or lose the permission while playing.
+CreateThread(function()
+  while true do
+    Wait(30000)
+    for player in pairs(loaded) do suggest(player) end
+  end
+end)
 
 -- The export for job resources on the server. `options.model` is required here. See docs/presets.md.
 export("convertPreset", function(preset, options)

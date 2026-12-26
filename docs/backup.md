@@ -52,6 +52,10 @@ local result, reason = Wardlock.Backup.apply(db, "migration-1", {
 
 Puts back the original values of a run. Returns `{ restored = 3, skipped = { { table = "player_outfits", record = "7" } } }`, or `nil` and the reason if the name of the run is not valid.
 
+### `Wardlock.Backup.undoQueries(run, tableName, key, record, names)`
+
+Returns the queries that put back the original values of one record and then delete its copies. They go in one transaction. If the record changed later, they do nothing. [Undoing a correction](correction.md#undoing-a-correction) uses it.
+
 ## Table `wardlock_backups`
 
 One row for each column that changed.

@@ -474,13 +474,13 @@ local notes = "The saved clothes of a paused pack are not corrected. The other p
   .. "Two garments with the same number of textures that swap their positions cannot be detected."
 same(only(build(base, { "my_pack", { 2, 3, 4, 5 } }, other)), M .. " my_pack: PAUSED since list 2, because it changed "
   .. "inside. Compared with list 1:\n    component 11: 3 garments before, 4 now. The ones in both have the same "
-  .. "textures, so the change can be at the end\n" .. notes)
+  .. "textures, so the change can be at the end\n    To confirm it: wardlock confirm male my_pack\n" .. notes)
 same(only(build(base, { "my_pack", { 2, 7, 3, 4 } }, { "new", { 3 } })), M .. " other: it is not on the server anymore."
   .. " Its saved clothes are kept\n  If one of these new packs is a removed one with another name, give it its old "
   .. "name back:\n    " .. M .. " new\n" .. M .. " my_pack: PAUSED since list 2, because it changed inside. "
   .. "Compared with list 1:\n    component 11: 3 garments before, 4 now. Garment 1 had 3 textures and now has 7, so "
-  .. "it can be another one\n" .. notes)
+  .. "it can be another one\n    To confirm it: wardlock confirm male my_pack\n" .. notes)
 same(only(build({ "", { 4 } }, { "my_pack", { 2, 3, 4 } }, { "new", { 3 } })), M .. " my_pack: it is as it was before, "
   .. "so it is not paused anymore\n" .. M .. " (base game): PAUSED since list 4, because it changed inside. Compared "
   .. "with list 3:\n    component 11: 2 garments before, 1 now. The ones in both have the same textures, so the "
-  .. "change can be at the end\n" .. notes)
+  .. "change can be at the end\n    To confirm it: wardlock confirm male base_game\n" .. notes)

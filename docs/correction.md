@@ -1,6 +1,6 @@
 # Migration
 
-`server/correction.lua` moves the saved clothes of illenium-appearance from the list they were saved with to the current one, with a dry run and a report. `server/automatic.lua` runs it by itself, see [Automatic correction](#automatic-correction). The commands (#15) will run it by hand.
+`server/correction.lua` moves the saved clothes of illenium-appearance from the list they were saved with to the current one, with a dry run and a report. `server/automatic.lua` runs it by itself, see [Automatic correction](#automatic-correction). The [commands](commands.md) run it by hand.
 
 ## Which list the clothes belong to
 
@@ -27,7 +27,7 @@ Each time a [clothing list](clothing-list.md) is accepted, changed or not, `serv
 
 A restart without changes in the clothing goes straight to the last step. If the server stopped in the middle, step 2 continues the migration.
 
-**When it does not end**, for example because the database fails, saves stay closed, and the console says why and how to try again: `wardlock_list`. If another list is accepted in the middle, it starts again with the new one, and saves only open after the last one.
+**When it does not end**, for example because the database fails, saves stay closed, and the console says why and how to try again: `wardlock list`. If another list is accepted in the middle, it starts again with the new one, and saves only open after the last one.
 
 **Version.** 5.7.0 does not say its version in its manifest, so wardlock looks at the files of `Config.ClothingResource`: only 6.x has `server/database/starteroutfits.lua`, since 6.0.0. If it finds neither 5.x nor 6.x, it corrects nothing and says it.
 
@@ -96,12 +96,36 @@ One row for each garment that a run on 5.x could not convert: `run`, `table_name
 
 6.x does not write it, because its numbers do not change, but it reads the rows of the last run on 5.x.
 
-## Undoing a migration
+## Undoing a correction
 
-`Backup.restore` does not change these two tables. After undoing a migration, wardlock still takes the clothes as migrated. The command that does it (#15) also has to delete the rows of that run in `wardlock_corrections`, `wardlock_kept_garments` and `wardlock_backups`, or the same migration would skip those records.
+`server/undo.lua` puts back the clothes of before the last correction. The command is [`wardlock undo`](commands.md).
+
+| Function | What it does |
+| --- | --- |
+| `Undo.list(db)` | The corrections that can be undone, the newest first: the last one that finished, and the later ones that did not |
+| `Undo.run(db, run)` | Undoes one of them, and first the newer ones. Returns `{ runs, restored, kept }`, or `nil` and the reason |
+| `automatic:undo(run)` | The same, with the saves closed. With a name that is not in the list, the saves stay as they were. The command uses this one |
+
+1. Saves close.
+2. The records that the correction did not change, or that were saved later, get a copy without values in `wardlock_backups`. This says that their numbers are of the new list, as in an [interrupted migration](#how-a-migration-runs).
+3. `finished_at` goes back to `NULL`, so the correction counts as interrupted.
+4. Each record that still has the text that wardlock wrote gets its original value. In the same transaction, its copies and its rows of `wardlock_kept_garments` are deleted.
+5. Saves stay closed, because the clothes have the numbers of the old list. This only matters on 5.x: 6.x saves the collection of each garment, and never asks if it can save.
+
+If it fails after it started, saves stay closed, and the answer of the command says it.
+
+**What a player saved later is not touched**, and it is not lost: the next correction reads it with the list it was saved with. For this reason the rows of the correction are not all deleted.
+
+If it is interrupted, the records are right in any case, and it can be called again.
+
+**The next start corrects the clothes again.** To avoid it, first put back the clothing packs of before, and restart the server. Without a restart, `wardlock migrate`, `wardlock list` and `wardlock confirm` also correct them right away.
+
+**Limit.** After undoing a correction that finished, the one before cannot be undone, unless every record was put back. The records that kept the new numbers would be mixed with the old ones.
 
 ## Verified
 
 The tests use tables in memory. The same code, also the automatic correction, was run on MariaDB 11 and MySQL 8.0 with made-up records in the tables of illenium-appearance: a dry run, an interruption, a paused pack that is confirmed, a change of the clothing in the middle, a pack that is removed and comes back, the change to 6.x, and undoing everything.
+
+Undoing was tested on MariaDB 11 and MySQL 8.0 with random changes: packs that are added, removed and moved, clothes that are saved, changed and deleted, and corrections and undos that are interrupted. After each correction, every garment was still the same one. Undoing 5,000 changes among 10,000 records took 6 to 7 seconds, with the database on the same computer.
 
 **Tested in FiveM**, on Qbox with a modified copy of 5.7.0 and MariaDB, by removing two packs that load before others: 9,854 of 10,589 records changed in 96 seconds, with oxmysql. The garments of the packs that stayed looked the same in game. In the 13,003 texts that changed, only the numbers of the garments are different: decimals and empty lists are the same.

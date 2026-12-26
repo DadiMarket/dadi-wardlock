@@ -38,7 +38,7 @@ When a list is accepted and it changed, wardlock checks the files with the [conv
 - If something must be fixed, the report is printed in the console.
 - It is always saved in `reports/config.txt`, in the folder of wardlock, and replaced each time.
 
-The command to show it again belongs to #15.
+The command [`wardlock config`](commands.md) shows it again.
 
 **To be verified** on a real server: that `SaveResourceFile` writes in the folder `reports/`, which is part of the code with a `README.md` for that reason.
 

@@ -83,7 +83,7 @@ Garments of 6.x that moved inside their pack are not updated yet: that needs the
 
 On 5.x, wardlock stops illenium-appearance from saving clothes until they are corrected. The reasons are in #23.
 
-The [automatic correction](correction.md#automatic-correction) opens them. The command to open them by hand is #15.
+The [automatic correction](correction.md#automatic-correction) opens them. The command [`wardlock open`](commands.md) opens them by hand, until the next clothing list or restart. Clothes that are saved then can have numbers of another list, and wardlock cannot fix them later.
 
 **How.** The server owner adds one more line to the `fxmanifest.lua` of illenium-appearance, at the end of `server_scripts`:
 

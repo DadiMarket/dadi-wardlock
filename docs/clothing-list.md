@@ -44,7 +44,7 @@ For example, in a slot where the base game has 400 garments and `my_pack` comes 
 - If a player gets the permission after sending the list, for example because the framework gives it later, the list is accepted then, while they are connected.
 - A person counts once, by the license, even if they connect again.
 - The game build is stored, but it is not a change by itself: a new build with the same clothing gives the same list.
-- The command `wardlock_list` starts it again. A player needs the permission `command.wardlock_list`, and the administrators who are connected are asked first.
+- The command [`wardlock list`](commands.md) starts it again. A player needs the permission `command.wardlock`, and the administrators who are connected are asked first.
 
 **Limit.** Two false clients that send the same list are accepted. The confirmation makes a false list harder, not impossible.
 

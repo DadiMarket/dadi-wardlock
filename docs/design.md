@@ -68,7 +68,7 @@ Not checked: whether the collection natives, and the order of the collections, a
 
 wardlock clears what it stores by player ID when the player leaves.
 
-**No framework.** wardlock does not depend on QBCore, Qbox, ESX or ox_core, and does not call their functions. Each adapter belongs to a clothing system, not to a framework, and works with the tables that exist, such as `playerskins` or `users`. Admin permissions use the ACE permissions of FiveM (#15).
+**No framework.** wardlock does not depend on QBCore, Qbox, ESX or ox_core, and does not call their functions. Each adapter belongs to a clothing system, not to a framework, and works with the tables that exist, such as `playerskins` or `users`. Admin permissions use the [ACE permissions of FiveM](commands.md#permissions).
 
 ## License and support
 

@@ -11,9 +11,11 @@ client_scripts { 'client/*.lua' }
 server_scripts {
   '@oxmysql/lib/MySQL.lua', 'server/database.lua',
   'server/automatic.lua',
-  'server/backup.lua', 'server/clothing_list.lua', 'server/config_report.lua', 'server/converter.lua',
+  'server/backup.lua', 'server/clothing_list.lua', 'server/commands.lua', 'server/config_report.lua',
+  'server/converter.lua',
   'server/correction.lua', 'server/fingerprint.lua', 'server/illenium.lua', 'server/list_requests.lua',
   'server/packs.lua', 'server/qb_clothing.lua', 'server/registry.lua', 'server/saves.lua', 'server/scanner.lua',
+  'server/undo.lua',
   'server/main.lua',
 }
 -- illenium-appearance loads it on the client: see docs/presets.md.

@@ -40,6 +40,15 @@ function Packs.name(ped, collection)
   return ("%s %s"):format(ped, collection == "" and "(base game)" or collection)
 end
 
+-- The base game has an empty name, which cannot be written in a command.
+Packs.BASE_GAME = "base_game"
+Packs.PEDS = { male = "mp_m_freemode_01", female = "mp_f_freemode_01" }
+
+function Packs.confirmCommand(ped, collection)
+  return ("wardlock confirm %s %s"):format(ped == Packs.PEDS.male and "male" or "female",
+    collection == "" and Packs.BASE_GAME or collection)
+end
+
 local function describe(difference)
   local line = ("    %s %d: %d garments before, %d now"):format(difference.kind, difference.slot, difference.before,
     difference.after)
@@ -70,6 +79,7 @@ function Packs.text(changes, paused)
       Packs.name(pack.ped, pack.collection), pack.first, pack.known))
     if not pack.differences then add("    it is not on the server now") end
     for _, difference in ipairs(pack.differences or {}) do add(describe(difference)) end
+    if pack.differences then add("    To confirm it: " .. Packs.confirmCommand(pack.ped, pack.collection)) end
   end
   if #paused > 0 then
     add("The saved clothes of a paused pack are not corrected. The other packs are not affected.")

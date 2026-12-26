@@ -62,7 +62,7 @@ function Correction.pending(db, version, current)
 end
 
 -- Returns the tables that exist with the columns that they have, or nil and the reason.
-local function readTables(db, version)
+function Correction.tables(db, version)
   local wanted, marks, names = Wardlock.Illenium.tables(version), {}, {}
   for i, info in ipairs(wanted) do marks[i], names[i] = "?", info.name end
   local types, sizes = {}, {}
@@ -274,7 +274,7 @@ local function run(deps, options)
   local pending = Correction.pending(db, version, to)
   if not pending then return nil, "there is nothing to correct" end
   if not registry:list(pending.from) then return nil, ("list %d does not exist"):format(pending.from) end
-  local tables, narrow = readTables(db, version)
+  local tables, narrow = Correction.tables(db, version)
   if not tables then return nil, narrow end
 
   local report = {
@@ -357,16 +357,21 @@ end
 
 local running = false
 
+-- Calls a function while no correction runs. Returns its two results, or nil and the reason.
+function Correction.alone(work)
+  if running then return nil, "another correction is running" end
+  running = true
+  local ok, result, reason = pcall(work)
+  running = false
+  if not ok then return nil, tostring(result) end
+  return result, reason
+end
+
 -- Corrects all the records, or only says what it would do with `dryRun`. It waits, so it must run in a thread.
 -- deps: db, registry, json, and configErrors, the list of Wardlock.checkConfig. options: version (5 or 6), dryRun.
 -- Returns the report, or nil and the reason. If it does not finish, the next call continues it.
 function Correction.run(deps, options)
   if #deps.configErrors > 0 then return nil, "config.lua is not valid: " .. table.concat(deps.configErrors, "; ") end
   if options.version ~= 5 and options.version ~= 6 then return nil, "the version must be 5 or 6" end
-  if running then return nil, "another correction is running" end
-  running = true
-  local ok, report, reason = pcall(run, deps, options)
-  running = false
-  if not ok then return nil, tostring(report) end
-  return report, reason
+  return Correction.alone(function() return run(deps, options) end)
 end

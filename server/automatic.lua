@@ -7,6 +7,7 @@ Wardlock.Automatic = Automatic
 local TRIES = 3 -- for records that failed, or that something else saved in the meantime
 local BETWEEN = 2000 -- milliseconds between two tries
 local MAX_PROBLEMS = 10 -- records that are printed
+Automatic.BUSY = "the clothes are being corrected, or a dry run is running. Try again when it ends"
 
 -- deps: db, registry, json, saves (Wardlock.Saves), version() returns 5, 6, or nil and the reason,
 -- corrected() is called when saved clothes changed, before saves open, wait(milliseconds) and log(message).
@@ -17,10 +18,10 @@ end
 local function block(self, reason)
   self.deps.saves.close(reason)
   self.deps.log(("the saved clothes are not corrected: %s. On illenium-appearance 5.x nothing can be saved until they "
-    .. "are. Run `wardlock_list` to try again"):format(reason))
+    .. "are. Run `wardlock list` to try again"):format(reason))
 end
 
-local function summary(report)
+function Automatic.summary(report)
   local garments, records = report.garments, report.records
   local lines = { ("saved clothes, from list %d to %d: %d records changed of %d. Garments: %d corrected. These keep "
     .. "their number: %d that are not on the server, %d of paused packs, %d not understood"):format(report.from,
@@ -49,7 +50,7 @@ local function correct(self, version)
     if report.finished or report.stopped then break end
     if try < TRIES then deps.wait(BETWEEN) end
   end
-  deps.log(summary(report))
+  deps.log(Automatic.summary(report))
   if report.finished then return true end
   return false, report.stopped or ("%d records could not be changed"):format(
     report.records.failed + report.records.skipped)
@@ -102,4 +103,52 @@ function Automatic:run()
     if not ok then block(self, tostring(reason)) end
   end
   self.busy = false
+end
+
+-- Says what a correction would change. If one is asked for in the meantime, it runs when this ends. Returns the report,
+-- or nil and the reason. It waits, so it must run in a thread.
+function Automatic:dryRun()
+  if self.busy then return nil, Automatic.BUSY end
+  self.busy, self.again = true, false
+  local deps = self.deps
+  local ok, report, reason = pcall(function()
+    local version, problem = deps.version()
+    if not version then return nil, problem end
+    return Wardlock.Correction.run({ db = deps.db, registry = deps.registry, json = deps.json, configErrors = {} },
+      { version = version, dryRun = true })
+  end)
+  self.busy = false
+  if self.again then self:run() end
+  if not ok then return nil, tostring(report) end
+  return report, reason
+end
+
+local function canUndo(self, run)
+  for _, correction in ipairs(Wardlock.Undo.list(self.deps.db)) do
+    if correction.run == run then return true end
+  end
+  error("this correction cannot be undone", 0)
+end
+
+-- Undoes a correction and leaves the saves blocked, because the clothes no longer have the numbers of the server.
+-- With a name that cannot be undone, the saves stay as they were.
+-- Returns the result of Undo.run, or nil and the reason. It waits, so it must run in a thread.
+function Automatic:undo(run)
+  local registry = self.deps.registry
+  if self.busy or registry.saving then return nil, Automatic.BUSY end
+  self.busy, self.again = true, false
+  local current = registry.current -- before the first wait, to know if another list is accepted
+  local ok, problem = pcall(canUndo, self, run)
+  if not ok then
+    self.busy = false
+    if self.again then self:run() end -- a correction was asked for in the meantime
+    return nil, tostring(problem)
+  end
+  self.deps.saves.close("a correction is being undone")
+  local result, reason = Wardlock.Undo.run(self.deps.db, run)
+  self.deps.saves.close(result and "the last correction was undone"
+    or "a correction could not be undone: " .. tostring(reason))
+  self.busy = false
+  if registry.current ~= current then self:run() end -- another list was accepted in the meantime
+  return result, reason
 end

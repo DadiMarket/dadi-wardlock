@@ -68,20 +68,26 @@ local function copyQuery(run, change, record, column)
   return { query = query:format(column.name, change.table, table.concat(conditions, " AND ")), values = values }
 end
 
--- Sets the columns of a record from the `set` side of its copies, only if they still have the `compare` side.
-local function updateQuery(run, tableName, key, record, names, set, compare)
-  local joins, sets, conditions, values = {}, {}, { "t.`" .. key .. "` = ?" }, {}
+-- Joins a record with its copies, b1, b2... Only if its columns have the `compare` side of them.
+local function joinCopies(run, tableName, key, record, names, compare)
+  local joins, conditions, values = {}, { "t.`" .. key .. "` = ?" }, {}
   for i, name in ipairs(names) do
     local copy = "b" .. i
     joins[i] = ("JOIN `wardlock_backups` @ ON @.`run` = ? AND @.`table_name` = ? AND @.`record` = ? "
       .. "AND @.`column_name` = ?"):gsub("@", copy)
-    sets[i] = ("t.`%s` = %s.`%s`"):format(name, copy, set)
     conditions[i + 1] = ("BINARY t.`%s` <=> BINARY %s.`%s`"):format(name, copy, compare)
     for _, value in ipairs({ run, tableName, record, name }) do values[#values + 1] = value end
   end
   values[#values + 1] = record
-  return ("UPDATE `%s` t %s SET %s WHERE %s"):format(
-    tableName, table.concat(joins, " "), table.concat(sets, ", "), table.concat(conditions, " AND ")), values
+  return table.concat(joins, " "), table.concat(conditions, " AND "), values
+end
+
+-- Sets the columns of a record from the `set` side of its copies, only if they still have the `compare` side.
+local function updateQuery(run, tableName, key, record, names, set, compare)
+  local joins, conditions, values = joinCopies(run, tableName, key, record, names, compare)
+  local sets = {}
+  for i, name in ipairs(names) do sets[i] = ("t.`%s` = b%d.`%s`"):format(name, i, set) end
+  return ("UPDATE `%s` t %s SET %s WHERE %s"):format(tableName, joins, table.concat(sets, ", "), conditions), values
 end
 
 local function countCopies(db, run, tableName, record)
@@ -154,4 +160,18 @@ function Backup.restore(db, run)
     end
   end
   return result
+end
+
+-- The queries that put back the original values of a record and then delete its copies. If the record changed later,
+-- they do nothing, and its copies stay. They go in one transaction.
+function Backup.undoQueries(run, tableName, key, record, names)
+  local query, values = updateQuery(run, tableName, key, record, names, "original", "changed")
+  local joins, conditions, joined = joinCopies(run, tableName, key, record, names, "original")
+  local copies = {}
+  for i = 1, #names do copies[i] = "b" .. i end
+  return {
+    { query = query, values = values },
+    { query = ("DELETE %s FROM `%s` t %s WHERE %s"):format(table.concat(copies, ", "), tableName, joins, conditions),
+      values = joined },
+  }
 end

@@ -32,8 +32,10 @@ Wardlock.Correction = {
     return world.corrected ~= current and {} or nil
   end,
   run = function(deps, options)
-    assert(deps.db and deps.json and #deps.configErrors == 0 and not options.dryRun)
+    assert(deps.db and deps.json and #deps.configErrors == 0)
     same(options.version, world.version)
+    if options.dryRun then return world.dryRun() end
+    assert(not world.locked, "a correction waits for the dry run")
     world.runs = world.runs + 1
     if world.version == 5 then assert(not Saves.canSave({}), "saves are blocked during the correction") end
     local report, reason = world.answers[math.min(world.runs, #world.answers)]()
@@ -113,7 +115,7 @@ same(world.runs, 3)
 same(world.waited, 4000)
 same(world.events, 0)
 same(select(2, Saves.canSave({})), "1 records could not be changed")
-assert(has("Run `wardlock_list` to try again"))
+assert(has("Run `wardlock list` to try again"))
 world.answers = { result }
 automatic:run()
 same(Saves.canSave({}), true)
@@ -186,5 +188,90 @@ end })
 automatic:run()
 same(select(2, world.out[1]:gsub("\n", "")), 11)
 assert(has("  and 2 more"))
+
+-- Undoing leaves the saves blocked, and it does not correct them again by itself.
+start({ result })
+local answer, during = { restored = 1 }, nil
+Wardlock.Undo = { list = function()
+  assert(automatic.busy)
+  if world.broken then error("no connection", 0) end
+  if world.listing then world.listing() end
+  return { { run = "illenium-5-1-3" }, { run = "illenium-5-1-2" } }
+end, run = function(_, run)
+  same(run, "illenium-5-1-2")
+  assert(not Saves.canSave({}), "saves are blocked while it is undone")
+  same(select(2, automatic:undo(run)), Wardlock.Automatic.BUSY)
+  same(select(2, automatic:dryRun()), Wardlock.Automatic.BUSY)
+  if during then during() end
+  return answer, not answer and "no connection" or nil
+end }
+automatic:run()
+same(Saves.canSave({}), true)
+local before = world.runs
+same(automatic:undo("illenium-5-1-2"), answer)
+same(select(2, Saves.canSave({})), "the last correction was undone")
+same(world.runs, before)
+answer = nil
+same(select(2, automatic:undo("illenium-5-1-2")), "no connection")
+same(select(2, Saves.canSave({})), "a correction could not be undone: no connection")
+-- Another list is accepted in the meantime: its clothes are corrected when it ends.
+during = function() world.registry.current = 3 automatic:run() end
+automatic:undo("illenium-5-1-2")
+same(world.runs, before + 1)
+same(Saves.canSave({}), true)
+world.registry.saving = true
+same(select(2, automatic:undo("illenium-5-1-2")), Wardlock.Automatic.BUSY)
+
+-- With a wrong name nothing is undone, so saves stay as they were: open, or blocked for the same reason.
+start({ result })
+automatic:run()
+for _, reason in ipairs({ false, "a reason" }) do
+  if reason then Saves.close(reason) end
+  local allowed, note = Saves.canSave({})
+  same(select(2, automatic:undo("yes")), "this correction cannot be undone")
+  world.broken = true
+  same(select(2, automatic:undo("illenium-5-1-2")), "no connection")
+  world.broken = nil
+  same(Saves.canSave({}), allowed)
+  same(select(2, Saves.canSave({})), note)
+  same(automatic.busy, false)
+end
+-- A list accepted while the name is checked is still corrected.
+before = world.runs
+world.listing = function() world.registry.current = 3 Saves.close("a new list") automatic:run() end
+automatic:undo("yes")
+same(world.runs, before + 1)
+same(Saves.canSave({}), true)
+
+-- The same with a right name: it is corrected after the undo.
+answer, during = { restored = 1 }, nil
+world.listing = function() world.registry.current = 4 automatic:run() end
+same(automatic:undo("illenium-5-1-2"), answer)
+same(world.runs, before + 2)
+same(Saves.canSave({}), true)
+
+-- A correction asked for during a dry run runs when it ends, and opens the saves.
+start({ result })
+world.dryRun = function()
+  world.locked = true
+  automatic:run()
+  same(world.runs, 0)
+  world.locked = false
+  return "the report"
+end
+same(automatic:dryRun(), "the report")
+same(world.runs, 1)
+same(Saves.canSave({}), true)
+-- Without one, a dry run changes nothing, also if it fails.
+start({ result })
+world.dryRun = function() return "the report" end
+same(automatic:dryRun(), "the report")
+world.dryRun = function() error("no connection", 0) end
+same(select(2, automatic:dryRun()), "no connection")
+same(automatic.busy, false)
+world.version = nil
+same(select(2, automatic:dryRun()), "no clothing resource")
+same(world.runs, 0)
+same(select(2, Saves.canSave({})), "the start")
 
 print("automatic: ok")

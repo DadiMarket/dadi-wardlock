@@ -20,7 +20,14 @@ SetConvarReplicated = function(name, value) convars[name] = value end
 -- The client runs its thread at once. The one of the server is run later, until the wait of its loop.
 local server
 -- Other threads of the server, such as the one that builds the ranges, run at once.
-CreateThread = function(fn) if side == "client" or server then fn() else server = coroutine.wrap(fn) end end
+local permissions -- the loop that looks at who can use the commands
+CreateThread = function(fn)
+  if side == "client" then return fn() end
+  if not server then server = coroutine.wrap(fn) return end
+  local thread = coroutine.create(fn)
+  assert(coroutine.resume(thread))
+  if coroutine.status(thread) ~= "dead" then permissions = thread end
+end
 local corrected = 0
 -- wardlock tells the script inside illenium-appearance that the presets can be converted.
 local presetsReady = { client = 0, server = 0 }
@@ -33,7 +40,7 @@ end
 local exported = { client = {}, server = {} }
 exports = function(name, fn) exported[side][name] = fn end
 Wait = function(time)
-  if time == 5000 then return coroutine.yield() end
+  if time == 5000 or time == 30000 then return coroutine.yield() end
   clock, waits = clock + math.max(time, 100), waits + 1
 end
 GetGameTimer = function() return clock end
@@ -82,7 +89,10 @@ TriggerLatentClientEvent = function(name, player, speed, ...)
   rangesSent, got[player] = rangesSent + 1, (got[player] or 0) + 1
   fire(name, 65535, ...)
 end
-IsPlayerAceAllowed = function(player, ace) assert(ace == "command.wardlock_list") return admins[player] and 1 or 0 end
+IsPlayerAceAllowed = function(player, ace)
+  assert(ace == "command.wardlock")
+  return admins[tonumber(player)] and 1 or 0
+end
 GetPlayerIdentifierByType = function(player, kind) assert(kind == "license") return "license:" .. player end
 GetPlayers = function() return players end
 -- The files of illenium-appearance, which wardlock only reads, and the files it saves.
@@ -97,8 +107,8 @@ SaveResourceFile = function(resource, file, text, length)
   return true
 end
 RegisterCommand = function(name, fn, restricted)
-  assert(name == "wardlock_list" and restricted == true, "the command must be restricted")
-  command = fn
+  assert(name == "wardlock" and restricted == true, "the command must be restricted")
+  command = function(player) fn(player, { "list" }) end
 end
 
 dofile("config.lua")
@@ -118,13 +128,25 @@ end }
 json = {}
 for _, file in ipairs({ "shared/config.lua", "shared/clothing_list.lua", "shared/preset.lua", "shared/ranges.lua",
   "server/clothing_list.lua", "server/config_report.lua", "server/converter.lua", "server/list_requests.lua",
-  "server/packs.lua", "server/registry.lua", "server/saves.lua", "server/main.lua" }) do dofile(file) end
+  "server/packs.lua", "server/registry.lua", "server/saves.lua", "server/commands.lua",
+  "server/main.lua" }) do dofile(file) end
 side = "client"
 local asked = 0
 local trigger = TriggerClientEvent
-TriggerClientEvent = function(...) asked = asked + 1 trigger(...) end
+TriggerClientEvent = function(name, ...)
+  if name == "wardlock:client:readList" then asked = asked + 1 end
+  trigger(name, ...)
+end
 dofile("client/clothing_list.lua")
 dofile("client/presets.lua")
+local replies = 0
+handlers["wardlock:client:reply"] = function() replies = replies + 1 end
+-- The suggestions of the chat: the names that each player has now.
+local suggestions, sentTo = {}, 0
+handlers["wardlock:client:commands"] = function(list)
+  sentTo, suggestions[me] = sentTo + 1, {}
+  for i, item in ipairs(list) do suggestions[me][i] = item.name end
+end
 -- Player 1 is ready before the database has been read: nobody is asked yet.
 command(0)
 assert(asked == 0 and Wardlock.registry == nil and out[#out]:find("registry is not ready", 1, true), out[#out])
@@ -240,7 +262,24 @@ assert(me == 3 and out[#out]:find("list 1 ready: 20 garments, 0 new", 1, true), 
 -- From a player: that one first.
 admins[2] = true
 command(2)
-assert(me == 2)
+assert(me == 2 and replies == 1, "who writes the command gets the answer")
+
+-- Only who has the permission gets the suggestions, also if it changes while playing.
+assert(#suggestions[3] == 10 and suggestions[3][8] == "wardlock list" and not suggestions[1] and not suggestions[4])
+assert(not suggestions[2], "player 2 got the permission after joining")
+assert(coroutine.resume(permissions))
+assert(#suggestions[2] == 10)
+local before = sentTo
+assert(coroutine.resume(permissions))
+assert(sentTo == before, "nothing is sent again without changes")
+fire("chat:init", 2)
+fire("chat:init", 1)
+fire("chat:init", 9)
+assert(sentTo == before + 1 and not suggestions[1], "a chat that starts gets them again")
+admins[2] = nil
+assert(coroutine.resume(permissions))
+assert(#suggestions[2] == 0)
+admins[2] = true
 
 -- If the list cannot be saved, it says how to try again.
 COUNT.my_pack, Wardlock.Database.broken = 3, true
