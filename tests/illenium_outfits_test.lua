@@ -18,8 +18,13 @@ local function copy(value)
   for key, item in pairs(value) do result[key] = copy(item) end
   return result
 end
+local folder -- the name that wardlock published, or nil if it has not started yet
+GetConvar = function(name, default)
+  assert(name == "wardlock_resource")
+  return folder or default
+end
 exports = setmetatable({}, { __index = function(_, resource)
-  assert(resource == "dadi-wardlock")
+  assert(resource == (folder or "dadi-wardlock"), resource)
   return { convertPreset = function(_, preset, options)
     if not started then error("No such export convertPreset in resource dadi-wardlock") end
     local converted, problems = Wardlock.Preset.convert(copy(preset), options, {
@@ -139,6 +144,12 @@ assert(handler == nil and #out == 0 and Config.Outfits == many.Outfits)
 -- In the wrong place, it says so.
 load("server", {})
 assert(#out == 1 and out[1]:find("must be after shared/config.lua", 1, true))
+
+-- The folder of wardlock can have another name.
+folder, started, ready, shift = "my-wardlock", true, true, 5
+load("server")
+check(5)
+folder = nil
 
 print = original
 print("illenium outfits: ok")

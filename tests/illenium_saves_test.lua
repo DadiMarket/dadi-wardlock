@@ -40,8 +40,13 @@ local function write(what)
 end
 
 local exported -- the exports of wardlock, or nil when it is not started
+local folder -- the name that wardlock published, or nil if it has not started yet
+GetConvar = function(name, default)
+  assert(name == "wardlock_resource")
+  return folder or default
+end
 exports = setmetatable({}, { __index = function(_, resource)
-  assert(resource == "dadi-wardlock")
+  assert(resource == (folder or "dadi-wardlock"), resource)
   return { canSave = function(_, save)
     if not exported then error("No such export canSave in resource dadi-wardlock") end
     return exported(save)
@@ -382,6 +387,18 @@ Framework.HasMoney = nil
 dofile("illenium/saves.lua")
 assert(has("'Add' was not found") and has("'HasMoney' was not found"))
 assert(Framework.RemoveMoney(1, "cash", 1) == false)
+
+-- The folder of wardlock can have another name. wardlock publishes it, also after illenium-appearance loaded.
+wardlock()
+load("qb")
+folder, exported = "my-wardlock", nil
+everything(1, 0)
+assert(#writes == 0 and has("ensure my-wardlock"), table.concat(out, "\n"))
+wardlock()
+Wardlock.Saves.open()
+everything(1, 2)
+assert(#writes >= 8, sorted(writes))
+folder = nil
 
 -- Outside illenium-appearance, or before its files.
 Database, Framework, out = nil, nil, {}

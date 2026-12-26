@@ -95,7 +95,7 @@ server_scripts {
 }
 ```
 
-Then run `refresh` and restart illenium-appearance. The console says `[wardlock] saves of illenium-appearance are blocked until wardlock allows them`. The line needs the folder to be named `dadi-wardlock`. The file is not in the manifest of wardlock: FiveM reads a server file of another resource from its folder, and `files` is only for files that clients download.
+Then run `refresh` and restart illenium-appearance. The console says `[wardlock] saves of illenium-appearance are blocked until wardlock allows them`. The folder of wardlock can have another name, and the line stays the same: the manifest of wardlock has `provide 'dadi-wardlock'`. wardlock publishes its real name in the convar `wardlock_resource`, which the script reads. The file is not in the manifest of wardlock: FiveM reads a server file of another resource from its folder, and `files` is only for files that clients download.
 
 It loads `illenium/saves.lua` inside illenium-appearance, which wraps these functions without editing its code:
 

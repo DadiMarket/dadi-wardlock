@@ -21,9 +21,15 @@ local source = {
   convert = function(...) return Wardlock.Ranges.lookup(ranges, ...) end,
 }
 
-exports("convertPreset", function(preset, options)
+local function convertPreset(preset, options)
   options = type(options) == "table" and options or {}
   local model = options.model or playerModel()
   source.ready = ranges ~= nil
   return Wardlock.Preset.convert(preset, { model = model, list = options.list }, source)
-end)
+end
+
+exports("convertPreset", convertPreset)
+-- `provide` does not alias exports, so a renamed folder also answers the one of the default name.
+if GetCurrentResourceName() ~= "dadi-wardlock" then
+  AddEventHandler("__cfx_export_dadi-wardlock_convertPreset", function(set) set(convertPreset) end)
+end

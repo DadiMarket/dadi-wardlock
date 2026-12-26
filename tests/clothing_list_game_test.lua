@@ -15,6 +15,8 @@ end
 RegisterNetEvent = function(name, fn) handlers[name] = fn end
 AddEventHandler = function(name, fn) handlers[side .. ":" .. name] = fn end
 GetCurrentResourceName = function() return "dadi-wardlock" end
+local convars = {}
+SetConvarReplicated = function(name, value) convars[name] = value end
 -- The client runs its thread at once. The one of the server is run later, until the wait of its loop.
 local server
 -- Other threads of the server, such as the one that builds the ranges, run at once.
@@ -296,6 +298,7 @@ assert(waits > readWaits, "the server must also use several frames")
 -- If the database cannot be read, nobody is asked and it says why.
 side, Wardlock.Database.broken, server = "server", true, nil
 dofile("server/main.lua")
+assert(convars.wardlock_resource == "dadi-wardlock", "the scripts inside illenium-appearance need the folder name")
 server()
 assert(out[#out]:find("the database could not be read", 1, true), out[#out])
 asked = 0
@@ -314,4 +317,20 @@ answer, sql, values = db.update("b", 2)
 assert(answer == 3 and sql == "b" and values == 2)
 answer, sql = db.transaction("c")
 assert(answer == true and sql == "c")
+-- A renamed folder also answers the exports of the default name. FiveM does not do it with `provide`.
+local ALIASES = { "server:__cfx_export_dadi-wardlock_canSave", "server:__cfx_export_dadi-wardlock_convertPreset",
+  "client:__cfx_export_dadi-wardlock_convertPreset" }
+for _, name in ipairs(ALIASES) do assert(not handlers[name], "with the default name, exports() is enough") end
+GetCurrentResourceName = function() return "my-wardlock" end
+side = "server"
+dofile("server/main.lua")
+side = "client"
+dofile("client/presets.lua")
+for _, name in ipairs(ALIASES) do
+  local from, export = name:match("^(%a+):.+_(%a+)$")
+  local given
+  handlers[name](function(fn) given = fn end)
+  assert(given and given == exported[from][export], name)
+end
+
 print = original

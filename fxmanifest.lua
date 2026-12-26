@@ -4,6 +4,7 @@ name 'dadi-wardlock'
 author 'Dadi Market'
 description 'Keeps players from losing their clothes when clothing numbers change'
 version '0.1.0'
+provide 'dadi-wardlock' -- so `ensure`, dependencies and `@dadi-wardlock/` paths work with a renamed folder
 shared_scripts { 'config.lua', 'shared/*.lua' }
 client_scripts { 'client/*.lua' }
 -- In this order: main.lua uses the others, and a pattern does not promise an order.

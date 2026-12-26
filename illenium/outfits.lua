@@ -1,7 +1,6 @@
 -- Runs inside illenium-appearance, on the client and on the server, and gives `Config.Outfits` the current numbers.
 -- The owner adds it to `shared_scripts` of illenium-appearance, after shared/config.lua. See docs/presets.md.
 -- It shares the environment of illenium-appearance, so everything here is local.
-local WARDLOCK = "dadi-wardlock"
 local MESSAGE = "Job outfits are being updated. Try again later."
 local MODELS = { Male = "mp_m_freemode_01", Female = "mp_f_freemode_01" }
 local WAIT = 10000 -- milliseconds that whoever reads the outfits waits for the current numbers
@@ -9,6 +8,8 @@ local NOTIFY_EVERY = 5000 -- milliseconds between two messages to the player
 local MAX_LINES = 20 -- presets with problems that are printed
 
 local function say(message) print("[wardlock] " .. message) end
+-- The folder of wardlock, which the server owner can rename. Read each time, because wardlock can start later.
+local function wardlock() return GetConvar("wardlock_resource", "dadi-wardlock") end
 
 if type(Config) ~= "table" or type(Config.Outfits) ~= "table" then
   say("job outfits are not converted: this script must be after shared/config.lua in illenium-appearance")
@@ -50,7 +51,7 @@ local function convertAll()
           result[job][gender] = {}
           for i, preset in pairs(presets) do
             local ok, converted, problems = pcall(function()
-              return exports[WARDLOCK]:convertPreset(preset, { model = model })
+              return exports[wardlock()]:convertPreset(preset, { model = model })
             end)
             if not ok or problems[1] and problems[1].status == "not ready" then return nil end
             result[job][gender][i] = converted

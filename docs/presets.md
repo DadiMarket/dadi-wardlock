@@ -24,7 +24,7 @@ shared_scripts {
 }
 ```
 
-Then run `refresh` and restart illenium-appearance. The line needs the folder to be named `dadi-wardlock`, and wardlock has to start before illenium-appearance, so the clients already have its files.
+Then run `refresh` and restart illenium-appearance. The folder of wardlock can have another name, and the line stays the same. The script reads the real name from the convar `wardlock_resource`. wardlock has to start before illenium-appearance, so the clients already have its files.
 
 It works the same on 5.x and 6.x, on the client and on the server. 5.7.0 only reads the outfits on the client, and 6.x also on the server, for the outfits of a group.
 
@@ -53,6 +53,8 @@ Job resources that write presets in their own `config.lua` call an export before
 The resource must be editable. If its code is encrypted, only its author can add the call. The decision and its reasons are in #33.
 
 ### API
+
+The exports also answer to `dadi-wardlock` if the folder was renamed. After restarting a renamed wardlock, restart the resources that call them by that name: they keep the old reference.
 
 ```lua
 local converted, problems = exports["dadi-wardlock"]:convertPreset(preset, { model = "mp_m_freemode_01", list = 2 })

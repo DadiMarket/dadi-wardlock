@@ -1,4 +1,13 @@
-exports("canSave", Wardlock.Saves.canSave)
+-- `provide` does not alias exports, so a renamed folder also answers the ones of the default name.
+local function export(name, fn)
+  exports(name, fn)
+  if GetCurrentResourceName() == "dadi-wardlock" then return end
+  AddEventHandler("__cfx_export_dadi-wardlock_" .. name, function(set) set(fn) end)
+end
+
+export("canSave", Wardlock.Saves.canSave)
+-- The scripts that run inside illenium-appearance read it, so the folder of wardlock can have any name.
+SetConvarReplicated("wardlock_resource", GetCurrentResourceName())
 
 local errors = Wardlock.checkConfig(Config)
 for i = 1, #errors do
@@ -179,7 +188,7 @@ RegisterCommand(COMMAND, function(source)
 end, true)
 
 -- The export for job resources on the server. `options.model` is required here. See docs/presets.md.
-exports("convertPreset", function(preset, options)
+export("convertPreset", function(preset, options)
   options = type(options) == "table" and options or {}
   return Wardlock.Preset.convert(preset, options, {
     ready = ready,

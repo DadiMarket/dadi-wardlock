@@ -1,13 +1,14 @@
 -- Runs inside illenium-appearance 5.x, on the server, and stops it from saving clothes until wardlock allows it.
 -- The owner adds it at the end of `server_scripts` of illenium-appearance. See docs/illenium-appearance.md.
 -- It shares the environment of illenium-appearance, so everything here is local.
-local WARDLOCK = "dadi-wardlock"
 local MESSAGE = "Clothes are being updated. Nothing can be saved or bought now. Try again later."
 local NOTIFY_EVERY = 5000 -- milliseconds between two messages to the same player
 local PRINT_EVERY = 60000 -- milliseconds between two messages in the console
 local SAVE_WAIT = 2000 -- milliseconds that a charge waits for its save, while a pack is paused
 
 local function say(message) print("[wardlock] " .. message) end
+-- The folder of wardlock, which the server owner can rename. Read each time, because wardlock can start later.
+local function wardlock() return GetConvar("wardlock_resource", "dadi-wardlock") end
 
 if type(Database) ~= "table" or type(Framework) ~= "table" then
   say("saves are not protected: this script must be the last one in server_scripts of illenium-appearance")
@@ -40,8 +41,9 @@ local function ask(save)
   if save.player ~= nil and stale[save.player] then
     return false, "the player still wears the clothes from before the correction"
   end
-  local ok, allowed, note = pcall(function() return exports[WARDLOCK]:canSave(save) end)
-  if not ok then return false, WARDLOCK .. " does not answer. Start it with: ensure " .. WARDLOCK end
+  local name = wardlock()
+  local ok, allowed, note = pcall(function() return exports[name]:canSave(save) end)
+  if not ok then return false, name .. " does not answer. Start it with: ensure " .. name end
   return allowed == true, note
 end
 
