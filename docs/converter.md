@@ -24,7 +24,7 @@ local result = converter:convert(list, ped, kind, slot, number)
 | `number` | The current number, or the original one if it cannot be converted. It can always be saved |
 | `status` | What happened, see below |
 | `id` | ID of the garment, with `"ok"`, `"missing"`, and `"paused"` if it is known |
-| `collection`, `index` | Its current position, with `"ok"`, and with `"missing"` and `"paused"` if the registry has one |
+| `collection`, `index` | Its position. Only `collection` if its pack was paused in the list of the number. Otherwise its current one, with `"ok"`, and with `"missing"` and `"paused"` if the registry has one |
 
 | Status | Meaning |
 | --- | --- |

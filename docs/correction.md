@@ -1,6 +1,6 @@
 # Migration
 
-`server/correction.lua` moves the saved clothes of illenium-appearance from the list they were saved with to the current one, with a dry run and a report. Nothing calls it yet: the correction at each start (#11) and the commands (#15) will do it.
+`server/correction.lua` moves the saved clothes of illenium-appearance from the list they were saved with to the current one, with a dry run and a report. `server/automatic.lua` runs it by itself, see [Automatic correction](#automatic-correction). The commands (#15) will run it by hand.
 
 ## Which list the clothes belong to
 
@@ -15,6 +15,24 @@ List 1 has to be registered **before** the clothing packs change for the first t
 
 On 6.x the migration also runs when the list did not change, to add the collection to the clothes that do not have it.
 
+## Automatic correction
+
+Each time a [clothing list](clothing-list.md) is accepted, changed or not, `server/automatic.lua` corrects what is left and then lets players save again:
+
+1. If the list changed, saves are closed before it is stored.
+2. If `Correction.pending` has something, the migration runs. The console shows a summary, and at most 10 records with a problem.
+3. If a record fails, or something else saved it in the meantime, it tries up to 3 times, with 2 seconds between them.
+4. If saved clothes changed, it triggers `wardlock:clothesCorrected` on the server. On 5.x, the [players who are already in](illenium-appearance.md#players-who-are-already-in) load their clothes again.
+5. Saves open. With paused packs, they stay closed for those garments and for the players who have them, which `Correction.pausedPlayers` finds in `wardlock_kept_garments`. A paused pack that is not on the server blocks nobody.
+
+A restart without changes in the clothing goes straight to the last step. If the server stopped in the middle, step 2 continues the migration.
+
+**When it does not end**, for example because the database fails, saves stay closed, and the console says why and how to try again: `wardlock_list`. If another list is accepted in the middle, it starts again with the new one, and saves only open after the last one.
+
+**Version.** 5.7.0 does not say its version in its manifest, so wardlock looks at the files of `Config.ClothingResource`: only 6.x has `server/database/starteroutfits.lua`, since 6.0.0. If it finds neither 5.x nor 6.x, it corrects nothing and says it.
+
+If `config.lua` is not valid, wardlock does not start, so nothing is corrected or opened, and the console says what is wrong.
+
 ## API
 
 ```lua
@@ -25,6 +43,7 @@ local report, reason = Wardlock.Correction.run(deps, { version = 5, dryRun = tru
 | --- | --- |
 | `Correction.setup(db)` | Creates its tables if they do not exist. `Backup.setup(db)` is also needed |
 | `Correction.pending(db, version, current)` | What is left to migrate, or `nil`: `{ run, version, from, to, base, interrupted }`. `base` is the run that left the clothes in `from`, and `interrupted` has the later ones that did not finish |
+| `Correction.pausedPlayers(db, registry)` | The IDs that illenium-appearance 5.x uses for the players who have saved garments of the packs that are paused now |
 | `Correction.run(deps, options)` | Migrates, or only makes the report with `dryRun`. It waits for the database, so it runs in a thread. Returns the report, or `nil` and the reason |
 
 `deps` has `db` (`Wardlock.Database`), `registry`, `json` (the one of FiveM) and `configErrors` (the result of `Wardlock.checkConfig`). `options.version` is 5 or 6.
@@ -83,6 +102,6 @@ One row for each garment that a run on 5.x could not convert: `run`, `table_name
 
 ## Verified
 
-The tests use tables in memory. The same code was run on MariaDB 11 and MySQL 8.0 with made-up records in the tables of illenium-appearance: a dry run, an interruption, a change of the clothing in the middle, a pack that is removed and comes back, the change to 6.x, and undoing everything.
+The tests use tables in memory. The same code, also the automatic correction, was run on MariaDB 11 and MySQL 8.0 with made-up records in the tables of illenium-appearance: a dry run, an interruption, a paused pack that is confirmed, a change of the clothing in the middle, a pack that is removed and comes back, the change to 6.x, and undoing everything.
 
-**To be verified** inside FiveM, before it writes real clothes (#11): that `json` reads and writes empty lists, `null` and decimals without changing them, and that oxmysql returns the values as text.
+**Tested in FiveM**, on Qbox with a modified copy of 5.7.0 and MariaDB, by removing two packs that load before others: 9,854 of 10,589 records changed in 96 seconds, with oxmysql. The garments of the packs that stayed looked the same in game. In the 13,003 texts that changed, only the numbers of the garments are different: decimals and empty lists are the same.

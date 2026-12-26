@@ -70,7 +70,9 @@ function Converter:convert(list, ped, kind, slot, number)
   end
 
   local c = findCollection(old, integer)
-  if self.source.isPaused(list, ped, old.collections[c]) then return { number = number, status = "paused" } end
+  if self.source.isPaused(list, ped, old.collections[c]) then
+    return { number = number, status = "paused", collection = old.collections[c] }
+  end
   local id = self.source.idAt(list, ped, kind, slot, old.collections[c], integer - old.first[c])
   if not id then return { number = number, status = "not in list" } end
 

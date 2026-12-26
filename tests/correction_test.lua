@@ -59,10 +59,45 @@ local db = {}
 function db.query(sql, values)
   if world.broken then error("no connection") end
   if sql:find("CREATE TABLE", 1, true) then return {} end
+  if sql:find("SELECT `run` FROM `wardlock_corrections`", 1, true) then
+    assert(sql:find("`version` = 5 AND `finished_at` IS NOT NULL ORDER BY `id` DESC LIMIT 1", 1, true))
+    for i = #world.corrections, 1, -1 do
+      local row = world.corrections[i]
+      if row.version == 5 and row.finished then return { { run = row.run } } end
+    end
+    return {}
+  end
   if sql:find("FROM `wardlock_corrections`", 1, true) then
     local rows = {}
     for i, row in ipairs(world.corrections) do
       rows[i] = { run = row.run, version = row.version, to_list = row.to, finished = row.finished and 1 or 0 }
+    end
+    return rows
+  end
+  if sql:find("SELECT DISTINCT `%w+` AS `owner`") then
+    local rows, seen, asked = {}, {}, {}
+    assert(#values <= 100 and select(2, sql:gsub("?", "")) == #values)
+    for _, record in ipairs(values) do asked[record] = true end
+    local column, name, key = sql:match("`(%w+)` AS `owner` FROM `([%w_]+)` WHERE `(%w+)` IN")
+    for _, row in ipairs(world.tables[name]) do
+      if asked[tostring(row[key])] and not seen[row[column]] then
+        seen[row[column]], rows[#rows + 1] = true, { owner = row[column] }
+      end
+    end
+    return rows
+  end
+  if sql:find("OFFSET ?", 1, true) then -- a page of the garments of a run
+    local rows, skip = {}, values[2]
+    local limit = tonumber(sql:match("LIMIT (%d+)"))
+    assert(limit < 1000)
+    for _, row in ipairs(world.kept) do
+      if row.run == values[1] then
+        skip = skip - 1
+        if skip < 0 and #rows < limit then
+          rows[#rows + 1] = { table_name = row.table, record = row.record, ped = row.ped, kind = row.kind,
+            slot = row.slot, number = row.number, list = row.list }
+        end
+      end
     end
     return rows
   end
@@ -494,3 +529,41 @@ same(find("player_outfits", 1).components, jacket(412))
 assert(world.registry:confirm(M, "my_pack"))
 assert(correct())
 same(find("player_outfits", 1).components, jacket(417))
+-- The players who have garments of a paused pack. The others, and the job outfits, are not in the list.
+start(5, build({ "", 400 }, { "my_pack", 20 }, { "zpack", 10 }))
+world.tables.playerskins = { { id = 1, citizenid = "A", model = M, skin = skin(412) },
+  { id = 2, citizenid = "B", model = M, skin = skin(425) } }
+outfit(1, jacket(412))
+outfit(2, jacket(413))
+outfit(3, jacket(900))
+for i, owner in ipairs({ "A", "C", "D" }) do world.tables.player_outfits[i].citizenid = owner end
+world.tables.management_outfits = { { id = 7, model = M, components = jacket(412), props = "[]" } }
+world.types.management_outfits = world.types.player_outfits
+for i = 1, 700 do
+  outfit(100 + i, jacket(412))
+  world.tables.player_outfits[#world.tables.player_outfits].citizenid = "many " .. i
+end
+local function players()
+  local list = Correction.pausedPlayers(db, world.registry)
+  table.sort(list)
+  return #list, table.concat(list, " ", 1, math.min(2, #list))
+end
+same(players(), 0, "nothing was corrected yet")
+assert(correct())
+same(players(), 0)
+world.registry:register(build({ "", 400 }, { "dlc", 5 }, { "my_pack", 21 }, { "zpack", 10 }))
+assert(correct())
+local total, first = players()
+same(total, 702)
+same(first, "A C")
+-- After the pause ends they are not blocked, also if something was saved in the meantime.
+world.kept[#world.kept + 1] = { run = "illenium-5-1-2", table = "playerskins", record = "2", ped = M,
+  kind = "component", slot = 11, number = 425, list = 2 } -- my_pack in the list where it was paused
+same(players(), 703)
+-- The paused pack is removed from the server: it blocks nobody. If it comes back, still changed, it does again.
+world.registry:register(build({ "", 400 }, { "dlc", 5 }, { "zpack", 10 }))
+same(players(), 0)
+world.registry:register(build({ "", 400 }, { "dlc", 5 }, { "my_pack", 21 }, { "zpack", 10 }))
+same(players(), 703)
+world.registry:register(build({ "", 400 }, { "my_pack", 20 }, { "zpack", 10 }))
+same(players(), 0)

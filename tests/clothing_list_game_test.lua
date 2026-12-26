@@ -19,6 +19,8 @@ GetCurrentResourceName = function() return "dadi-wardlock" end
 local server
 -- Other threads of the server, such as the one that builds the ranges, run at once.
 CreateThread = function(fn) if side == "client" or server then fn() else server = coroutine.wrap(fn) end end
+local corrected = 0
+TriggerEvent = function(name) assert(name == "wardlock:clothesCorrected") corrected = corrected + 1 end
 local exported = { client = {}, server = {} }
 exports = function(name, fn) exported[side][name] = fn end
 Wait = function(time)
@@ -93,6 +95,18 @@ end
 dofile("config.lua")
 Wardlock = { Database = dofile("tests/fake_database.lua")() }
 side = "server"
+-- Its own test covers the correction. Here it only matters when it runs.
+local corrections, automatic = 0, nil
+Wardlock.Backup = { setup = function(db) assert(db == Wardlock.Database) end }
+Wardlock.Correction = { setup = Wardlock.Backup.setup }
+Wardlock.Automatic = { new = function(deps)
+  automatic = deps
+  return { run = function()
+    assert(not deps.saves.canSave({}), "saves are closed before a changed list is stored")
+    corrections = corrections + 1
+  end }
+end }
+json = {}
 for _, file in ipairs({ "shared/config.lua", "shared/clothing_list.lua", "shared/preset.lua", "shared/ranges.lua",
   "server/clothing_list.lua", "server/config_report.lua", "server/converter.lua", "server/list_requests.lua",
   "server/packs.lua", "server/registry.lua", "server/saves.lua", "server/main.lua" }) do dofile(file) end
@@ -132,6 +146,17 @@ local slot = Wardlock.registry:list(1).peds.mp_f_freemode_01.component[1]
 assert(slot.total == 5)
 assert(table.concat(slot.textures[1], " ") == "1 2 3" and table.concat(slot.textures[2], " ") == "7 7")
 assert(out[#out] == "[wardlock] clothing list 1 ready: 20 garments, 20 new, game build 3407", out[#out])
+assert(corrections == 1, "each accepted list starts the correction")
+assert(select(2, exported.server.canSave({})):find("the clothing changed", 1, true))
+assert(automatic.registry == Wardlock.registry and automatic.json == json and automatic.wait == Wait)
+-- The version comes from the files of the clothing resource.
+assert(automatic.version() == nil and select(2, automatic.version()):find("Config.ClothingResource", 1, true))
+clothing["server/database/playeroutfits.lua"] = ""
+assert(automatic.version() == 5)
+clothing["server/database/starteroutfits.lua"] = ""
+assert(automatic.version() == 6)
+automatic.corrected()
+assert(corrected == 1)
 -- The configuration report is saved, and it is not printed when there is nothing to fix.
 assert(saved["reports/config.txt"]:find("Nothing to fix.", 1, true), saved["reports/config.txt"])
 
@@ -264,7 +289,7 @@ assert(waits > readWaits, "the server must also use several frames")
 side, Wardlock.Database.broken, server = "server", true, nil
 dofile("server/main.lua")
 server()
-assert(out[#out]:find("the garment registry could not be read", 1, true), out[#out])
+assert(out[#out]:find("the database could not be read", 1, true), out[#out])
 asked = 0
 fire("wardlock:server:ready", 1)
 command(0)

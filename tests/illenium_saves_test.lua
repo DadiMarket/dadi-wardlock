@@ -47,7 +47,21 @@ exports = setmetatable({}, { __index = function(_, resource)
     return exported(save)
   end }
 end })
-AddEventHandler = function(name, fn) assert(name == "playerDropped") dropped = fn end
+local corrected -- what wardlock triggers when the saved clothes changed
+AddEventHandler = function(name, fn)
+  if name == "playerDropped" then dropped = fn else assert(name == "wardlock:clothesCorrected") corrected = fn end
+end
+local cache, reloads -- the outfits that illenium-appearance has in memory, and the players who load their clothes again
+TriggerEvent = function(name)
+  assert(name == "illenium-appearance:server:resetOutfitCache")
+  source = "" -- a local event has no player
+  local id = Framework.GetPlayerID(source)
+  if id then cache[id] = nil end
+end
+TriggerClientEvent = function(name, player)
+  assert(name == "illenium-appearance:client:reloadSkin")
+  reloads[#reloads + 1] = player
+end
 GetPlayers = function() return { "1", "2" } end
 json = { decode = function(value) return value ~= "broken" and value or error("broken") end }
 Config = { NotifyOptions = { position = "top" } }
@@ -57,6 +71,7 @@ local IDS = { "ABC", "XYZ" }
 local function illenium(kind)
   clock, threads, writes, charged, notices, out, onWrite = 0, {}, {}, {}, {}, {}, nil
   records = { [7] = { citizenid = "ABC" }, [8] = { citizenid = "XYZ" } }
+  cache, reloads = {}, {}
   lib = { notify = function(player, data) notices[#notices + 1] = { player = player, text = data.description } end }
   Database = {
     Users = { UpdateSkinForUser = function(id) return write("users " .. id) end },
@@ -68,6 +83,7 @@ local function illenium(kind)
     },
     PlayerOutfits = {
       GetByID = function(id) Wait(5) return records[id] end,
+      GetAllByCitizenID = function(id) return { id } end,
       Add = function(id, name) return write("outfit " .. id .. " " .. name) end,
       Update = function(id) return write("update " .. id) end,
     },
@@ -76,6 +92,7 @@ local function illenium(kind)
   Framework = {
     GetPlayerID = function(player) return IDS[player] end,
     HasMoney = function() return true end,
+    GetAppearance = function(id, model) return id .. tostring(model) end,
     RemoveMoney = function(player, _, money) charged[#charged + 1] = player .. " " .. money return true end,
     SaveAppearance = function(appearance, id)
       if kind == "esx" then
@@ -269,6 +286,78 @@ end
 clock = clock + 60000
 Framework.RemoveMoney(1, "cash", 1)
 assert(#out == lines + 2)
+
+-- Players who loaded their clothes before the correction wear the garments of the old numbers.
+wardlock()
+load("qb")
+assert(Framework.GetAppearance("ABC", "m") == "ABCm" and Database.PlayerOutfits.GetAllByCitizenID("ABC")[1] == "ABC")
+cache = { ABC = "old", XYZ = "not read" }
+corrected()
+Wardlock.Saves.open()
+assert(cache.ABC == nil and cache.XYZ, "the outfits in memory are read again")
+assert(#reloads == 1 and reloads[1] == 1, "only who had loaded them")
+assert(Framework.GetPlayerID(1) == "ABC" and Framework.GetPlayerID(2) == "XYZ")
+buy(1, clothes(0))
+outfits(1, 0)
+run()
+assert(#writes == 0 and #charged == 0, sorted(writes))
+assert(#reloads > 1 and reloads[2] == 1, "it is tried again, for example if the player was in a vehicle")
+buy(2, clothes(0))
+outfits(2, 0)
+run()
+assert(#writes == 6 and sorted(charged) == "2 100", sorted(writes))
+Framework.GetAppearance("ABC") -- now the player has the right ones
+buy(1, clothes(0))
+outfits(1, 0)
+run()
+assert(#writes == 12 and #charged == 2, sorted(writes))
+wardlock()
+load("qb")
+
+-- A shop that was open during the correction has a copy of the old clothes, also after they are loaded again.
+wardlock()
+Wardlock.Saves.open()
+load("qb")
+Framework.GetAppearance("ABC")
+Framework.GetAppearance("XYZ")
+Framework.HasMoney(1, "cash", 100)
+Framework.HasMoney(2, "cash", 100)
+buy(2, clothes(0)) -- opened and bought before the correction: nothing is open
+run()
+assert(#writes == 3 and #charged == 1)
+corrected()
+Framework.GetAppearance("ABC") -- the reload that the correction asked for
+Framework.GetAppearance("XYZ")
+start(function() Framework.RemoveMoney(1, "cash", 100) end)
+start(function() Framework.SaveAppearance(clothes(0), "ABC") end)
+run()
+assert(#writes == 3 and #charged == 1, sorted(writes))
+assert(reloads[#reloads] == 1, "the clothes are loaded again, now without the shop")
+buy(2, clothes(0))
+run()
+assert(#writes == 6 and #charged == 2, sorted(writes))
+Framework.GetAppearance("ABC")
+buy(1, clothes(0))
+run()
+assert(#writes == 9 and #charged == 3, sorted(writes))
+-- The ped menu does not charge: its save is refused too.
+Framework.HasMoney(1, "cash", 100)
+corrected()
+Framework.GetAppearance("ABC")
+start(function() Framework.SaveAppearance(clothes(0), "ABC") end)
+run()
+assert(#writes == 9, sorted(writes))
+Framework.GetAppearance("ABC")
+-- Who closed the shop without buying, and joined again, has nothing old.
+Framework.HasMoney(1, "cash", 100)
+Framework.GetAppearance("ABC")
+corrected()
+Framework.GetAppearance("ABC")
+buy(1, clothes(0))
+run()
+assert(#writes == 12, sorted(writes))
+wardlock()
+load("qb")
 
 -- Malformed clothes do not raise an error, and are not saved.
 for _, bad in ipairs({ "text", 5, {}, { model = 5, components = 5, props = {} } }) do

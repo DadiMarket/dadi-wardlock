@@ -69,7 +69,7 @@ local function check(from, kind, slot, number, want, status, collection, index)
   same(got.collection, collection, label)
   same(got.index, index, label)
   assert((got.id ~= nil) == (status == "ok" or status == "missing"
-    or status == "paused" and collection ~= nil), label .. ": id")
+    or status == "paused" and index ~= nil), label .. ": id")
   return got
 end
 
@@ -187,8 +187,8 @@ converter = Wardlock.Converter.new(source)
 check(1, "component", 0, 4, 9, "ok", "pack", 1)
 paused["2pack"] = true
 check(1, "component", 0, 4, 4, "paused", "pack", 1)
-check(2, "component", 0, 9, 9, "paused")
+check(2, "component", 0, 9, 9, "paused", "pack")
 check(1, "component", 0, 7, 12, "ok", "last", 0)
 paused = { ["1pack"] = true }
-check(1, "component", 0, 4, 4, "paused")
+check(1, "component", 0, 4, 4, "paused", "pack")
 check(2, "component", 0, 9, 9, "ok", "pack", 1)

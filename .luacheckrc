@@ -15,6 +15,9 @@ files["server"] = { ignore = { "113" } }
 -- These files run inside illenium-appearance, and replace its functions.
 files["illenium"] = {
   globals = { "Framework", "Database" },
-  read_globals = { "AddEventHandler", "GetGameTimer", "GetPlayers", "Wait", "exports", "json", "lib", "source" },
+  read_globals = {
+    "AddEventHandler", "GetGameTimer", "GetPlayers", "TriggerClientEvent", "TriggerEvent", "Wait", "exports", "json",
+    "lib", "source",
+  },
 }
 files["config.lua"] = { globals = { "Config" } }

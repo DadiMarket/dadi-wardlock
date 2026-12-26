@@ -9,6 +9,7 @@ client_scripts { 'client/*.lua' }
 -- In this order: main.lua uses the others, and a pattern does not promise an order.
 server_scripts {
   '@oxmysql/lib/MySQL.lua', 'server/database.lua',
+  'server/automatic.lua',
   'server/backup.lua', 'server/clothing_list.lua', 'server/config_report.lua', 'server/converter.lua',
   'server/correction.lua', 'server/fingerprint.lua', 'server/illenium.lua', 'server/list_requests.lua',
   'server/packs.lua', 'server/qb_clothing.lua', 'server/registry.lua', 'server/saves.lua', 'server/scanner.lua',

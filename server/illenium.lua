@@ -5,11 +5,14 @@ Wardlock = Wardlock or {}
 local Illenium = {}
 Wardlock.Illenium = Illenium
 
--- `part` is what the column has. `model` is the column with the ped; a skin also has it inside.
+-- `part` is what the column has. `model` is the column with the ped; a skin also has it inside. `owner` is the one with
+-- the ID that illenium-appearance uses for the player.
 local TABLES = {
-  { name = "playerskins", key = "id", model = "model", columns = { { name = "skin", part = "skin" } } },
-  { name = "users", key = "identifier", columns = { { name = "skin", part = "skin" } } },
-  { name = "player_outfits", key = "id", model = "model", columns = {
+  { name = "playerskins", key = "id", owner = "citizenid", model = "model", columns = {
+    { name = "skin", part = "skin" },
+  } },
+  { name = "users", key = "identifier", owner = "identifier", columns = { { name = "skin", part = "skin" } } },
+  { name = "player_outfits", key = "id", owner = "citizenid", model = "model", columns = {
     { name = "components", part = "components" }, { name = "props", part = "props" },
     { name = "hair", part = "hair", since = 6 },
   } },
@@ -37,7 +40,8 @@ function Illenium.tables(version)
       for _, column in ipairs(info.columns) do
         if version >= (column.since or 5) then columns[#columns + 1] = { name = column.name, part = column.part } end
       end
-      list[#list + 1] = { name = info.name, key = info.key, model = info.model, columns = columns }
+      list[#list + 1] = { name = info.name, key = info.key, owner = info.owner, model = info.model,
+        columns = columns }
     end
   end
   return list

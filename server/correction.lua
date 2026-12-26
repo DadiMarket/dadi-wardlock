@@ -5,6 +5,7 @@ local Correction = {}
 Wardlock.Correction = Correction
 
 local PAGE = 100 -- records that are read at a time
+local KEPT_PAGE = 500 -- oxmysql warns when it reads 1000 rows or more
 
 local SCHEMA = [[
 CREATE TABLE IF NOT EXISTS `wardlock_corrections` (
@@ -308,6 +309,50 @@ local function run(deps, options)
       { report.run }) > 0
   end
   return report
+end
+
+-- Returns the IDs that illenium-appearance 5.x uses for the players who have saved garments of the packs that are
+-- paused now and on the server. The last finished run wrote them in `wardlock_kept_garments`.
+function Correction.pausedPlayers(db, registry)
+  local last
+  for _, row in ipairs(db.query("SELECT `run` FROM `wardlock_corrections` WHERE `version` = 5 "
+    .. "AND `finished_at` IS NOT NULL ORDER BY `id` DESC LIMIT 1", {})) do last = row.run end
+  local converter = Wardlock.Converter.new(registry:source())
+  local records, seen, offset, paused = {}, {}, 0, {}
+  for _, pack in ipairs(registry:paused()) do
+    if pack.differences then paused[pack.ped .. "\n" .. pack.collection] = true end
+  end
+  while last do
+    local rows = db.query("SELECT `table_name`, `record`, `ped`, `kind`, `slot`, `number`, `list` "
+      .. "FROM `wardlock_kept_garments` WHERE `run` = ? "
+      .. "ORDER BY `table_name`, `record`, `ped`, `kind`, `slot`, `number` LIMIT " .. KEPT_PAGE .. " OFFSET ?",
+      { last, offset })
+    for _, row in ipairs(rows) do
+      local garment = converter:convert(row.list, row.ped, row.kind, row.slot, row.number)
+      local id = row.table_name .. "\n" .. row.record
+      if not seen[id] and garment.collection and paused[row.ped .. "\n" .. garment.collection] then
+        local list = records[row.table_name] or {}
+        records[row.table_name], seen[id], list[#list + 1] = list, true, row.record
+      end
+    end
+    offset = offset + #rows
+    if #rows < KEPT_PAGE then break end
+  end
+
+  local players, known = {}, {}
+  for _, info in ipairs(Wardlock.Illenium.tables(5)) do
+    local list = info.owner and records[info.name] or {}
+    for first = 1, #list, PAGE do
+      local values = table.move(list, first, math.min(first + PAGE - 1, #list), 1, {})
+      for _, row in ipairs(db.query(("SELECT DISTINCT `%s` AS `owner` FROM `%s` WHERE `%s` IN (%s)"):format(
+        info.owner, info.name, info.key, ("?, "):rep(#values - 1) .. "?"), values)) do
+        if row.owner ~= nil and not known[row.owner] then
+          known[row.owner], players[#players + 1] = true, row.owner
+        end
+      end
+    end
+  end
+  return players
 end
 
 local running = false

@@ -9,7 +9,7 @@
 | [Number converter](converter.md) | How a saved number becomes the current one, and the result of each case |
 | [File fingerprints](fingerprints.md) | How the clothing files are read and recognized |
 | [Backup](backup.md) | API, table, and how a record is changed and restored |
-| [Migration](correction.md) | How the saved clothes move to the current list, the dry run, the report, and interruptions |
+| [Migration](correction.md) | How the saved clothes move to the current list by themselves, the dry run, the report, and interruptions |
 | [illenium-appearance](illenium-appearance.md) | What each version saves, what wardlock does, and how saves are blocked on 5.x |
 | [qb-clothing](qb-clothing.md) | What it saves, and what wardlock changes |
 | [Presets](presets.md) | Job outfits, exports for other resources, and the list of each preset |

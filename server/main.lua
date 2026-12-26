@@ -20,6 +20,7 @@ local registry -- nil until the database has been read
 local converter -- nil until the database has been read
 local ready = false -- true when the list of this start is accepted: before that, old numbers could look right
 local ranges -- the ranges that clients use to convert presets, see shared/ranges.lua
+local automatic -- corrects the saved clothes, nil until the database has been read
 local SPEED = 100000 -- bytes per second to send the ranges
 local sent = {} -- the players who already have the current ranges, so a client cannot ask for them again and again
 local loaded = {} -- the players whose client is ready: only they can receive the ranges
@@ -69,6 +70,15 @@ local function reportConfig()
   if not saved then print(("[wardlock] the report could not be saved in %s"):format(REPORT)) end
 end
 
+-- 5.7.0 does not say its version, so its files say it: only 6.x has starter outfits.
+local function clothingVersion()
+  local resource = Config.ClothingResource
+  if LoadResourceFile(resource, "server/database/starteroutfits.lua") then return 6 end
+  if LoadResourceFile(resource, "server/database/playeroutfits.lua") then return 5 end
+  return nil, ("illenium-appearance was not found in `%s`. Write the name of its folder in Config.ClothingResource")
+    :format(resource)
+end
+
 local requests = Wardlock.ListRequests.new({
   ask = function(player, id) TriggerClientEvent("wardlock:client:readList", player, id) end,
   isAdmin = isAdmin,
@@ -76,6 +86,8 @@ local requests = Wardlock.ListRequests.new({
   now = os.time,
   previous = function() return registry:text() end,
   accept = function(list, _, changed)
+    -- From here until the correction ends, a save could mix the numbers of two lists.
+    if changed then Wardlock.Saves.close("the clothing changed, and the saved clothes are not corrected yet") end
     local number, added, changes = registry:register(list)
     if not number then
       print(("[wardlock] %s. Run `%s` to try again"):format(added, COMMAND))
@@ -94,6 +106,7 @@ local requests = Wardlock.ListRequests.new({
     ready = true
     sendRanges()
     if changed then reportConfig() end
+    CreateThread(function() automatic:run() end)
   end,
   log = function(message) print("[wardlock] " .. message) end,
 })
@@ -129,14 +142,24 @@ local function askPlayers(first)
 end
 
 CreateThread(function()
-  local ok, result = pcall(Wardlock.Registry.load, Wardlock.Database, function() Wait(0) end)
+  local ok, result = pcall(function()
+    Wardlock.Backup.setup(Wardlock.Database)
+    Wardlock.Correction.setup(Wardlock.Database)
+    return Wardlock.Registry.load(Wardlock.Database, function() Wait(0) end)
+  end)
   if not ok then
-    print("[wardlock] stopped: the garment registry could not be read: " .. tostring(result))
+    print("[wardlock] stopped: the database could not be read: " .. tostring(result))
     return
   end
   registry = result
   Wardlock.registry = registry
   converter = Wardlock.Converter.new(registry:source())
+  automatic = Wardlock.Automatic.new({
+    db = Wardlock.Database, registry = registry, json = json, saves = Wardlock.Saves, version = clothingVersion,
+    corrected = function() TriggerEvent("wardlock:clothesCorrected") end, -- for illenium/saves.lua
+    wait = Wait,
+    log = function(message) print("[wardlock] " .. message) end,
+  })
   askPlayers({})
   while true do
     Wait(5000)

@@ -15,6 +15,8 @@ if type(Database) ~= "table" or type(Framework) ~= "table" then
 end
 if Database.StarterOutfits then return end -- 6.x saves the collection of each garment, and does not need this
 
+-- By the ID of the player, see "Players who are already in" in the document. `stale` is "shop" if a menu can be open.
+local loaded, stale, opened, outfits = {}, {}, {}, {}
 local notified, printed = {}, nil
 AddEventHandler("playerDropped", function() notified[source] = nil end)
 
@@ -35,6 +37,9 @@ end
 -- Asks wardlock each time, so nothing is out of date if one of the two resources restarts.
 -- Returns if it is allowed, and a text: why not, or that some packs are paused.
 local function ask(save)
+  if save.player ~= nil and stale[save.player] then
+    return false, "the player still wears the clothes from before the correction"
+  end
   local ok, allowed, note = pcall(function() return exports[WARDLOCK]:canSave(save) end)
   if not ok then return false, WARDLOCK .. " does not answer. Start it with: ensure " .. WARDLOCK end
   return allowed == true, note
@@ -42,6 +47,11 @@ end
 
 local function refuse(player, reason)
   warn(player)
+  local id = player and Framework.GetPlayerID(player)
+  if id and stale[id] then
+    stale[id] = true -- paying or saving closes the menu, so the next clothes that load are the right ones
+    TriggerClientEvent("illenium-appearance:client:reloadSkin", player)
+  end
   if printed and GetGameTimer() - printed < PRINT_EVERY then return end
   printed = GetGameTimer()
   say("illenium-appearance did not save or charge: " .. tostring(reason))
@@ -81,6 +91,7 @@ wrap(Framework, "SaveAppearance", function(original)
     trusted[thread] = true
     local result = table.pack(pcall(original, appearance, id, ...))
     trusted[thread] = nil
+    if id ~= nil then opened[id] = nil end
     if not result[1] then error(result[2], 0) end
     return table.unpack(result, 2, result.n)
   end
@@ -109,7 +120,9 @@ end)
 -- It is called before the shop opens. It only warns: with a `false`, the shop says that there is not enough money.
 wrap(Framework, "HasMoney", function(original)
   return function(player, ...)
-    if not ask({ player = Framework.GetPlayerID(player) }) then warn(player) end
+    local id = Framework.GetPlayerID(player)
+    if id ~= nil then opened[id] = true end
+    if not ask({ player = id }) then warn(player) end
     return original(player, ...)
   end
 end)
@@ -127,7 +140,7 @@ wrap(Database.PlayerOutfits, "Update", function(original)
   return function(outfit, model, components, props, ...)
     local allowed, reason = ask({ model = model or "", components = decode(components), props = decode(props) })
     local owner
-    if not allowed or reason then -- the owner is only needed for the message and for paused packs
+    if not allowed or reason or next(stale) then -- the owner is only needed for the message and these cases
       local record = Database.PlayerOutfits.GetByID(outfit)
       owner = record and record.citizenid
     end
@@ -141,6 +154,9 @@ wrap(Database.ManagementOutfits, "Add", function(original)
   return function(outfit, ...)
     local player = tonumber(source)
     local allowed, reason = ask({ model = outfit.Model or "", components = outfit.Components, props = outfit.Props })
+    if allowed and player and stale[Framework.GetPlayerID(player)] then
+      allowed, reason = false, "the player still wears the clothes from before the correction"
+    end
     if not allowed then return refuse(player, reason) end
     return original(outfit, ...)
   end
@@ -166,6 +182,47 @@ wrap(Database.PlayerSkins, "DeleteByCitizenID", function(original)
     trusted[coroutine.running()] = true
     return original(...)
   end)
+end)
+
+-- Who loaded the clothes before the correction wears the garments of the old numbers. A save would keep them.
+wrap(Framework, "GetAppearance", function(original)
+  return function(id, ...)
+    -- A menu that is open has a copy of the old clothes, so loading them again is not enough.
+    if id ~= nil and stale[id] ~= "shop" then loaded[id], stale[id], opened[id] = true, nil, nil end
+    return original(id, ...)
+  end
+end)
+
+wrap(Database.PlayerOutfits, "GetAllByCitizenID", function(original)
+  return function(id, ...)
+    if id ~= nil then outfits[id] = true end
+    return original(id, ...)
+  end
+end)
+
+local forced -- the player whose outfits are taken out of the memory of illenium-appearance
+wrap(Framework, "GetPlayerID", function(original)
+  return function(...)
+    if forced ~= nil then return forced end
+    return original(...)
+  end
+end)
+
+-- wardlock says it on the server when the saved clothes changed, before it allows saves. No client can send it.
+AddEventHandler("wardlock:clothesCorrected", function()
+  for id in pairs(outfits) do
+    forced = id
+    TriggerEvent("illenium-appearance:server:resetOutfitCache") -- only illenium-appearance can reach that memory
+    forced = nil
+  end
+  outfits = {}
+  for _, player in ipairs(GetPlayers()) do
+    local ok, id = pcall(Framework.GetPlayerID, tonumber(player))
+    if ok and id ~= nil and loaded[id] then
+      stale[id] = opened[id] and "shop" or true
+      TriggerClientEvent("illenium-appearance:client:reloadSkin", tonumber(player))
+    end
+  end
 end)
 
 say("saves of illenium-appearance are blocked until wardlock allows them")

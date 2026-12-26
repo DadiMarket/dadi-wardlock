@@ -86,7 +86,7 @@ The work is spread over several server frames, 1,000 garments in each one, so th
 
 `Wardlock.registry` is the one that the resource uses. It is `nil` until the database has been read, and no client is asked for the list before that.
 
-**Verified** outside FiveM on MariaDB 11 and MySQL 8.0, with 13,184 garments, and the pauses with a smaller list. With 25,000 garments, no frame takes more than 12 ms, without counting the database. **To be verified** inside FiveM, with oxmysql.
+**Verified** outside FiveM on MariaDB 11 and MySQL 8.0, with 13,184 garments, and the pauses with a smaller list. With 25,000 garments, no frame takes more than 12 ms, without counting the database. Storing the lists was also tested inside FiveM, with oxmysql and 14,857 garments.
 
 ## Paused packs
 

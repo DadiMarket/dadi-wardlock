@@ -78,6 +78,6 @@ One row for each column that changed.
 
 ## Verified
 
-The tests check the queries with a fake database, and the same code was run on MariaDB 11.8 and MySQL 8.0. **To be verified** inside FiveM, with oxmysql.
+The tests check the queries with a fake database, and the same code was run on MariaDB 11.8 and MySQL 8.0. Making the copies was also tested inside FiveM, with oxmysql.
 
 How long the copies are kept is still open (#55).
