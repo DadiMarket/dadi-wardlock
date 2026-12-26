@@ -80,8 +80,19 @@ One row for each column that changed.
 
 `restore` uses the same update in the other direction: it only writes `original` where the record still has `changed`.
 
+## How long the copies are kept
+
+wardlock deletes no copies by itself, so `wardlock_backups` grows with each correction. Only undoing a correction deletes some: the ones of the records that it puts back, because their original value is in the clothes again. A lost copy cannot be recovered, and a big table can be made smaller later.
+
+After 1.0.0, an administrator will be able to delete the copies of a run with a command (#99). These cannot be deleted, because undoing the last run needs them:
+
+- The copies of the last run that finished.
+- The copies of the runs that did not finish and started after the finished run before that one. The last run may have started from what they changed, and after undoing it, their copies say which list each record belongs to.
+
+Older ones can be deleted, finished or not. The command does not delete the rows of `wardlock_kept_garments`, which undoing the last run also needs.
+
+The copies have the clothes of players. If a player is deleted from the server, their copies stay until the run is deleted, and the server owner answers for that data.
+
 ## Verified
 
 The tests check the queries with a fake database, and the same code was run on MariaDB 11.8 and MySQL 8.0. Making the copies was also tested inside FiveM, with oxmysql.
-
-How long the copies are kept is still open (#55).
