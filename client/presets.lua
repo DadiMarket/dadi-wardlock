@@ -3,7 +3,9 @@
 local ranges -- nil until the server sends the ranges of the list of this start
 
 RegisterNetEvent("wardlock:client:ranges", function(received)
-  if type(received) == "table" then ranges = received end
+  if type(received) ~= "table" then return end
+  ranges = received
+  TriggerEvent("wardlock:presetsReady") -- for illenium/outfits.lua
 end)
 
 -- The model of the player's ped, if it is one of the freemode peds.

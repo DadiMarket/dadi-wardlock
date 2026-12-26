@@ -16,8 +16,10 @@ files["server"] = { ignore = { "113" } }
 files["illenium"] = {
   globals = { "Framework", "Database" },
   read_globals = {
-    "AddEventHandler", "GetGameTimer", "GetPlayers", "TriggerClientEvent", "TriggerEvent", "Wait", "exports", "json",
-    "lib", "source",
+    Config = { fields = { Outfits = { read_only = false, other_fields = true } }, other_fields = true },
+    AddEventHandler = {}, GetGameTimer = {}, GetPlayers = {}, IsDuplicityVersion = {}, Wait = {},
+    exports = { other_fields = true }, json = { other_fields = true }, lib = { other_fields = true }, source = {},
+    TriggerClientEvent = {}, TriggerEvent = {},
   },
 }
 files["config.lua"] = { globals = { "Config" } }

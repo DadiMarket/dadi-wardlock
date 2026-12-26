@@ -20,7 +20,14 @@ local server
 -- Other threads of the server, such as the one that builds the ranges, run at once.
 CreateThread = function(fn) if side == "client" or server then fn() else server = coroutine.wrap(fn) end end
 local corrected = 0
-TriggerEvent = function(name) assert(name == "wardlock:clothesCorrected") corrected = corrected + 1 end
+-- wardlock tells the script inside illenium-appearance that the presets can be converted.
+local presetsReady = { client = 0, server = 0 }
+TriggerEvent = function(name)
+  if name == "wardlock:clothesCorrected" then corrected = corrected + 1 return end
+  assert(name == "wardlock:presetsReady", name)
+  local where = handlers["wardlock:client:ranges"] and source == 65535 and "client" or "server"
+  presetsReady[where] = presetsReady[where] + 1
+end
 local exported = { client = {}, server = {} }
 exports = function(name, fn) exported[side][name] = fn end
 Wait = function(time)
@@ -162,6 +169,7 @@ assert(saved["reports/config.txt"]:find("Nothing to fix.", 1, true), saved["repo
 
 -- Now both sides convert, the client from the ranges it received. Slot 11 has no garments.
 assert(rangesSent == 2 and got[1] == 1 and got[2] == 1 and not got[4], "the clients that are ready get them once")
+assert(presetsReady.server == 1 and presetsReady.client == 2, "both sides say that the presets are ready")
 -- A client that asks again and again gets them only once.
 me = 2
 TriggerServerEvent("wardlock:server:ready")

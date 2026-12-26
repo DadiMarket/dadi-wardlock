@@ -15,4 +15,6 @@ server_scripts {
   'server/packs.lua', 'server/qb_clothing.lua', 'server/registry.lua', 'server/saves.lua', 'server/scanner.lua',
   'server/main.lua',
 }
+-- illenium-appearance loads it on the client: see docs/presets.md.
+file 'illenium/outfits.lua'
 dependency 'oxmysql'

@@ -104,6 +104,7 @@ local requests = Wardlock.ListRequests.new({
     local text = Wardlock.Packs.text(changes, registry:paused())
     if text then print("[wardlock] clothing packs:\n" .. text) end
     ready = true
+    TriggerEvent("wardlock:presetsReady") -- for illenium/outfits.lua
     sendRanges()
     if changed then reportConfig() end
     CreateThread(function() automatic:run() end)

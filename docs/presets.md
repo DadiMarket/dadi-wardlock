@@ -12,9 +12,35 @@ wardlock never rewrites the files of other resources.
 
 ## Injection in illenium-appearance
 
-illenium-appearance keeps `Config.Outfits` in a table and reads it each time a player opens the job outfits. The server owner adds one line to its `fxmanifest.lua`, after `shared/config.lua`, to load a wardlock script inside illenium-appearance. That script replaces the numbers in the table with the current ones. The file on disk does not change.
+illenium-appearance keeps `Config.Outfits` in a table and reads it each time a player opens the job outfits. `illenium/outfits.lua` runs inside illenium-appearance and replaces that table with a copy that has the current numbers. The file on disk does not change.
 
-**To be verified** on 5.7.0 and 6.0.1: that the numbers are replaced before the first player can open the job outfits, on the client and on the server.
+The server owner adds one line to the `fxmanifest.lua` of illenium-appearance, after `shared/config.lua`:
+
+```lua
+shared_scripts {
+  "shared/config.lua",
+  "@dadi-wardlock/illenium/outfits.lua",
+  -- the other files of illenium-appearance, without changes
+}
+```
+
+Then run `refresh` and restart illenium-appearance. The line needs the folder to be named `dadi-wardlock`, and wardlock has to start before illenium-appearance, so the clients already have its files.
+
+It works the same on 5.x and 6.x, on the client and on the server. 5.7.0 only reads the outfits on the client, and 6.x also on the server, for the outfits of a group.
+
+- **Conversion.** Each preset goes through the [export](#exports-for-other-resources) `convertPreset`, with the model of its gender: `Male` or `Female`. The [mark](#which-list-a-preset-belongs-to) of a preset says its list.
+- **When.** At the start, and each time wardlock accepts a clothing list. wardlock says it with the event `wardlock:presetsReady`, on each side. It is a local event, so a client cannot send it to the server. The conversion always starts from the numbers of the file.
+- **Before it is ready.** An old number could show another garment, so it is never shown. Whoever reads the outfits waits up to 10 seconds. After that there are no job outfits, and the player sees a message.
+- **Report.** The console of the server lists the presets with garments that keep their number, and why. At most 20 are printed.
+- **`Config.BossManagedOutfits`.** With this option the outfits are in the database and `Config.Outfits` is not used, so the script does nothing.
+
+**Limits.**
+
+- With `Config.PersistUniforms`, illenium-appearance puts the uniform back on when a player loads. If the numbers take more than 10 seconds, it gives an error in the console of the client and the player keeps their normal clothes.
+- If wardlock is not started, there are no job outfits.
+- Code that goes through all of `Config.Outfits` with `pairs` before it is ready finds nothing. 5.7.0 and 6.0.1 do not do it.
+
+Tried outside FiveM with the configuration and the outfit code of 5.7.0 and 6.0.1. **Tested in game** on a modified copy of 5.7.0: after two packs were removed, the jacket of a job outfit was still the same one, and the garments of the removed packs were reported in the console.
 
 ## Exports for other resources
 
@@ -106,4 +132,4 @@ The server owner asks wardlock for the number of the current list and writes it 
 
 The mark is not in the configuration of wardlock, because it would have to identify each preset by its name or position, and would be lost when the preset is renamed or moved.
 
-In the code of illenium-appearance 5.7.0, an extra field in a preset has no effect. **To be verified** on 6.0.1, and in game on both versions.
+In the code of illenium-appearance 5.7.0 and 6.0.1, an extra field in a preset has no effect. **To be verified** in game on both versions.

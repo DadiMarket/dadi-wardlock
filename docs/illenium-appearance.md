@@ -23,7 +23,7 @@ From 6.0.0 on, illenium-appearance keeps newly saved clothes stable by itself. T
 
 - **6.x:** use the registry to add the three collection fields to old records and leave `drawable` untouched. When a garment moved within its pack, update `collection` and `localIndex`. illenium-appearance then resolves the right garment by itself. `collectionDrawable` must be equal to `drawable`, or the collection is ignored.
 - **5.x:** recalculate `drawable` whenever the clothing list changes, because this version ignores the collection fields.
-- **Job outfits and other presets:** see [Job presets and other resources](presets.md).
+- **Job outfits and other presets:** see [Injection in illenium-appearance](presets.md#injection-in-illenium-appearance).
 - **Blacklists and whitelists:** report the affected numbers and their new value, without editing the files. See [Configuration numbers report](config-report.md).
 
 ## Data to cover

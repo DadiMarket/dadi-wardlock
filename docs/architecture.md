@@ -39,6 +39,7 @@ flowchart LR
 | `shared/` | Both | Code that does not depend on the side, such as the check of the configuration |
 | `client/` | Client | What only the game can answer. Players can read and change it |
 | `server/` | Server | Everything that decides, reads files or uses the database |
+| `illenium/` | Both | Scripts that illenium-appearance loads in its own environment: `outfits.lua` on both sides, and `saves.lua` on the server |
 | `tests/` | None | Tests in plain Lua. They are not part of the resource |
 | `tools/` | None | Separate resources that test the design on a real server |
 

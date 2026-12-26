@@ -1,7 +1,7 @@
 -- Runs the manifest with fake functions, because a misspelled name is not an error for Lua.
 local known = {
   fx_version = true, game = true, name = true, author = true, description = true, version = true,
-  shared_scripts = true, client_scripts = true, server_scripts = true, dependency = true,
+  shared_scripts = true, client_scripts = true, server_scripts = true, dependency = true, file = true,
 }
 local seen = {}
 local env = setmetatable({}, {
@@ -16,6 +16,8 @@ for name in pairs(known) do assert(seen[name], "missing in fxmanifest.lua: " .. 
 assert(seen.fx_version == "cerulean")
 assert(seen.game == "gta5")
 assert(seen.shared_scripts[1] == "config.lua", "config.lua must load first")
+
+assert(seen.file == "illenium/outfits.lua", "clients only download the files of the manifest")
 
 -- The server files are listed one by one, so a new one must not be forgotten. main.lua uses the others.
 local listed = {}
