@@ -14,7 +14,7 @@ Never send player data, database exports, `server.cfg`, license keys or password
 
 ## Supported versions
 
-Only the latest published version gets security fixes. Before the first version, only the `main` branch.
+Only the latest published version gets security fixes. Each fix is published as a new version, and the older ones are not changed: see [Version numbers](CONTRIBUTING.md#version-numbers). Before the first version, only the `main` branch.
 
 ## What counts as a vulnerability
 

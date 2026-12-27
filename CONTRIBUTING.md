@@ -152,6 +152,44 @@ If the tag is not the version of `fxmanifest.lua`, or its commit is not in `main
 
 `scripts/build-release.sh <folder>` builds the same package on your computer. If the resource needs a new folder, add it there.
 
+### Version numbers
+
+Versions follow [Semantic Versioning](https://semver.org/): `major.minor.patch`. The number tells a server owner what to expect when they update:
+
+| Raises | When | Examples |
+| --- | --- | --- |
+| Major | The owner has to change or update something, or what they or another resource rely on stops being the same | See the list below |
+| Minor | There is something new, and what already worked stays the same | A new export or command. A new option, if wardlock works when it is missing from `config.lua`: an owner who updates keeps the old file. Support for another clothing system. A new table or column that wardlock creates by itself. Marking something as deprecated |
+| Patch | Something that did not work as documented is fixed | Clothes that were corrected wrong, an error in the console, a vulnerability |
+
+These changes are major:
+
+- Remove or rename an export, a command or an option of `config.lua`, or change what an export receives or returns.
+- Change the default value of an option, or a documented behavior, such as which clothes are corrected.
+- Change the lines that go in `fxmanifest.lua` of the clothing system.
+- Need a newer version of illenium-appearance, oxmysql, the game build or FXServer, or stop supporting one.
+- A change in the database that must be done by hand, or an update that deletes or changes existing data by itself. Correcting the saved clothes after the clothing changes is the normal work of wardlock, and does not count.
+- A fix that breaks one of these things, also if it fixes a vulnerability.
+
+**Deprecate before removing.** An export, a command or an option is first marked as deprecated in a minor version: it still works, and the console says what to use instead. It is removed in a later major version. Only a vulnerability that cannot be fixed in another way can skip this step.
+
+If a version has several changes, the biggest one decides. The numbers to the right go back to 0: after `1.4.2`, a new feature is `1.5.0`.
+
+These rules start with `1.0.0`. They do not cover what only wardlock uses, and it can change in any version: its events (`wardlock:...`), the functions of `Wardlock`, the content of its tables, and the text of messages and reports.
+
+The commits since the last version say which number is next:
+
+| Commit | Raises |
+| --- | --- |
+| Any type with `!`, such as `feat!: rename the export` | Major |
+| `feat` | Minor |
+| `fix` | Patch |
+| The other types | Nothing by themselves. They go out with the next version |
+
+If a change breaks something, write the `!` in the title of the pull request, and what the owner has to do in *Summary*. The title is the only thing that reaches `main`, so a `BREAKING CHANGE:` in the body of a commit does not count.
+
+The version is written in `fxmanifest.lua`. The tag and the release have the same number, with a `v` before it. The maintainer who publishes the version raises it, in its own pull request: the other pull requests do not change it.
+
 ## For maintainers
 
 - `scripts/start-issue.sh <issue> <type>` claims a *Ready* issue: it assigns it, creates its branch and a separate worktree, and moves the card. An issue with a branch or an assignee is taken.
