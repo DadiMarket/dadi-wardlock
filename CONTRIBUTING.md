@@ -209,9 +209,17 @@ The commits since the last version say which number is next, and release-please 
 | `fix` | Patch |
 | The other types | Nothing by themselves. They go out with the next version |
 
-If a change breaks something, write the `!` in the title of the pull request, and what the owner has to do in *Summary*. The title is the only thing that reaches `main`, so a `BREAKING CHANGE:` in the body of a commit does not count.
+If a change breaks something, write the `!` in the title of the pull request, and what the owner has to do in a section `## Breaking change`. The title is the only thing that reaches `main`, so a `BREAKING CHANGE:` in the body of a commit does not count.
 
 The version is written in `fxmanifest.lua`. The tag and the release have the same number, with a `v` before it. Only release-please changes it: the other pull requests do not.
+
+`conventions` checks these rules in every pull request:
+
+- It compares with `main` what others use: exports, commands, the options of `config.lua` and their default values, `dependency` and `provide` in `fxmanifest.lua`, and the tables and columns of the database. If something is removed or changed, or there is a new dependency, the title needs the `!`. If something is added and the type is not `feat`, it only warns.
+- It warns if a commit has `BREAKING CHANGE:` and the title has no `!`.
+- The version only changes in the pull request of release-please, where it is greater than the last one and the same in `fxmanifest.lua`, `.release-please-manifest.json` and the title. When the release is created, the workflow checks that `fxmanifest.lua`, the tag and the name of the release have the same version.
+
+It cannot see that an export changed what it receives or returns, or that a behavior changed. That stays with the review. `scripts/conventions/public-api.sh HEAD` shows what it compares.
 
 ## For maintainers
 

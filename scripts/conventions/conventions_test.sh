@@ -73,6 +73,8 @@ expect pass "pr release" pr main "$release" "chore(main): release 1.0.0" "releas
 expect fail "pr release from a fork" pr main "$release" "chore(main): release 1.0.0" "release notes" someone/dadi-wardlock
 expect fail "pr release bad title" pr main "$release" "Release 1.0.0" "release notes" DadiMarket/dadi-wardlock
 expect fail "pr release other base" pr dev "$release" "chore(main): release 1.0.0" "release notes" DadiMarket/dadi-wardlock
+expect fail "pr breaking without its section" pr main feat/7-x "feat!: rename x" "$body"
+expect pass "pr breaking" pr main feat/7-x "feat(api)!: rename x" "$body"$'## Breaking change\nCall y\n'
 expect fail "pr untouched template" pr main docs/7-x "docs: x" "$(sed 's/^Closes #$/Closes #7/' "$here/../../.github/pull_request_template.md")"
 
 task=$'### Goal\n\nA\n\n### Scope\n\nB\n\n### Done when\n\n- [ ] C\n\n### How to verify\n\nD\n'
@@ -130,6 +132,84 @@ save work 2
 expect fail "approval changed later" approval
 approved=0000000000000000000000000000000000000000
 expect fail "approval unknown commit" approval
+
+# What others use and the version, in a small resource written like this one.
+real="$(git -C "$here" rev-parse --show-toplevel)"
+in_real() { (cd "$real" && "$here/public-api.sh" HEAD); }
+expect pass "public api of this repository" in_real
+repo="$tmp/api"
+mkdir -p "$repo"/{client,server}
+echo 'exports("convertPreset", convertPreset)' >"$repo/client/presets.lua"
+printf '%s\n' 'export("canSave", canSave)' 'local COMMAND = "wardlock"' >"$repo/server/main.lua"
+printf '%s\n' 'local LINES = 10' '  add("status", "Help", {}, run)' '  add("dryrun", "Help", {}, run)' >"$repo/server/commands.lua"
+printf '%s\n' 'local LISTS = [[' "CREATE TABLE IF NOT EXISTS \`wardlock_lists\` (" "  \`number\` INT UNSIGNED NOT NULL," \
+  "  \`build\` INT UNSIGNED NOT NULL" ') ENGINE=InnoDB]]' >"$repo/server/registry.lua"
+printf '%s\n' '-- Debug: text' 'Config = {' '  Debug = false,' '  Name = "a",' '}' >"$repo/config.lua"
+printf '%s\n' "version '0.1.0' -- x-release-please-version" "provide 'dadi-wardlock' -- text" "dependency 'oxmysql'" >"$repo/fxmanifest.lua"
+echo '{".": "0.1.0"}' >"$repo/.release-please-manifest.json"
+git init -q -b main "$repo"
+commit() {
+  git -C "$repo" add -A
+  git -C "$repo" -c user.name=test -c user.email=test@localhost -c core.hooksPath=/dev/null commit -qm x
+}
+commit
+start="$(git -C "$repo" rev-parse HEAD)"
+change() { # change <file> <sed expression>: from the first commit
+  git -C "$repo" reset -q --hard "$start"
+  sed -i -E "$2" "$repo/$1"
+  if git -C "$repo" diff --quiet; then echo "FAIL: the change '$2' did nothing in $1"; failures=$((failures + 1)); fi
+  commit
+}
+breaking() { (cd "$repo" && printf '%b' "${2-}" | PR_TITLE="$1" "$here/check-breaking.sh" "$start" HEAD); }
+warns() { breaking "$@" 2>&1 | grep -q '^::warning::'; }
+while IFS='|' read -r name file expression; do
+  change "$file" "$expression"
+  expect fail "breaking $name" breaking "fix: x"
+  expect pass "breaking $name with !" breaking "fix!: x"
+done <<'CASES'
+export renamed|server/main.lua|s/^export\("canSave"/export("maySave"/
+export of the client removed|client/presets.lua|/^exports\("convertPreset"/d
+command removed|server/commands.lua|s/add\("dryrun"/add("preview"/
+main command renamed|server/main.lua|s/^local COMMAND = .*/local COMMAND = "wl"/
+option removed|config.lua|/^  Debug = /d
+default value changed|config.lua|s/Debug = false/Debug = true/
+new dependency|fxmanifest.lua|s/^dependency .*/dependencies { 'oxmysql', 'ox_lib' }/
+provide removed|fxmanifest.lua|s/^provide .*/provide 'other'/
+table renamed|server/registry.lua|s/EXISTS `wardlock_lists`/EXISTS `wardlock_list`/
+column removed|server/registry.lua|/^  `build` INT/d
+CASES
+change server/commands.lua 's/^local LINES = 10/local LINES = 20/'
+expect pass "breaking nothing changed" breaking "fix: x"
+expect fail "breaking nothing to warn" warns "fix: x"
+expect pass "breaking commit text warns" warns "fix: x" "fix: x\n\nBREAKING CHANGE: y\n"
+expect fail "breaking commit text with !" warns "fix!: x" "fix: x\n\nBREAKING CHANGE: y\n"
+change config.lua 's/^  Debug = .*/&\n  Speed = 1,/'
+expect pass "breaking new option" breaking "fix: x"
+expect pass "breaking new option warns" warns "fix: x"
+expect fail "breaking new option in a feat" warns "feat: x"
+change server/commands.lua 's/ add\("/ register("/'
+expect fail "breaking commands not found" breaking "feat!: x"
+
+version() { # version <title> <branch> <repository>
+  (cd "$repo" && PR_TITLE="$1" PR_HEAD="$2" PR_HEAD_REPO="$3" GITHUB_REPOSITORY=DadiMarket/dadi-wardlock "$here/check-version.sh" "$start" HEAD)
+}
+raise() { # raise <fxmanifest.lua> <.release-please-manifest.json>
+  change fxmanifest.lua "s/^version '[^']*'/version '$1'/"
+  echo "{\".\": \"$2\"}" >"$repo/.release-please-manifest.json"
+  commit
+}
+ours=DadiMarket/dadi-wardlock
+change config.lua 's/^  Debug = .*/&\n  Speed = 1,/'
+expect pass "version not changed" version "fix: x" fix/7-x "$ours"
+raise 99.0.0 99.0.0
+expect pass "version release" version "chore(main): release 99.0.0" "$release" "$ours"
+expect fail "version in another pull request" version "fix: x" fix/7-x "$ours"
+expect fail "version release from a fork" version "chore(main): release 99.0.0" "$release" someone/dadi-wardlock
+expect fail "version other title" version "chore(main): release 99.0.1" "$release" "$ours"
+raise 99.0.0 98.0.0
+expect fail "version other manifest" version "chore(main): release 99.0.0" "$release" "$ours"
+raise 0.0.1 0.0.1
+expect fail "version lower" version "chore(main): release 0.0.1" "$release" "$ours"
 
 ((failures == 0)) || { echo "$failures test(s) failed"; exit 1; }
 echo "conventions: all tests passed"

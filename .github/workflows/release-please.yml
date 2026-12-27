@@ -59,6 +59,11 @@ jobs:
         with:
           ref: ${{ needs.release-please.outputs.tag }}
           persist-credentials: false
+      # build-release.sh checks that the tag is the version of fxmanifest.lua, so the three have the same one.
+      - name: The release has the name of the tag
+        run: |
+          name="$(gh release view "$TAG" --json name --jq .name)"
+          [[ "$name" == "$TAG" ]] || { echo "::error::the release is named $name, and its tag is $TAG"; exit 1; }
       - name: Build the package and add it to the draft
         run: |
           package="$(scripts/build-release.sh "$RUNNER_TEMP" "$TAG")"

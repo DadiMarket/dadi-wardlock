@@ -4,7 +4,8 @@ Closes #
 
 ## Summary
 
-<!-- What changes and why, in two or three sentences. -->
+<!-- What changes and why, in two or three sentences.
+     If the title has a !, add a section "## Breaking change" after this one, with what the owner has to do. -->
 
 ## Done when
 
