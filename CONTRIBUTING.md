@@ -38,6 +38,7 @@ The team plans the work in a private [project board](https://github.com/orgs/Dad
 
 An issue is *Ready* when:
 
+- It has the `accepted` label.
 - It follows its template, and every *Done when* point can be checked.
 - Every issue in *Blocked by* is closed.
 - It fits in one pull request. If not, it is split into sub-issues.
@@ -83,7 +84,7 @@ Issues hold the discussion. Pull requests only apply what an issue has already d
 - If a question appears in a pull request, solve it there before merging, or move it to a new research issue and link it.
 - Do not discuss in closed issues: create a new issue and link the closed one. Only open an issue again if it was closed by mistake and its pull request is still open.
 - To close a question, the maintainers agree, the issue body says `**Decision:** ...`, and the label is removed.
-- A pull request cannot be merged while its issue is closed, blocked, not `accepted` or has `needs-decision`, or while a review comment is not resolved.
+- A pull request cannot be merged while its issue is closed, blocked, not `accepted`, rejected or has `needs-decision`, or while a review comment is not resolved.
 - If an issue is closed with `needs-decision`, GitHub opens it again.
 
 ## Branches and commits

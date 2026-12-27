@@ -110,6 +110,7 @@ expect fail "discussion changes requested" discussion '.pullRequest.reviewDecisi
 expect fail "discussion open thread" discussion '.pullRequest.reviewThreads.nodes[0].isResolved = false'
 expect fail "discussion not accepted" discussion '.issue.labels.nodes |= map(select(.name != "accepted"))'
 expect fail "discussion rejected" discussion '.issue.labels.nodes = [{"name": "task"}, {"name": "wontfix"}]'
+expect fail "discussion accepted and rejected" discussion '.issue.labels.nodes += [{"name": "wontfix"}]'
 expect fail "discussion needs-decision" discussion '.issue.labels.nodes += [{"name": "needs-decision"}]'
 expect fail "discussion closed issue" discussion '.issue.state = "CLOSED"'
 expect fail "discussion blocked issue" discussion '.issue.blockedBy.nodes[0].state = "OPEN"'
