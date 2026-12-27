@@ -132,9 +132,27 @@ Every contribution from the community is reviewed by a maintainer. The changes o
 - [`qbx-lint`](https://github.com/Qbox-project/qbx-lua) knows FiveM: misspelled natives, entries of `fxmanifest.lua`, and functions that do not exist on that side. Its rules are in `qbxlint.toml`.
 - Optional: the same project has a language server for editors, `qbx-lua-ls`, that shows these problems while writing.
 
-- Tests are files named `tests/<name>_test.lua`. Each one runs with plain Lua 5.4 and fails with `error` or `assert`.
 - Code in `shared/` cannot use FiveM natives, so it can be tested outside the game.
 - Write standard Lua 5.4. The extensions that FiveM adds, such as `+=` or hashes in backticks, do not pass the lint.
+
+### Tests
+
+| Test | What it checks | How to run it | On GitHub |
+| --- | --- | --- | --- |
+| `tests/*_test.lua` | The Lua code, outside the game | `scripts/check.sh` runs all of them, with the lint | Every pull request, `main` and each release |
+| `scripts/*_test.sh`, `scripts/conventions/conventions_test.sh` | The checks and the package of a release | Run the file, for example `scripts/check_test.sh` | Every pull request |
+| In the game | What only FiveM can show: that a garment looks the same, oxmysql, and the time that something takes | On a test server, never one with real players | No |
+
+None of them needs Docker or a database. To run one Lua test, from the root of the repository:
+
+```bash
+LUA_PATH="./?.lua;;" lua5.4 tests/ranges_test.lua
+```
+
+- A Lua test is a file named `tests/<name>_test.lua`. It runs with plain Lua 5.4 and fails with `error` or `assert`. `scripts/check.sh` only runs the ones that git knows, so use `git add` with a new one first.
+- The functions of FiveM, the database and illenium-appearance are replaced by fake ones. A test that passes does not prove that a query works on a real database, or that something works in the game.
+- A bug fix adds a test that fails without it, if the bug can be repeated outside the game.
+- The author of the pull request runs the test in the game, or the maintainer an agent works for, and writes the steps, the result and the versions in *Human test*. The reviewer does not have to repeat it.
 
 ### Rules
 
