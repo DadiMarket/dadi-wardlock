@@ -133,11 +133,20 @@ expect fail "approval changed later" approval
 approved=0000000000000000000000000000000000000000
 expect fail "approval unknown commit" approval
 
-# What others use and the version, in a temporary copy of this commit.
-source="$(git -C "$here" rev-parse --show-toplevel)"
+# What others use and the version, in a small resource written like this one.
+real="$(git -C "$here" rev-parse --show-toplevel)"
+in_real() { (cd "$real" && "$here/public-api.sh" HEAD); }
+expect pass "public api of this repository" in_real
 repo="$tmp/api"
-mkdir "$repo"
-cp -r "$source"/{client,server,shared,config.lua,fxmanifest.lua,.release-please-manifest.json} "$repo"
+mkdir -p "$repo"/{client,server}
+echo 'exports("convertPreset", convertPreset)' >"$repo/client/presets.lua"
+printf '%s\n' 'export("canSave", canSave)' 'local COMMAND = "wardlock"' >"$repo/server/main.lua"
+printf '%s\n' 'local LINES = 10' '  add("status", "Help", {}, run)' '  add("dryrun", "Help", {}, run)' >"$repo/server/commands.lua"
+printf '%s\n' 'local LISTS = [[' "CREATE TABLE IF NOT EXISTS \`wardlock_lists\` (" "  \`number\` INT UNSIGNED NOT NULL," \
+  "  \`build\` INT UNSIGNED NOT NULL" ') ENGINE=InnoDB]]' >"$repo/server/registry.lua"
+printf '%s\n' '-- Debug: text' 'Config = {' '  Debug = false,' '  Name = "a",' '}' >"$repo/config.lua"
+printf '%s\n' "version '0.1.0' -- x-release-please-version" "provide 'dadi-wardlock' -- text" "dependency 'oxmysql'" >"$repo/fxmanifest.lua"
+echo '{".": "0.1.0"}' >"$repo/.release-please-manifest.json"
 git init -q -b main "$repo"
 commit() {
   git -C "$repo" add -A
@@ -167,9 +176,9 @@ default value changed|config.lua|s/Debug = false/Debug = true/
 new dependency|fxmanifest.lua|s/^dependency .*/dependencies { 'oxmysql', 'ox_lib' }/
 provide removed|fxmanifest.lua|s/^provide .*/provide 'other'/
 table renamed|server/registry.lua|s/EXISTS `wardlock_lists`/EXISTS `wardlock_list`/
-column removed|server/registry.lua|/^  `known_list` INT/d
+column removed|server/registry.lua|/^  `build` INT/d
 CASES
-change server/registry.lua 's/^local ROWS = 500/local ROWS = 400/'
+change server/commands.lua 's/^local LINES = 10/local LINES = 20/'
 expect pass "breaking nothing changed" breaking "fix: x"
 expect fail "breaking nothing to warn" warns "fix: x"
 expect pass "breaking commit text warns" warns "fix: x" "fix: x\n\nBREAKING CHANGE: y\n"
