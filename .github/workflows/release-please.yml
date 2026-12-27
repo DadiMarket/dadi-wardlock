@@ -40,6 +40,8 @@ jobs:
   check:
     needs: release-please
     if: needs.release-please.outputs.created == 'true'
+    permissions:
+      contents: read # lua.yml asks for it, and a called workflow cannot have more than its caller
     uses: ./.github/workflows/lua.yml
 
   package:

@@ -167,7 +167,7 @@ Each version is a [GitHub Release](https://github.com/DadiMarket/dadi-wardlock/r
 3. The workflow creates the tag and a draft of the release, runs the checks again, builds the package and adds it to the draft.
 4. Download the package from the draft, test it and publish it.
 
-If the workflow fails after the tag exists, run it again from the *Actions* tab. If the package is wrong, fix it in a new pull request: release-please opens the next version.
+If the workflow fails after the tag exists, open its run in the *Actions* tab and use **Re-run failed jobs**. Do not use **Re-run all jobs**: release-please finds that the release already exists, the checks and the package are skipped, and the run is green with no package in the draft. If the package is wrong, fix it in a new pull request: release-please opens the next version.
 
 The workflow uses a GitHub App of the organization, installed only in this repository, so that its pull request runs the checks. Its client ID is the variable `RELEASE_APP_CLIENT_ID`, and its private key the secret `RELEASE_APP_PRIVATE_KEY`. The app needs read and write access to *Contents*, *Pull requests* and *Issues*.
 
