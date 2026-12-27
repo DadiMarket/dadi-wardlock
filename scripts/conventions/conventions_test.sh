@@ -174,6 +174,7 @@ main command renamed|server/main.lua|s/^local COMMAND = .*/local COMMAND = "wl"/
 option removed|config.lua|/^  Debug = /d
 default value changed|config.lua|s/Debug = false/Debug = true/
 new dependency|fxmanifest.lua|s/^dependency .*/dependencies { 'oxmysql', 'ox_lib' }/
+other dependency|fxmanifest.lua|s/^dependency .*/dependency 'ox_lib'/
 provide removed|fxmanifest.lua|s/^provide .*/provide 'other'/
 table renamed|server/registry.lua|s/EXISTS `wardlock_lists`/EXISTS `wardlock_list`/
 column removed|server/registry.lua|/^  `build` INT/d
@@ -183,6 +184,14 @@ expect pass "breaking nothing changed" breaking "fix: x"
 expect fail "breaking nothing to warn" warns "fix: x"
 expect pass "breaking commit text warns" warns "fix: x" "fix: x\n\nBREAKING CHANGE: y\n"
 expect fail "breaking commit text with !" warns "fix!: x" "fix: x\n\nBREAKING CHANGE: y\n"
+git -C "$repo" reset -q --hard "$start"
+two="$(sed "s/^dependency .*/dependencies { 'oxmysql', 'ox_lib' }/" "$repo/fxmanifest.lua")"
+echo "$two" >"$repo/fxmanifest.lua"
+commit
+one="$start" start="$(git -C "$repo" rev-parse HEAD)"
+change fxmanifest.lua "s/^dependencies .*/dependency 'oxmysql'/"
+expect pass "breaking dependency removed" breaking "fix: x"
+start="$one"
 change config.lua 's/^  Debug = .*/&\n  Speed = 1,/'
 expect pass "breaking new option" breaking "fix: x"
 expect pass "breaking new option warns" warns "fix: x"

@@ -12,7 +12,8 @@ if grep -qE '^BREAKING[ -]CHANGE:' && [[ ! "$title" =~ $breaking ]]; then
   echo "::warning::a commit says BREAKING CHANGE, but only the title reaches main; if it breaks something, write ! in the title"
 fi
 
-removed="$(LC_ALL=C comm -23 <(echo "$base") <(echo "$head"))"
+# If a dependency is not needed any more, the owner does not have to do anything.
+removed="$(LC_ALL=C comm -23 <(echo "$base") <(echo "$head") | grep -v '^dependency ' || true)"
 added="$(LC_ALL=C comm -13 <(echo "$base") <(echo "$head"))"
 needed="$(grep '^dependency ' <<<"$added" || true)" # the owner has to install it
 if [[ -n "$removed$needed" && ! "$title" =~ $breaking ]]; then
