@@ -4,8 +4,9 @@ name: discussion changes
 on:
   issues:
     types: [labeled, unlabeled, closed, reopened]
-  pull_request_review:
-    types: [submitted, dismissed]
+  workflow_run: # a review, noticed by review.yml
+    workflows: [review]
+    types: [completed]
 
 permissions:
   actions: write
@@ -33,7 +34,7 @@ jobs:
     runs-on: ubuntu-latest
     env:
       ISSUE: ${{ github.event.issue.number }}
-      HEAD: ${{ github.event.pull_request.head.sha }}
+      HEAD: ${{ github.event.workflow_run.head_sha }}
     steps:
       - name: Run the discussion check again
         run: |
@@ -45,8 +46,8 @@ jobs:
           fi
           for head in $heads; do
             run="$(gh api "repos/$GH_REPO/actions/workflows/discussion.yml/runs?head_sha=$head&event=pull_request" \
-              --jq '.workflow_runs[0].id // empty')"
-            [[ -n "$run" ]] || continue
+              --jq '.workflow_runs[0] | select(.conclusion != "action_required") | .id // empty')"
+            [[ -n "$run" ]] || continue # there is none, or a maintainer has to approve it first
             gh run watch "$run" >/dev/null 2>&1 || true
             gh run rerun "$run"
           done

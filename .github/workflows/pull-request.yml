@@ -1,7 +1,9 @@
 name: pull request
 
+# pull_request_target can write in the pull requests from forks. For that reason, this workflow must never
+# download or run anything of the pull request, and its texts are only read from environment variables.
 on:
-  pull_request:
+  pull_request_target:
     types: [opened, reopened]
 
 permissions:
@@ -25,5 +27,6 @@ jobs:
             echo "::warning::the branch name has no issue number"
             exit 0
           fi
-          gh api "$REPO/issues/${BASH_REMATCH[1]}" --jq '{labels: [.labels[].name | select(. != "needs-info" and . != "needs-decision")]}' |
+          # size-exception is not copied: whoever opens the pull request chooses the issue.
+          gh api "$REPO/issues/${BASH_REMATCH[1]}" --jq '{labels: [.labels[].name | select(IN("needs-info", "needs-decision", "size-exception") | not)]}' |
             gh api "$REPO/issues/$NUMBER/labels" --input - --silent

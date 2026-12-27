@@ -111,8 +111,9 @@ Every contribution from the community is reviewed by a maintainer. The changes o
 | `conventions` on GitHub | Branch, title, body, commits, files and size of every pull request |
 | `lua` on GitHub | Lint, FiveM mistakes, tests outside the game, the version in `fxmanifest.lua`, and that the package of a release can be built |
 | `secrets` on GitHub | Passwords, keys and tokens in every commit, also in the ones that a later commit fixed |
-| `pull request` on GitHub | Checks nothing: it assigns the author and copies the labels of the issue |
+| `pull request` on GitHub | Checks nothing: it assigns the author and copies the labels of the issue, except `size-exception` |
 | `discussion` on GitHub | Nothing is pending in the issue or in the review. It runs again when they change |
+| `review` on GitHub | Checks nothing: after a review, it makes `discussion` run again |
 | `issues` on GitHub | Template, label and title of every issue |
 
 ### Secrets

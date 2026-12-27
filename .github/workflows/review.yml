@@ -1,0 +1,15 @@
+name: review
+
+# In a pull request from a fork, the token of this event can only read.
+# This workflow only notices the review, and discussion-changes.yml runs after it with its own token.
+on:
+  pull_request_review:
+    types: [submitted, dismissed]
+
+permissions: {}
+
+jobs:
+  noticed:
+    runs-on: ubuntu-latest
+    steps:
+      - run: echo "The discussion check runs again after this workflow."
