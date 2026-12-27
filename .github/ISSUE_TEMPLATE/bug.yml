@@ -4,11 +4,23 @@ type: Bug
 labels: ["bug"]
 projects: ["DadiMarket/7"]
 body:
+  - type: markdown
+    attributes:
+      value: |
+        Use this form when wardlock **does not work as documented**. New behavior is a *Feature*. A question about how to use it is better asked in the issue of the topic, or in a *Research or decision*.
+
+        **Before you write:** search the [open and closed issues](https://github.com/DadiMarket/dadi-wardlock/issues?q=is%3Aissue). A security problem goes in private, with *Report a vulnerability*, not here. A maintainer reads every new issue and accepts or rejects it: [what the labels mean](https://github.com/DadiMarket/dadi-wardlock/blob/main/CONTRIBUTING.md#accepted-or-rejected).
+
+        **If an AI agent writes this issue:** fill every section in its order, and keep the headings. Only write what you saw or ran: do not invent steps, versions, errors or file names. Say what you did not check. No player data, credentials or server addresses.
+
   - type: textarea
     id: problem
     attributes:
       label: What happens
-      description: What happens now. Include errors, without player data.
+      description: |
+        What happens now. Copy the errors of the console as text, without player data.
+      placeholder: |
+        When a player opens the clothing store after a restart, ...
     validations:
       required: true
 
@@ -16,7 +28,8 @@ body:
     id: expected
     attributes:
       label: What should happen
-      description: The correct behavior.
+      description: |
+        The correct behavior, and the document that says it, if there is one.
     validations:
       required: true
 
@@ -24,7 +37,15 @@ body:
     id: steps
     attributes:
       label: Steps to reproduce
-      description: Exact steps, starting from a known state.
+      description: |
+        Exact steps, starting from a known state. Only the steps you followed.
+
+        Good: "1. Start the server with dadi-wardlock 1.0.0 and illenium-appearance 5.7.0. 2. ..."
+        Bad: "Use the clothing store for a while."
+      placeholder: |
+        1. Start the server with ...
+        2. ...
+        3. See ...
     validations:
       required: true
 
@@ -32,7 +53,14 @@ body:
     id: environment
     attributes:
       label: Environment
-      description: wardlock version or commit, game build, server artifact, framework, and clothing system with its version.
+      description: |
+        wardlock version or commit, game build, server artifact, framework, and clothing system with its version. Write "unknown" for what you did not check.
+      placeholder: |
+        - wardlock: 1.0.0
+        - Game build: 3407
+        - Server artifact: ...
+        - Framework: ...
+        - Clothing system: illenium-appearance 5.7.0
     validations:
       required: true
 
@@ -40,7 +68,13 @@ body:
     id: done-when
     attributes:
       label: Done when
-      description: Conditions that can be checked, one per line, starting with "- [ ]". Include a test that fails without the fix, if possible.
+      description: |
+        Conditions that can be checked, one per line, starting with "- [ ]". Include a test that fails without the fix, if possible.
+
+        Good: `- [ ] The garment keeps its number after a restart: a test that fails before the fix`
+        Bad: `- [ ] Fixed`
+      placeholder: |
+        - [ ] ...
     validations:
       required: true
 
@@ -48,6 +82,7 @@ body:
     id: references
     attributes:
       label: References
-      description: Document in docs/ and its section, or related issues.
+      description: |
+        Document in docs/ and its section, or related issues, as #123.
     validations:
       required: false
