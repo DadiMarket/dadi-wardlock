@@ -18,8 +18,8 @@ needed="$(grep '^dependency ' <<<"$added" || true)" # the owner has to install i
 if [[ -n "$removed$needed" && ! "$title" =~ $breaking ]]; then
   {
     echo "breaking change: the title needs a !, such as 'feat!: ...', because this changes what others use:"
-    if [[ -n "$removed" ]]; then sed 's/^/  removed or changed: /' <<<"$removed"; fi
-    if [[ -n "$needed" ]]; then sed 's/^/  now needed: /' <<<"$needed"; fi
+    if [[ -n "$removed" ]]; then awk '{ print "  removed or changed: " $0 }' <<<"$removed"; fi
+    if [[ -n "$needed" ]]; then awk '{ print "  now needed: " $0 }' <<<"$needed"; fi
   } >&2
   exit 1
 fi
