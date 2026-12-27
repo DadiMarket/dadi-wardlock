@@ -22,7 +22,7 @@ jobs:
     steps:
       - name: Assign the author and copy the labels of the issue
         run: |
-          gh api "$REPO/issues/$NUMBER/assignees" -f "assignees[]=$AUTHOR" --silent
+          [[ "$AUTHOR" == *"[bot]" ]] || gh api "$REPO/issues/$NUMBER/assignees" -f "assignees[]=$AUTHOR" --silent
           if [[ ! "$BRANCH" =~ ^[a-z]+/([1-9][0-9]*)- ]]; then
             echo "::warning::the branch name has no issue number"
             exit 0

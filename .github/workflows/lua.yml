@@ -1,7 +1,7 @@
 name: lua
 
 on:
-  workflow_call: # release.yml runs it before building the package
+  workflow_call: # release-please.yml runs it before building the package
   pull_request:
   push:
     branches: [main]
@@ -10,7 +10,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: lua-${{ github.ref }}
+  group: lua-${{ github.workflow }}-${{ github.ref }} # called by another workflow, it has its name
   cancel-in-progress: true
 
 jobs:

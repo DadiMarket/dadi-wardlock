@@ -160,13 +160,18 @@ The rules are in `scripts/conventions/`, shared by the hooks and GitHub. Do not 
 
 ## Releases
 
-Each version is a [GitHub Release](https://github.com/DadiMarket/dadi-wardlock/releases) with a package, `dadi-wardlock-<version>.zip`. It has only what a server needs, in a folder that is copied to `resources`. A maintainer publishes it:
+Each version is a [GitHub Release](https://github.com/DadiMarket/dadi-wardlock/releases) with a package, `dadi-wardlock-<version>.zip`. It has only what a server needs, in a folder that is copied to `resources`. [release-please](https://github.com/googleapis/release-please) prepares it from the titles of the commits in `main`:
 
-1. Change `version` in `fxmanifest.lua` with a pull request, and merge it.
-2. Create the tag on `main`: `git fetch && git tag v1.2.3 origin/main && git push origin v1.2.3`. The `release` workflow runs the checks again, builds the package and creates a draft of the release.
-3. Download the package from the draft, test it and publish it. GitHub writes the list of changes from the pull requests.
+1. After each merge, the `release-please` workflow opens or updates a pull request named `chore(main): release <version>`. It raises the version in `fxmanifest.lua` and `.release-please-manifest.json`, and writes the changes in `CHANGELOG.md`.
+2. A maintainer reviews it and merges it with `scripts/merge-pr.sh`, like any other pull request. It has no issue and no template, so the checks do not ask for them, only for that branch of this repository.
+3. The workflow creates the tag and a draft of the release, runs the checks again, builds the package and adds it to the draft.
+4. Download the package from the draft, test it and publish it.
 
-If the tag is not the version of `fxmanifest.lua`, or its commit is not in `main`, the workflow fails and there is no draft. Delete the tag with `git push origin :refs/tags/v1.2.3`, fix it and create it again.
+If the workflow fails after the tag exists, run it again from the *Actions* tab. If the package is wrong, fix it in a new pull request: release-please opens the next version.
+
+The workflow uses a GitHub App of the organization, installed only in this repository, so that its pull request runs the checks. Its client ID is the variable `RELEASE_APP_CLIENT_ID`, and its private key the secret `RELEASE_APP_PRIVATE_KEY`. The app needs read and write access to *Contents*, *Pull requests* and *Issues*.
+
+`release-please-config.json` has `"release-as": "1.0.0"` for the first version. Remove it with a pull request after `1.0.0` is published, or every version would be `1.0.0`.
 
 `scripts/build-release.sh <folder>` builds the same package on your computer. If the resource needs a new folder, add it there.
 
@@ -195,7 +200,7 @@ If a version has several changes, the biggest one decides. The numbers to the ri
 
 These rules start with `1.0.0`. They do not cover what only wardlock uses, and it can change in any version: its events (`wardlock:...`), the functions of `Wardlock`, the content of its tables, and the text of messages and reports.
 
-The commits since the last version say which number is next:
+The commits since the last version say which number is next, and release-please follows them:
 
 | Commit | Raises |
 | --- | --- |
@@ -206,7 +211,7 @@ The commits since the last version say which number is next:
 
 If a change breaks something, write the `!` in the title of the pull request, and what the owner has to do in *Summary*. The title is the only thing that reaches `main`, so a `BREAKING CHANGE:` in the body of a commit does not count.
 
-The version is written in `fxmanifest.lua`. The tag and the release have the same number, with a `v` before it. The maintainer who publishes the version raises it, in its own pull request: the other pull requests do not change it.
+The version is written in `fxmanifest.lua`. The tag and the release have the same number, with a `v` before it. Only release-please changes it: the other pull requests do not.
 
 ## For maintainers
 
