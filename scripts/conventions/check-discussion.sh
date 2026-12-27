@@ -11,7 +11,8 @@ fi
 
 problems="$(jq -r '
   .issue as $issue | .pullRequest as $pr |
-  if $issue == null then "the issue in the branch name does not exist"
+  if .release == true then empty # the pull request of release-please has no issue
+  elif $issue == null then "the issue in the branch name does not exist"
   else
     (if $issue.state != "OPEN" then
       "#\($issue.number) is closed; open it again, or use an open issue, so the discussion has a place" else empty end),

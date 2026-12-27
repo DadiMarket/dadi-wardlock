@@ -1,0 +1,65 @@
+name: release-please
+
+# release-please keeps a pull request that raises the version and writes CHANGELOG.md, from the titles of the
+# commits in main. When it is merged, it creates the tag and a draft of the release, and this workflow adds the
+# package to the draft. A maintainer tests it and publishes it.
+on:
+  push:
+    branches: [main]
+
+permissions: {}
+
+concurrency:
+  group: release-please
+  cancel-in-progress: false
+
+jobs:
+  release-please:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      created: ${{ steps.release.outputs.release_created }}
+      tag: ${{ steps.release.outputs.tag_name }}
+    steps:
+      # With the token of the workflow, its pull request would not run the checks, and the ruleset needs them.
+      - name: Token of the GitHub App
+        id: token
+        uses: actions/create-github-app-token@v3
+        with:
+          client-id: ${{ vars.RELEASE_APP_CLIENT_ID }}
+          private-key: ${{ secrets.RELEASE_APP_PRIVATE_KEY }}
+          permission-contents: write
+          permission-pull-requests: write
+          permission-issues: write # its labels
+      - name: Pull request or release
+        id: release
+        uses: googleapis/release-please-action@v5
+        with:
+          token: ${{ steps.token.outputs.token }}
+
+  check:
+    needs: release-please
+    if: needs.release-please.outputs.created == 'true'
+    permissions:
+      contents: read # lua.yml asks for it, and a called workflow cannot have more than its caller
+    uses: ./.github/workflows/lua.yml
+
+  package:
+    needs: [release-please, check]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: write # add the package to the draft
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      TAG: ${{ needs.release-please.outputs.tag }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ needs.release-please.outputs.tag }}
+          persist-credentials: false
+      - name: Build the package and add it to the draft
+        run: |
+          package="$(scripts/build-release.sh "$RUNNER_TEMP" "$TAG")"
+          gh release upload "$TAG" "$package"

@@ -16,6 +16,7 @@ jobs:
       PR: repos/${{ github.repository }}/pulls/${{ github.event.pull_request.number }}
       PR_BASE: ${{ github.event.pull_request.base.ref }}
       PR_HEAD: ${{ github.event.pull_request.head.ref }}
+      PR_HEAD_REPO: ${{ github.event.pull_request.head.repo.full_name }}
       PR_TITLE: ${{ github.event.pull_request.title }}
       PR_BODY: ${{ github.event.pull_request.body }}
     steps:

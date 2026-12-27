@@ -19,7 +19,7 @@ title() { "$here/check-title.sh" "$1"; }
 branch() { "$here/check-branch.sh" "$1"; }
 msg() { printf '%b' "$1" >"$tmp/msg"; "$here/check-commit-msg.sh" "$tmp/msg"; }
 size() { printf '%b' "$1" >"$tmp/size"; "$here/check-pr-size.sh" <"$tmp/size"; }
-pr() { PR_BASE="$1" PR_HEAD="$2" PR_TITLE="$3" PR_BODY="$4" "$here/check-pr.sh"; }
+pr() { PR_BASE="$1" PR_HEAD="$2" PR_TITLE="$3" PR_BODY="$4" PR_HEAD_REPO="${5-}" GITHUB_REPOSITORY=DadiMarket/dadi-wardlock "$here/check-pr.sh"; }
 issue() { ISSUE_TITLE="$1" ISSUE_LABELS="$2" ISSUE_BODY="$3" "$here/check-issue.sh"; }
 
 expect pass "title" title "feat: add the snapshot"
@@ -68,6 +68,11 @@ expect fail "pr base" pr dev feat/7-x "feat: add x" "$body"
 expect fail "pr other issue" pr main feat/77-x "feat: add x" "$body"
 expect fail "pr bad title" pr main feat/7-x "Add x" "$body"
 expect fail "pr empty" pr main feat/7-x "feat: add x" ""
+release="release-please--branches--main"
+expect pass "pr release" pr main "$release" "chore(main): release 1.0.0" "release notes" DadiMarket/dadi-wardlock
+expect fail "pr release from a fork" pr main "$release" "chore(main): release 1.0.0" "release notes" someone/dadi-wardlock
+expect fail "pr release bad title" pr main "$release" "Release 1.0.0" "release notes" DadiMarket/dadi-wardlock
+expect fail "pr release other base" pr dev "$release" "chore(main): release 1.0.0" "release notes" DadiMarket/dadi-wardlock
 expect fail "pr untouched template" pr main docs/7-x "docs: x" "$(sed 's/^Closes #$/Closes #7/' "$here/../../.github/pull_request_template.md")"
 
 task=$'### Goal\n\nA\n\n### Scope\n\nB\n\n### Done when\n\n- [ ] C\n\n### How to verify\n\nD\n'
@@ -95,6 +100,9 @@ expect fail "discussion needs-decision" discussion '.issue.labels.nodes += [{"na
 expect fail "discussion closed issue" discussion '.issue.state = "CLOSED"'
 expect fail "discussion blocked issue" discussion '.issue.blockedBy.nodes[0].state = "OPEN"'
 expect fail "discussion no issue" discussion '.issue = null'
+expect pass "discussion release" discussion '.issue = null | .release = true'
+expect fail "discussion release changes requested" discussion '.issue = null | .release = true | .pullRequest.reviewDecision = "CHANGES_REQUESTED"'
+expect fail "discussion release open thread" discussion '.issue = null | .release = true | .pullRequest.reviewThreads.nodes[0].isResolved = false'
 
 expect fail "discussion no data" "$here/check-discussion.sh" </dev/null
 expect fail "discussion no pull request" discussion '.pullRequest = null'
