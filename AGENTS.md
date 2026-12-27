@@ -7,7 +7,7 @@ Read [CONTRIBUTING.md](CONTRIBUTING.md) for the workflow and [docs/](docs/README
 ## Starting
 
 1. Work on the issue you were given. In the Dadi Market team, if you were not given one, take the top unassigned card in the *Agent queue* view. Do not take one that has open blockers, that is assigned to someone else, or that is a decision or a manual test.
-2. Read the whole issue, its comments and its blockers.
+2. Read the whole issue, its comments and its blockers. If it does not have the `accepted` label, its pull request cannot be merged: ask in the issue, and do not start something big until a maintainer accepts it.
 3. If something is ambiguous or contradicts the documents in `docs/`, ask in a comment on the issue and stop. Do not guess. In the Dadi Market team, also move the card to *Backlog*.
 4. Create the branch as `CONTRIBUTING.md` says. In the Dadi Market team, run `scripts/start-issue.sh <issue> <type>` and work only in the worktree it creates. If it stops, do not work around it.
 5. Write your plan in one comment on the issue that starts with `## Progress`. Keep editing that same comment, so anyone can continue the work.

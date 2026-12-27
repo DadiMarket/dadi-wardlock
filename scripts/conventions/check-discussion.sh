@@ -16,6 +16,8 @@ problems="$(jq -r '
   else
     (if $issue.state != "OPEN" then
       "#\($issue.number) is closed; open it again, or use an open issue, so the discussion has a place" else empty end),
+    (if any($issue.labels.nodes[]; .name == "accepted") | not then
+      "#\($issue.number) does not have the accepted label; a maintainer accepts the issue first" else empty end),
     (if any($issue.labels.nodes[]; .name == "needs-decision") then
       "#\($issue.number) has the needs-decision label; write the decision in the issue and remove the label" else empty end),
     ($issue.blockedBy.nodes[] | select(.state == "OPEN") | "#\($issue.number) is blocked by #\(.number)")

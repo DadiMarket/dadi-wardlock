@@ -86,18 +86,30 @@ expect fail "issue no checkbox" issue "Catalog snapshot" task "${task/- \[ \] /}
 expect fail "issue empty section" issue "Catalog snapshot" task "${task/$'\nB\n'/}"
 expect fail "issue prefix" issue "feat: catalog snapshot" task "$task"
 
+triage() { ISSUE_LABELS="$(printf '%b' "$1")" ACTION="$2" MAINTAINER="$3" "$here/triage.sh"; }
+same() { [[ "$(triage "$1" "$2" "$3")" == "$4" ]]; }
+expect pass "triage maintainer opens" same "task" opened true "+accepted"
+expect pass "triage community opens" same "bug" opened false "+needs-triage"
+expect pass "triage accepted later" same "bug\nneeds-triage\naccepted" labeled false "-needs-triage"
+expect pass "triage rejected" same "bug\nneeds-triage\ncannot-reproduce" labeled false "-needs-triage"
+expect pass "triage opened already accepted" same "task\naccepted" opened false ""
+expect pass "triage edited" same "bug\nneeds-triage" edited false ""
+expect pass "triage label removed" same "bug" unlabeled false ""
+expect fail "triage accepted and rejected" triage "bug\naccepted\nduplicate" labeled true
 research=$'### Question\n\nA\n\n### Points to answer\n\nB\n\n### Done when\n\n- [ ] C\n\n### How to verify\n\nD\n'
 expect pass "research open" issue "Choose x" $'research\nneeds-decision' "$research"
 expect fail "research without decision" issue "Choose x" research "$research"
 expect pass "research decided" issue "Choose x" research "${research/$'\nB\n'/$'\n**Decision:** B\n'}"
 
 state='{"pullRequest":{"reviewDecision":null,"reviewThreads":{"nodes":[{"isResolved":true,"path":"a"}]}},
-  "issue":{"number":7,"state":"OPEN","labels":{"nodes":[{"name":"task"}]},"blockedBy":{"nodes":[{"number":3,"state":"CLOSED"}]}}}'
+  "issue":{"number":7,"state":"OPEN","labels":{"nodes":[{"name":"task"},{"name":"accepted"}]},"blockedBy":{"nodes":[{"number":3,"state":"CLOSED"}]}}}'
 discussion() { jq "$1" <<<"$state" >"$tmp/state"; "$here/check-discussion.sh" <"$tmp/state"; }
 expect pass "discussion nothing pending" discussion .
 expect pass "discussion approved" discussion '.pullRequest.reviewDecision = "APPROVED"'
 expect fail "discussion changes requested" discussion '.pullRequest.reviewDecision = "CHANGES_REQUESTED"'
 expect fail "discussion open thread" discussion '.pullRequest.reviewThreads.nodes[0].isResolved = false'
+expect fail "discussion not accepted" discussion '.issue.labels.nodes |= map(select(.name != "accepted"))'
+expect fail "discussion rejected" discussion '.issue.labels.nodes = [{"name": "task"}, {"name": "wontfix"}]'
 expect fail "discussion needs-decision" discussion '.issue.labels.nodes += [{"name": "needs-decision"}]'
 expect fail "discussion closed issue" discussion '.issue.state = "CLOSED"'
 expect fail "discussion blocked issue" discussion '.issue.blockedBy.nodes[0].state = "OPEN"'
