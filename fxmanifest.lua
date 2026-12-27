@@ -3,7 +3,7 @@ game 'gta5'
 name 'dadi-wardlock'
 author 'Dadi Market'
 description 'Keeps players from losing their clothes when clothing numbers change'
-version '0.1.0' -- x-release-please-version: release-please changes it
+version '0.2.0' -- x-release-please-version: release-please changes it
 provide 'dadi-wardlock' -- so `ensure`, dependencies and `@dadi-wardlock/` paths work with a renamed folder
 shared_scripts { 'config.lua', 'shared/*.lua' }
 client_scripts { 'client/*.lua' }
