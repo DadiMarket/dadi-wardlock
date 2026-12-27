@@ -5,7 +5,7 @@ local function export(name, fn)
   AddEventHandler("__cfx_export_dadi-wardlock_" .. name, function(set) set(fn) end)
 end
 
-export("maySave", Wardlock.Saves.canSave)
+export("canSave", Wardlock.Saves.canSave)
 -- The scripts that run inside illenium-appearance read it, so the folder of wardlock can have any name.
 SetConvarReplicated("wardlock_resource", GetCurrentResourceName())
 
