@@ -21,6 +21,8 @@ jobs:
       PR_BODY: ${{ github.event.pull_request.body }}
     steps:
       - uses: actions/checkout@v7
+        with:
+          fetch-depth: 2 # HEAD is the merge of the pull request, and HEAD^1 is main
       - name: Scripts
         run: |
           shellcheck .githooks/* scripts/*.sh scripts/conventions/*.sh
@@ -36,6 +38,14 @@ jobs:
             base64 -d <<<"$message" >"$RUNNER_TEMP/message"
             scripts/conventions/check-commit-msg.sh "$RUNNER_TEMP/message"
           done <"$RUNNER_TEMP/commits"
+      - name: Breaking changes
+        if: always()
+        run: |
+          while read -r message; do base64 -d <<<"$message"; echo; done <"$RUNNER_TEMP/commits" >"$RUNNER_TEMP/messages"
+          scripts/conventions/check-breaking.sh HEAD^1 HEAD <"$RUNNER_TEMP/messages"
+      - name: Version
+        if: always()
+        run: scripts/conventions/check-version.sh HEAD^1 HEAD
       - name: Files
         if: always()
         run: |
