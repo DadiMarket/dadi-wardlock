@@ -146,7 +146,9 @@ Each version is a [GitHub Release](https://github.com/DadiMarket/dadi-wardlock/r
 
 1. Change `version` in `fxmanifest.lua` with a pull request, and merge it.
 2. Create the tag on `main`: `git fetch && git tag v1.2.3 origin/main && git push origin v1.2.3`. The `release` workflow runs the checks again, builds the package and creates a draft of the release.
-3. Download the package from the draft and test it. Write what changed for the server owner in the notes, and publish the draft.
+3. Download the package from the draft, test it and publish it. GitHub writes the list of changes from the pull requests.
+
+If the tag is not the version of `fxmanifest.lua`, or its commit is not in `main`, the workflow fails and there is no draft. Delete the tag with `git push origin :refs/tags/v1.2.3`, fix it and create it again.
 
 `scripts/build-release.sh <folder>` builds the same package on your computer. If the resource needs a new folder, add it there.
 
