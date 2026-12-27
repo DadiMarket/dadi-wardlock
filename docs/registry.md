@@ -118,8 +118,6 @@ These changes do not pause a pack:
 
 Two peds are two packs, also if their collections have the same name. The clothing of the base game and of the official DLCs follows the same rules.
 
-Lists that were registered before this existed were not compared. No version was published then: on a test server, empty the tables of wardlock.
-
 ## How a garment is found again
 
 **Not built yet** (#91): how a pack that changed inside will be resolved with the [fingerprints of its files](fingerprints.md). The rules are applied in this order:

@@ -22,7 +22,7 @@ It checks three things:
 Addon clothing packs must be loaded before you run it, because without them it
 only checks the clothing that comes with the game.
 
-## What to write in issue #4
+## What to share
 
-Paste the whole output, the game build it printed, and the list of clothing
+Open an issue and paste the whole output, the game build it printed, and the list of clothing
 packs that were loaded.

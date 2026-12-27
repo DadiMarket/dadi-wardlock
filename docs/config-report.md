@@ -40,8 +40,6 @@ When a list is accepted and it changed, wardlock checks the files with the [conv
 
 The command [`wardlock config`](commands.md) shows it again.
 
-**To be verified** on a real server: that `SaveResourceFile` writes in the folder `reports/`, which is part of the code with a `README.md` for that reason.
-
 ## The report
 
 ```text

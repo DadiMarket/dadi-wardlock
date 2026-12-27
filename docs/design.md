@@ -1,6 +1,6 @@
 # Design
 
-How wardlock works and why. It describes the first version, and most of it is not built yet: the [README](../README.md#what-exists-today) says what exists. Anything marked **to be verified** must be tested on a real server.
+How wardlock works and why. It describes the first version: the [README](../README.md#what-exists-today) says what exists. Anything marked **to be verified** must be tested on a real server.
 
 This document has the goals, the main idea and the decisions. The details of each part are in [its own document](README.md).
 
@@ -82,4 +82,4 @@ This is only about wardlock. The clothing packs of a server can have escrow: see
 
 ## Open decisions
 
-- How long the copies of the backup are kept (#55).
+- What to do with the outfits that have a garment that no longer exists (#97).

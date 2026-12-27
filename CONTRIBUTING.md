@@ -64,7 +64,7 @@ Issues hold the discussion. Pull requests only apply what an issue has already d
 
 - An open question lives in an open issue with the `needs-decision` label. The research form adds it.
 - If a question appears in a pull request, solve it there before merging, or move it to a new research issue and link it.
-- Do not discuss in closed issues. Open them again, or create a new one.
+- Do not discuss in closed issues: create a new issue and link the closed one. Only open an issue again if it was closed by mistake and its pull request is still open.
 - To close a question, the maintainers agree, the issue body says `**Decision:** ...`, and the label is removed.
 - A pull request cannot be merged while its issue is closed, blocked or has `needs-decision`, or while a review comment is not resolved.
 - If an issue is closed with `needs-decision`, GitHub opens it again.
@@ -80,7 +80,7 @@ Issues hold the discussion. Pull requests only apply what an issue has already d
 
 - The title follows the commit convention, because it becomes the commit on `main`.
 - The body follows the template and includes `Closes #N`.
-- At most 400 changed lines, not counting tests and docs. If it cannot be split, add the `size-exception` label and explain why.
+- At most 400 changed lines, not counting tests and docs. If it cannot be split, explain why in the pull request, and a maintainer adds the `size-exception` label.
 - Open it as a draft while work is unfinished.
 - Bring `main` into the branch before asking for a review, and run the checks again.
 - If the change needs a test in the game, write the steps, the result and the versions in *Human test* before asking for the review.

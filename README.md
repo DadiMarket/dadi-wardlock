@@ -19,7 +19,7 @@ When a pack is added or removed, the load order changes, or the game build is up
 
 wardlock assigns each garment its own **permanent ID**. The number only says where the garment is today. If it moves, wardlock knows which garment it was from its ID and updates what players have saved, so they keep the same clothes and outfits.
 
-It also stores a fingerprint of the clothing files, to recognize a garment when its pack changes internally.
+Later versions will also store a fingerprint of the clothing files, to recognize a garment when its pack changes internally (#91).
 
 ## What it does
 
@@ -40,18 +40,18 @@ It runs on FiveM Legacy, not on GTAV Enhanced, and does not depend on any framew
 | --- | --- |
 | Backup of the records before changing them, and rollback | Built and tested on MariaDB and MySQL. The correction uses it, and `wardlock undo` puts it back |
 | Clothing list from the game | Built, and stored in the registry |
-| Fingerprints of the clothing files | Built. Nothing uses them yet |
+| Fingerprints of the clothing files | Built. Nothing uses or stores them yet |
 | Permanent IDs, and the pause of the packs that changed inside | Built and tested on MariaDB and MySQL |
 | Number converter | Built |
 | Reading and writing the clothes of illenium-appearance | Built |
 | Reading and writing the clothes of qb-clothing | Built. Nothing uses it yet |
 | Blocking saves on illenium-appearance 5.x | Built, and tested in game on 5.7.0: nothing is saved or charged while blocked. The correction opens them when it ends |
 | Job outfits in the configuration of illenium-appearance | Built, and tested in game on 5.7.0 |
-| Export for the presets of other resources | Built, on the client and on the server. Not tried in game |
-| Configuration numbers report | Built. Not tried on a real server |
+| Export for the presets of other resources | Built, on the client and on the server, and tested in game on 5.7.0 |
+| Configuration numbers report | Built |
 | Migration of saved clothes, with dry run and report | Built and tested on MariaDB and MySQL |
 | Correction at each start | Built, and tested in game on 5.7.0 |
-| [Administrator commands](docs/commands.md) | Built. `status`, `undo` and `migrate` were tested in game |
+| [Administrator commands](docs/commands.md) | Built, and tested in game on 5.7.0 |
 | [Installation guide](docs/installation.md) | Written |
 
 ## Documents
@@ -63,7 +63,7 @@ It runs on FiveM Legacy, not on GTAV Enhanced, and does not depend on any framew
 
 ## Development
 
-Run `scripts/setup.sh` once after cloning, and `scripts/check.sh` to run the checks, which need `lua5.4` and `luacheck`. The tests do not need the game.
+Run `scripts/setup.sh` once after cloning, and `scripts/check.sh` to run the checks, which need `lua5.4`, `luacheck` and `qbx-lint`. The tests do not need the game.
 
 ## Security
 

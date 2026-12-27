@@ -62,4 +62,4 @@ The chat of FiveM also adds `/wardlock` by itself, without help. It keeps the he
 
 ## Verified
 
-The tests run the commands and the client with fake functions. The code of the chat of FiveM, and of one chat that replaces it, was read to choose the events. **Tested in FiveM**, on Qbox with a modified copy of 5.7.0: the suggestions with and without permission, `wardlock status`, `wardlock undo` and `wardlock migrate`. **To be verified** in game: the other subcommands.
+The tests run the commands and the client with fake functions. The code of the chat of FiveM, and of one chat that replaces it, was read to choose the events. **Tested in FiveM**, on Qbox with a modified copy of 5.7.0: the suggestions with and without permission, and the subcommands.

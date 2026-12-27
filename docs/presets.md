@@ -134,4 +134,4 @@ The server owner asks wardlock for the number of the current list and writes it 
 
 The mark is not in the configuration of wardlock, because it would have to identify each preset by its name or position, and would be lost when the preset is renamed or moved.
 
-In the code of illenium-appearance 5.7.0 and 6.0.1, an extra field in a preset has no effect. **To be verified** in game on both versions.
+In the code of illenium-appearance 5.7.0 and 6.0.1, an extra field in a preset has no effect. **Tested in game** on 5.7.0. **To be verified** on 6.0.1.

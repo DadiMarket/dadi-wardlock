@@ -21,7 +21,7 @@ The clothing pack must be inside `resources` as a real folder: FiveM does not fo
 - An SSD and a hard disk, if possible.
 - Two versions of the same escrowed pack: rename the first `results-<pack>.txt`, change the pack, run it again, and compare the two files.
 
-## What to write in issue #5
+## What to share in an issue
 
 - The whole console output.
 - The server artifact version.

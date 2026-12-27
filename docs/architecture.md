@@ -24,7 +24,7 @@ flowchart LR
 ## Parts
 
 1. **Clothing list (client).** Goes through the collections of the male and female freemode peds and sends the list to the server.
-2. **File scanner (server).** Lists the `stream` files of the clothing packs and calculates their [fingerprints](fingerprints.md). They are stored, so only new files or files with another size are read again.
+2. **File scanner (server).** Lists the `stream` files of the clothing packs and calculates their [fingerprints](fingerprints.md). Nothing runs it yet: storing and using the fingerprints is #91.
 3. **Garment registry (server).** Assigns an ID to each new garment, stores its position, keeps the previous lists, and [pauses the packs](registry.md#paused-packs) that changed inside. Storing the fingerprints is #91.
 4. **Converter.** Pure logic, no natives: translates a saved number to a garment ID, and the ID to the current number. It can be tested outside the game.
 5. **Adapters.** They read and write the format of each clothing system.
