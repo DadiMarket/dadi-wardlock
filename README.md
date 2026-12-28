@@ -19,7 +19,7 @@ When a pack is added or removed, the load order changes, or the game build is up
 
 wardlock assigns each garment its own **permanent ID**. The number only says where the garment is today. If it moves, wardlock knows which garment it was from its ID and updates what players have saved, so they keep the same clothes and outfits.
 
-Later versions will also store a fingerprint of the clothing files, to recognize a garment when its pack changes internally (#91).
+Later versions will also store a fingerprint of the clothing files, to recognize a garment when its pack changes internally (#4).
 
 ## What it does
 
@@ -30,7 +30,7 @@ Later versions will also store a fingerprint of the clothing files, to recognize
 - Keeps the original value of garments that no longer exist.
 - Pauses a pack that changed inside, until the owner confirms it or puts back its previous version.
 
-Later versions will use the fingerprints to find garments that moved because a pack was renamed or renumbered internally (#91), and will support more clothing systems.
+Later versions will use the fingerprints to find garments that moved because a pack was renamed or renumbered internally (#4), and will support more clothing systems.
 
 It runs on FiveM Legacy, not on GTAV Enhanced, and does not depend on any framework: see [Supported platform](docs/design.md#supported-platform).
 
@@ -59,7 +59,14 @@ It runs on FiveM Legacy, not on GTAV Enhanced, and does not depend on any framew
 - [Installation guide](docs/installation.md): how to install wardlock, register the clothing and change it later.
 - [docs/](docs/README.md): the technical documentation: design, architecture, each part, and what is still to be verified.
 - [CONTRIBUTING.md](CONTRIBUTING.md): how to report a problem or send a change, and how the project is managed.
+- [AGENTS.md](AGENTS.md): the rules for contributing with an AI agent.
 - [tools/check-collections](tools/check-collections/README.md) and [tools/check-files](tools/check-files/README.md): resources that test on a real server what the design takes for granted.
+
+## Contributing
+
+Report a problem or propose a change by opening an issue with one of its forms. Search the open and closed issues first.
+
+A maintainer reads each new issue and accepts it with the `accepted` label, or rejects it with a comment that gives the reason. You can open a pull request at any time, but it is only merged once its issue is accepted, so ask in the issue before you start something big. [CONTRIBUTING.md](CONTRIBUTING.md#accepted-or-rejected) explains each label and the whole workflow.
 
 ## Development
 

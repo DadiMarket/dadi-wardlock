@@ -245,7 +245,7 @@ It cannot see that an export changed what it receives or returns, or that a beha
 - `scripts/merge-pr.sh <pull request>` merges with squash, after checking everything again. Use it instead of the button on GitHub. The author of the change merges it after the approval, and a maintainer merges the ones of the community.
 - Both need `gh` with the `project` permission: `gh auth refresh -s project`.
 - Review before starting something new. The limit is five issues in *In progress* per maintainer.
-- Read the issues with `needs-triage`. Accept one with `accepted`, and set its Type, Executor and Phase on the board. Reject one with its label and a comment that gives the reason, and close it as *not planned* after 7 days without an answer: nothing closes it by itself. Close spam and duplicates right away. A research issue is accepted, and closes with its decision.
+- Read the issues with `needs-triage`. Accept one with `accepted`, and set its Type, Executor and Phase on the board. Reject one with its label, remove `accepted` if it has it (the issues of the maintainers get it by themselves), add a comment that gives the reason, and close it as *not planned* after 7 days without an answer: nothing closes it by itself. Close spam and duplicates right away. A research issue is accepted, and closes with its decision.
 - A pull request for a rejected issue cannot be merged: close it with a comment that links the reason in the issue.
 - If two *Ready* issues change the same files, mark one as *Blocked by* the other.
 - If the work turns out to be blocked, move it back to *Backlog* with a comment that says why.
