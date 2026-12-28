@@ -24,7 +24,7 @@ FiveM identifies each garment by its position in one global list: base game clot
 - Corrects the job outfits of illenium-appearance, in the database and in its configuration, without editing its files.
 - Blocks saves on illenium-appearance 5.x while the clothes are being corrected, so no save mixes two lists.
 - Backs up every record before changing it, and `wardlock undo` puts the last correction back.
-- Pauses a pack that changed inside, until you confirm it or put its previous version back.
+- Pauses a pack whose number of garments or textures changed, until you confirm it or put its previous version back.
 - Keeps the value of garments that are no longer on the server, so they come back with their pack.
 - Reports the clothing numbers of the configuration that point to another garment now.
 - Exports for other job resources, to get the current numbers of their presets.
@@ -54,9 +54,10 @@ No framework is needed: it works on QBCore, Qbox, ESX and ox_core through the ta
    ```
 
 4. In the `fxmanifest.lua` of illenium-appearance, add `"@dadi-wardlock/illenium/outfits.lua"` right after `"shared/config.lua"` in `shared_scripts`, and `"@dadi-wardlock/illenium/saves.lua"` as the last of `server_scripts`.
-5. Restart the server, and join as an administrator. The console says `[wardlock] clothing list 1 ready`.
+5. Restart the server. On illenium-appearance 5.x, the console must say `[wardlock] saves of illenium-appearance are blocked until wardlock allows them`: if it does not, the line of `saves.lua` did not load, and saves are not protected.
+6. Join as an administrator. The console says `[wardlock] clothing list 1 ready`.
 
-From then on, each time the clothing changes, restart the server and wardlock corrects the saved clothes by itself. The [installation guide](docs/installation.md) explains each step, what to do if the clothes already changed, and how to handle paused packs.
+From then on, each time the clothing changes, restart the server and join as an administrator: wardlock then corrects the saved clothes. The [installation guide](docs/installation.md) explains each step, what to do if the clothes already changed, and how to handle paused packs.
 
 ## Commands
 

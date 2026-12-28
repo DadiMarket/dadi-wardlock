@@ -1,6 +1,6 @@
 # Architecture
 
-How the code is organized, and the rules that every part follows. What is already built is in the [README](../README.md#what-exists-today).
+How the code is organized, and the rules that every part follows. What it does today is in the [README](../README.md#features).
 
 ## Overview
 

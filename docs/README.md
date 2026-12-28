@@ -17,6 +17,6 @@
 | [Presets](presets.md) | Job outfits, exports for other resources, and the list of each preset |
 | [Configuration numbers report](config-report.md) | The numbers of the blacklist and the whitelist that must be fixed |
 
-These documents describe the first version, and part of it is not built yet: see [what exists today](../README.md#what-exists-today). **To be verified** marks what nobody has tested on a real server. When it is tested, the result replaces the mark.
+These documents describe the first version, and part of it is not built yet: the [features](../README.md#features) say what it does today. **To be verified** marks what nobody has tested on a real server. When it is tested, the result replaces the mark.
 
 Each decision has the number of its issue, where the reasons are.
