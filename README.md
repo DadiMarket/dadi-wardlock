@@ -1,69 +1,88 @@
 # dadi-wardlock
 
+[![License: GPL v3](https://img.shields.io/badge/license-GPL--3.0-blue.svg)](LICENSE)
+[![Release](https://img.shields.io/github/v/release/DadiMarket/dadi-wardlock)](https://github.com/DadiMarket/dadi-wardlock/releases)
+
 A FiveM resource that keeps players from losing their clothes when clothing numbers change.
 
-> **Status: in development.** It already protects the clothes of [illenium-appearance](https://github.com/iLLeniumStudios/illenium-appearance) 5.x and 6.x, and it can be used on a server. To install it, follow the [installation guide](docs/installation.md).
+When you add or remove a clothing pack, change the load order or update the game build, the saved clothes of your players point to other garments. wardlock gives each garment a permanent ID and corrects what players have saved, so they keep the same clothes and outfits.
 
-## The problem
+> **Status:** in development, before 1.0.0. It already protects the clothes of [illenium-appearance](https://github.com/iLLeniumStudios/illenium-appearance) 5.x and 6.x, and it can be used on a server.
 
-FiveM identifies each garment by a global number, which is its position in a single list: base game clothing, official DLCs and addon packs, one after another. Clothing systems save that number.
+## Why
 
-When a pack is added or removed, the load order changes, or the game build is updated, the list shifts. The saved number stays the same, but it now points to a different garment.
+FiveM identifies each garment by its position in one global list: base game clothing, official DLCs and addon packs, one after another. Clothing systems save that number. When the list shifts, the saved number stays the same but points to another garment:
 
 | | Before | After adding a DLC with 20 garments |
 | --- | --- | --- |
-| Jacket 12 from the `my_pack` pack | global 412 | global 432 |
-| What the player has saved | 412 | 412, which is now a different garment |
+| Jacket 12 of the `my_pack` pack | global 412 | global 432 |
+| What the player has saved | 412 | 412, now a different garment |
 
-## The idea
+## Features
 
-wardlock assigns each garment its own **permanent ID**. The number only says where the garment is today. If it moves, wardlock knows which garment it was from its ID and updates what players have saved, so they keep the same clothes and outfits.
+- Corrects the clothes players are wearing and their saved outfits at each start, after the clothing changed.
+- Corrects the job outfits of illenium-appearance, in the database and in its configuration, without editing its files.
+- Blocks saves on illenium-appearance 5.x while the clothes are being corrected, so no save mixes two lists.
+- Backs up every record before changing it, and `wardlock undo` puts the last correction back.
+- Pauses a pack that changed inside, until you confirm it or put its previous version back.
+- Keeps the value of garments that are no longer on the server, so they come back with their pack.
+- Reports the clothing numbers of the configuration that point to another garment now.
+- Exports for other job resources, to get the current numbers of their presets.
 
-Later versions will also store a fingerprint of the clothing files, to recognize a garment when its pack changes internally (#91).
+## Requirements
 
-## What it does
+- FiveM Legacy. FiveM for GTAV Enhanced is not supported.
+- [oxmysql](https://github.com/overextended/oxmysql), with MariaDB or MySQL.
+- [illenium-appearance](https://github.com/iLLeniumStudios/illenium-appearance) 5.x or 6.x.
 
-- Registers every garment on the server and gives it an ID.
-- Corrects what players are wearing and the outfits they have saved.
-- Corrects the job outfits of illenium-appearance, both in the database and in its configuration.
-- Offers exports so other job resources can get the current numbers of their presets.
-- Keeps the original value of garments that no longer exist.
-- Pauses a pack that changed inside, until the owner confirms it or puts back its previous version.
+No framework is needed: it works on QBCore, Qbox, ESX and ox_core through the tables of illenium-appearance.
 
-Later versions will use the fingerprints to find garments that moved because a pack was renamed or renumbered internally (#91), and will support more clothing systems.
+## Quick start
 
-It runs on FiveM Legacy, not on GTAV Enhanced, and does not depend on any framework: see [Supported platform](docs/design.md#supported-platform).
+**Install wardlock before you change packs or update the game build.** It has to register the clothing with which your players saved their clothes.
 
-## What exists today
+1. Download `dadi-wardlock-<version>.zip` from the [releases](https://github.com/DadiMarket/dadi-wardlock/releases) and extract it in your `resources` folder.
+2. If you renamed the folder of illenium-appearance, write its name in `ClothingResource` in `config.lua`.
+3. In `server.cfg`:
 
-| Part | Status |
+   ```cfg
+   ensure oxmysql
+   ensure dadi-wardlock
+   ensure illenium-appearance
+
+   add_ace group.admin command.wardlock allow
+   ```
+
+4. In the `fxmanifest.lua` of illenium-appearance, add `"@dadi-wardlock/illenium/outfits.lua"` right after `"shared/config.lua"` in `shared_scripts`, and `"@dadi-wardlock/illenium/saves.lua"` as the last of `server_scripts`.
+5. Restart the server, and join as an administrator. The console says `[wardlock] clothing list 1 ready`.
+
+From then on, each time the clothing changes, restart the server and wardlock corrects the saved clothes by itself. The [installation guide](docs/installation.md) explains each step, what to do if the clothes already changed, and how to handle paused packs.
+
+## Commands
+
+Run them in the server console, or in game with the `command.wardlock` permission.
+
+| Command | What it does |
 | --- | --- |
-| Backup of the records before changing them, and rollback | Built and tested on MariaDB and MySQL. The correction uses it, and `wardlock undo` puts it back |
-| Clothing list from the game | Built, and stored in the registry |
-| Fingerprints of the clothing files | Built. Nothing uses or stores them yet |
-| Permanent IDs, and the pause of the packs that changed inside | Built and tested on MariaDB and MySQL |
-| Number converter | Built |
-| Reading and writing the clothes of illenium-appearance | Built |
-| Reading and writing the clothes of qb-clothing | Built. Nothing uses it yet |
-| Blocking saves on illenium-appearance 5.x | Built, and tested in game on 5.7.0: nothing is saved or charged while blocked. The correction opens them when it ends |
-| Job outfits in the configuration of illenium-appearance | Built, and tested in game on 5.7.0 |
-| Export for the presets of other resources | Built, on the client and on the server, and tested in game on 5.7.0 |
-| Configuration numbers report | Built |
-| Migration of saved clothes, with dry run and report | Built and tested on MariaDB and MySQL |
-| Correction at each start | Built, and tested in game on 5.7.0 |
-| [Administrator commands](docs/commands.md) | Built, and tested in game on 5.7.0 |
-| [Installation guide](docs/installation.md) | Written |
+| `wardlock status` | Shows the current clothing list, the saves, the paused packs and the last correction |
+| `wardlock dryrun` | Shows what a correction would change, without changing it |
+| `wardlock undo` | Lists the corrections that can be undone; `wardlock undo <name>` undoes one |
+| `wardlock packs` | Shows the paused packs and what changed in them |
+| `wardlock config` | Checks the clothing numbers of the configuration again |
 
-## Documents
+All the commands are in [docs/commands.md](docs/commands.md).
 
-- [Installation guide](docs/installation.md): how to install wardlock, register the clothing and change it later.
-- [docs/](docs/README.md): the technical documentation: design, architecture, each part, and what is still to be verified.
-- [CONTRIBUTING.md](CONTRIBUTING.md): how to report a problem or send a change, and how the project is managed.
-- [tools/check-collections](tools/check-collections/README.md) and [tools/check-files](tools/check-files/README.md): resources that test on a real server what the design takes for granted.
+## Documentation
 
-## Development
+- [Installation guide](docs/installation.md): install, register the clothing, and change it later.
+- [Commands](docs/commands.md): every administrator command and its permission.
+- [docs/](docs/README.md): design, architecture and each part of wardlock.
 
-Run `scripts/setup.sh` once after cloning, and `scripts/check.sh` to run the checks, which need `lua5.4`, `luacheck` and `qbx-lint`. The tests do not need the game.
+## Contributing
+
+Report a problem or propose a change by opening an [issue](https://github.com/DadiMarket/dadi-wardlock/issues/new/choose) with one of its forms. A maintainer accepts it with the `accepted` label, or rejects it with a comment that gives the reason. A pull request is merged only once its issue is accepted, so ask in the issue before you start something big.
+
+Read [CONTRIBUTING.md](CONTRIBUTING.md) for the workflow, and [AGENTS.md](AGENTS.md) if you work with an AI agent. To work on the code, run `scripts/setup.sh` once after cloning, and `scripts/check.sh` for the checks.
 
 ## Security
 
@@ -71,6 +90,6 @@ Report vulnerabilities in private, as [SECURITY.md](SECURITY.md) explains.
 
 ## License
 
-wardlock is open source, under the [GNU General Public License v3.0](LICENSE). It is published in numbered versions, with official support from Dadi Market.
+[GNU General Public License v3.0](LICENSE). Published in numbered versions, with official support from Dadi Market.
 
 Copyright (C) 2026 Dadi Market
