@@ -23,7 +23,7 @@ FiveM identifies each garment by its position in one global list: base game clot
 - Corrects the clothes players are wearing and their saved outfits at each start, after the clothing changed.
 - Corrects the job outfits of illenium-appearance, in the database and in its configuration, without editing its files.
 - Blocks saves on illenium-appearance 5.x while the clothes are being corrected, so no save mixes two lists.
-- Backs up every record before changing it, and `wardlock undo` puts the last correction back.
+- Backs up every record before changing it, and `wardlock undo <name>` undoes the last correction.
 - Pauses a pack whose number of garments or textures changed, until you confirm it or put its previous version back.
 - Keeps the value of garments that are no longer on the server, so they come back with their pack.
 - Reports the clothing numbers of the configuration that point to another garment now.
