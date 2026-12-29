@@ -1,6 +1,6 @@
 # Design
 
-How wardlock works and why. It describes the first version: the [README](../README.md#what-exists-today) says what exists. Anything marked **to be verified** must be tested on a real server.
+How wardlock works and why. It describes the first version: the [README](../README.md#features) says what it does today. Anything marked **to be verified** must be tested on a real server.
 
 This document has the goals, the main idea and the decisions. The details of each part are in [its own document](README.md).
 
