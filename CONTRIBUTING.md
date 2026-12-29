@@ -189,8 +189,6 @@ If the workflow fails after the tag exists, open its run in the *Actions* tab an
 
 The workflow uses a GitHub App of the organization, installed only in this repository, so that its pull request runs the checks. Its client ID is the variable `RELEASE_APP_CLIENT_ID`, and its private key the secret `RELEASE_APP_PRIVATE_KEY`. The app needs read and write access to *Contents*, *Pull requests* and *Issues*.
 
-`release-please-config.json` has `"release-as": "1.0.0"` for the first version. Remove it with a pull request after `1.0.0` is published, or every version would be `1.0.0`.
-
 `scripts/build-release.sh <folder>` builds the same package on your computer. If the resource needs a new folder, add it there.
 
 ### Version numbers
