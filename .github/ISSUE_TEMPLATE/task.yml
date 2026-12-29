@@ -4,11 +4,26 @@ type: Task
 labels: ["task"]
 projects: ["DadiMarket/7"]
 body:
+  - type: markdown
+    attributes:
+      value: |
+        Use this form for **setup, documents, refactors or tests**: work that does not change what wardlock does for a server. New behavior is a *Feature*, and something that does not work as documented is a *Bug*.
+
+        **Before you write:** search the [open and closed issues](https://github.com/DadiMarket/dadi-wardlock/issues?q=is%3Aissue). A security problem goes in private, with *Report a vulnerability*, not here. A maintainer reads every new issue and accepts or rejects it: [what the labels mean](https://github.com/DadiMarket/dadi-wardlock/blob/main/CONTRIBUTING.md#accepted-or-rejected).
+
+        **If an AI agent writes this issue:** fill every section in its order, and keep the headings. Only write what you saw or ran: do not invent steps, versions, errors or file names. Say what you did not check. No player data, credentials or server addresses.
+
   - type: textarea
     id: goal
     attributes:
       label: Goal
-      description: What will be different, and why it is needed.
+      description: |
+        What will be different, and why it is needed. One or two sentences.
+
+        Good: "The queries run on MariaDB and MySQL in CI, so a change that breaks one of them cannot be merged."
+        Bad: "Better tests."
+      placeholder: |
+        After this, ..., so that ...
     validations:
       required: true
 
@@ -16,7 +31,11 @@ body:
     id: scope
     attributes:
       label: Scope
-      description: What is included, as a list. Name the files, tables or versions involved.
+      description: |
+        What is included, as a list. Name the files, tables or versions involved.
+      placeholder: |
+        - ...
+        - ...
     validations:
       required: true
 
@@ -24,7 +43,8 @@ body:
     id: out-of-scope
     attributes:
       label: Out of scope
-      description: What must not be touched or built here.
+      description: |
+        What must not be touched or built here.
     validations:
       required: false
 
@@ -32,7 +52,13 @@ body:
     id: done-when
     attributes:
       label: Done when
-      description: Conditions that can be checked, one per line, starting with "- [ ]". Include edge cases.
+      description: |
+        Conditions that can be checked, one per line, starting with "- [ ]". Include edge cases.
+
+        Good: `- [ ] A garment that moved inside its pack keeps its saved number: a test in tests/converter_test.lua`
+        Bad: `- [ ] It works well`
+      placeholder: |
+        - [ ] ...
     validations:
       required: true
 
@@ -40,7 +66,11 @@ body:
     id: verification
     attributes:
       label: How to verify
-      description: Commands to run, or the steps to follow in game or on a server.
+      description: |
+        Commands to run, or the steps to follow in game or on a server.
+      placeholder: |
+        scripts/check.sh
+        In game: change the clothing pack, restart, and open the clothing store.
     validations:
       required: true
 
@@ -48,6 +78,7 @@ body:
     id: references
     attributes:
       label: References
-      description: Document in docs/ and its section, or related issues.
+      description: |
+        Document in docs/ and its section, or related issues, as #123.
     validations:
       required: false

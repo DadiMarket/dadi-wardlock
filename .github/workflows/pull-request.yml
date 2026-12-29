@@ -27,6 +27,7 @@ jobs:
             echo "::warning::the branch name has no issue number"
             exit 0
           fi
-          # size-exception is not copied: whoever opens the pull request chooses the issue.
-          gh api "$REPO/issues/${BASH_REMATCH[1]}" --jq '{labels: [.labels[].name | select(IN("needs-info", "needs-decision", "size-exception") | not)]}' |
+          # size-exception is not copied: whoever opens the pull request chooses the issue. The triage belongs to the issue.
+          gh api "$REPO/issues/${BASH_REMATCH[1]}" --jq '{labels: [.labels[].name | select(IN("needs-info", "needs-decision", "size-exception",
+            "needs-triage", "accepted", "duplicate", "wontfix", "invalid", "cannot-reproduce") | not)]}' |
             gh api "$REPO/issues/$NUMBER/labels" --input - --silent

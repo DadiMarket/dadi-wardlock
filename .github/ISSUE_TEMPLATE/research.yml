@@ -4,11 +4,23 @@ type: Task
 labels: ["research", "needs-decision"]
 projects: ["DadiMarket/7"]
 body:
+  - type: markdown
+    attributes:
+      value: |
+        Use this form for **a question to answer before building**: options to compare, or facts to check. It keeps the `needs-decision` label until the maintainers agree and the issue says `**Decision:** ...`.
+
+        **Before you write:** search the [open and closed issues](https://github.com/DadiMarket/dadi-wardlock/issues?q=is%3Aissue). A security problem goes in private, with *Report a vulnerability*, not here. A maintainer reads every new issue and accepts or rejects it: [what the labels mean](https://github.com/DadiMarket/dadi-wardlock/blob/main/CONTRIBUTING.md#accepted-or-rejected).
+
+        **If an AI agent writes this issue:** fill every section in its order, and keep the headings. Only write what you saw or ran: do not invent steps, versions, errors or file names. Say what you did not check. No player data, credentials or server addresses.
+
   - type: textarea
     id: question
     attributes:
       label: Question
-      description: What needs to be known or decided, and what depends on it.
+      description: |
+        What needs to be known or decided, and what depends on it.
+      placeholder: |
+        Do we ..., or ...? It decides how #123 is built.
     validations:
       required: true
 
@@ -16,7 +28,11 @@ body:
     id: points
     attributes:
       label: Points to answer
-      description: The options to compare, or the facts to check. Write each answer here as "**Decision:** ..." when there is one.
+      description: |
+        The options to compare, or the facts to check. Write each answer here as "**Decision:** ..." when there is one.
+      placeholder: |
+        1. **Option A:** ...
+        2. **Option B:** ...
     validations:
       required: true
 
@@ -24,7 +40,13 @@ body:
     id: done-when
     attributes:
       label: Done when
-      description: Conditions that can be checked, one per line, starting with "- [ ]". Say where the result is written.
+      description: |
+        Conditions that can be checked, one per line, starting with "- [ ]". Say where the result is written.
+
+        Good: `- [ ] Both maintainers agree, and the issue says **Decision:** ...`
+        Bad: `- [ ] Investigate`
+      placeholder: |
+        - [ ] ...
     validations:
       required: true
 
@@ -32,7 +54,11 @@ body:
     id: verification
     attributes:
       label: How to verify
-      description: Commands to run, or the steps to follow in game or on a server.
+      description: |
+        Commands to run, or the steps to follow in game or on a server.
+      placeholder: |
+        scripts/check.sh
+        In game: change the clothing pack, restart, and open the clothing store.
     validations:
       required: true
 
@@ -40,6 +66,7 @@ body:
     id: references
     attributes:
       label: References
-      description: Document in docs/ and its section, or related issues.
+      description: |
+        Document in docs/ and its section, or related issues, as #123.
     validations:
       required: false

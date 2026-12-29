@@ -38,6 +38,7 @@ The team plans the work in a private [project board](https://github.com/orgs/Dad
 
 An issue is *Ready* when:
 
+- It has the `accepted` label.
 - It follows its template, and every *Done when* point can be checked.
 - Every issue in *Blocked by* is closed.
 - It fits in one pull request. If not, it is split into sub-issues.
@@ -53,6 +54,23 @@ An issue is *Ready* when:
 
 The forms add the label. Three more labels exist: `needs-decision` marks an [open question](#open-questions), `needs-info` is added and removed automatically when an issue does not follow its template, and `size-exception` allows a big pull request.
 
+### Accepted or rejected
+
+A maintainer reads each new issue and accepts or rejects it. The labels say what was decided:
+
+| Label | Meaning |
+| --- | --- |
+| `needs-triage` | No maintainer has read it yet. It is added by itself to the issues of the community |
+| `accepted` | It will be done, and a pull request for it can be merged. The issues of the maintainers get it by themselves |
+| `duplicate` | It already exists. The comment links the other issue |
+| `wontfix` | It is valid, but it will not be done: it is out of the scope or the plan of wardlock |
+| `invalid` | It is not a problem of wardlock: it works as documented, it comes from another resource, or it is spam |
+| `cannot-reproduce` | A bug that nobody could reproduce with the information given |
+
+A rejection always comes with a comment that gives the reason. You have 7 days to answer it, for example with the information that was missing, before the issue is closed as *not planned*. Spam and duplicates are closed right away.
+
+You can open a pull request before the issue is accepted, but it cannot be merged until then. Ask in the issue before you start something big. `help wanted` and `good first issue` mark accepted issues that anyone can take: ask for it in the issue, and a maintainer assigns it to you.
+
 - **Title:** says the result in plain words, without a prefix: `Clothing catalog snapshot`.
 - **Dependencies:** use GitHub's *Blocked by* relationship, not text in the body.
 - **Changes of scope:** edit the issue body, so it is always current. Use comments for discussion and findings.
@@ -66,7 +84,7 @@ Issues hold the discussion. Pull requests only apply what an issue has already d
 - If a question appears in a pull request, solve it there before merging, or move it to a new research issue and link it.
 - Do not discuss in closed issues: create a new issue and link the closed one. Only open an issue again if it was closed by mistake and its pull request is still open.
 - To close a question, the maintainers agree, the issue body says `**Decision:** ...`, and the label is removed.
-- A pull request cannot be merged while its issue is closed, blocked or has `needs-decision`, or while a review comment is not resolved.
+- A pull request cannot be merged while its issue is closed, blocked, not `accepted`, rejected or has `needs-decision`, or while a review comment is not resolved.
 - If an issue is closed with `needs-decision`, GitHub opens it again.
 
 ## Branches and commits
@@ -111,10 +129,10 @@ Every contribution from the community is reviewed by a maintainer. The changes o
 | `conventions` on GitHub | Branch, title, body, commits, files and size of every pull request |
 | `lua` on GitHub | Lint, FiveM mistakes, tests outside the game, the version in `fxmanifest.lua`, and that the package of a release can be built |
 | `secrets` on GitHub | Passwords, keys and tokens in every commit, also in the ones that a later commit fixed |
-| `pull request` on GitHub | Checks nothing: it assigns the author and copies the labels of the issue, except `size-exception` |
+| `pull request` on GitHub | Checks nothing: it assigns the author and copies the labels of the issue, except `size-exception` and the ones of the triage |
 | `discussion` on GitHub | Nothing is pending in the issue or in the review. It runs again when they change |
 | `review` on GitHub | Checks nothing: after a review, it makes `discussion` run again |
-| `issues` on GitHub | Template, label and title of every issue |
+| `issues` on GitHub | Template, label and title of every issue. It adds `needs-triage` or `accepted` to a new issue, removes `needs-triage` when the issue is accepted or rejected, and fails if it is both |
 
 ### Secrets
 
@@ -227,6 +245,8 @@ It cannot see that an export changed what it receives or returns, or that a beha
 - `scripts/merge-pr.sh <pull request>` merges with squash, after checking everything again. Use it instead of the button on GitHub. The author of the change merges it after the approval, and a maintainer merges the ones of the community.
 - Both need `gh` with the `project` permission: `gh auth refresh -s project`.
 - Review before starting something new. The limit is five issues in *In progress* per maintainer.
+- Read the issues with `needs-triage`. Accept one with `accepted`, and set its Type, Executor and Phase on the board. Reject one with its label, remove `accepted` if it has it (the issues of the maintainers get it by themselves), add a comment that gives the reason, and close it as *not planned* after 7 days without an answer: nothing closes it by itself. Close spam and duplicates right away. A research issue is accepted, and closes with its decision.
+- A pull request for a rejected issue cannot be merged: close it with a comment that links the reason in the issue.
 - If two *Ready* issues change the same files, mark one as *Blocked by* the other.
 - If the work turns out to be blocked, move it back to *Backlog* with a comment that says why.
 - After merging, remove the worktree and move the issues that are now unblocked to *Ready*.

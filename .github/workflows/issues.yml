@@ -31,3 +31,34 @@ jobs:
             gh issue edit "$NUMBER" --add-label needs-info
             exit 1
           fi
+
+  # needs-triage marks the issues of the community until a maintainer accepts or rejects them.
+  triage:
+    if: github.event.issue.state == 'open'
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      NUMBER: ${{ github.event.issue.number }}
+      AUTHOR: ${{ github.event.issue.user.login }}
+      ACTION: ${{ github.event.action }}
+      LABELS: ${{ toJSON(github.event.issue.labels.*.name) }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - run: |
+          ISSUE_LABELS="$(jq -r '.[]' <<<"$LABELS")"
+          export ISSUE_LABELS
+          # The ones who can write in the repository are the maintainers. If it cannot be read, it is the community.
+          permission="$(gh api "repos/$GH_REPO/collaborators/$AUTHOR/permission" --jq .permission 2>/dev/null || true)"
+          MAINTAINER=false
+          case "$permission" in admin | maintain | write) MAINTAINER=true ;; esac
+          export MAINTAINER
+          changes="$(scripts/conventions/triage.sh)"
+          while read -r change; do
+            case "$change" in
+              +*) gh issue edit "$NUMBER" --add-label "${change#+}" ;;
+              -*) gh issue edit "$NUMBER" --remove-label "${change#-}" ;;
+            esac
+          done <<<"$changes"
