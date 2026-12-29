@@ -4,7 +4,7 @@ How the server reads the clothing files and recognizes each one without reading 
 
 ## Reading the files
 
-The [FiveM sandbox documentation](https://docs.fivem.net/docs/developers/sandbox/) allows a server script to list (`io.readdir`) and open (`io.open`) files from another resource, in read mode. **Tested on a real server** (#5), with an open clothing pack of 7,854 models and textures, and an escrowed pack of peds:
+The [FiveM sandbox documentation](https://docs.fivem.net/docs/developers/sandbox/) allows a server script to list (`io.readdir`) and open (`io.open`) files from another resource, in read mode. **Tested on a real server** (`archive #5`), with an open clothing pack of 7,854 models and textures, and an escrowed pack of peds:
 
 - Binary files can be read, and `file:seek` works with files of another resource. There were no errors in 4 GB.
 - The fingerprints of the open pack (3 GB) took 3.6 seconds of work on an SSD, spread over 34 seconds so the server keeps running. The files were probably already in memory.
@@ -22,7 +22,7 @@ The file names give the ped, the collection, the slot and an index. Components a
 
 They are usually in `stream/<ped>_<collection>/`, but wardlock looks in all the folders of `stream`. A few files have no collection in the name (`<ped>^<slot>_…`), and some slots skip indexes; the scanner keeps both as they are. All the 45,603 models and textures for the freemode peds on the test server follow these names.
 
-**The index in the name is the local index of the natives** for addon packs (#48). The files of the test server were compared with the clothing list that wardlock registered there, with game build 3407:
+**The index in the name is the local index of the natives** for addon packs (`archive #48`). The files of the test server were compared with the clothing list that wardlock registered there, with game build 3407:
 
 - **Skipped indexes count.** `mp_f_zwap`, slot `teef`, has 6 models, the last index is 8, and the game gives 9 garments. The game gives 1 texture for each skipped index.
 - For each index with a model, the number of `.ytd` files is the number of textures that the game gives for that local index in 9,246 of 9,248 cases. In the slots with skipped indexes, 475 of 477 match. If skipped indexes did not count, only 321 would match.
@@ -31,7 +31,7 @@ They are usually in `stream/<ped>_<collection>/`, but wardlock looks in all the 
 
 The files were read directly on the machine, not from inside FiveM.
 
-**Time with the files not in memory** (#48). Opening each file and reading its three blocks, one after another and without hashing, on an NVMe SSD and outside FiveM:
+**Time with the files not in memory** (`archive #48`). Opening each file and reading its three blocks, one after another and without hashing, on an NVMe SSD and outside FiveM:
 
 | Files | Not in memory | In memory |
 | --- | --- | --- |
@@ -42,7 +42,7 @@ With the files not in memory, the median was 0.35 ms per file, and none took mor
 
 **To be verified:** the time inside FiveM with the files not in memory, and on a hard disk. There was no hard disk to test it.
 
-[Escrow](https://docs.fivem.net/docs/server-manual/asset-escrow/) encrypts `.ydd` files. An encrypted file can still be hashed, but a new version of the pack may give a different hash for the same garment. `.ytd` files are not on the list of supported types, so textures should remain comparable, and rule 3 would recognize the garment. In the escrowed pack of the test, all the `.ydd` files were encrypted and none of the `.ytd` were. The same was found in the two escrowed resources with clothing of the test server (#48): an escrowed clothing pack, with 24 of 24 `.ydd` encrypted and 0 of 168 `.ytd`, and an escrowed script with some clothing, with 2 of 2 and 0 of 2. The first 4 bytes of each file were read: `FXAP` is encrypted, `RSC7` is not.
+[Escrow](https://docs.fivem.net/docs/server-manual/asset-escrow/) encrypts `.ydd` files. An encrypted file can still be hashed, but a new version of the pack may give a different hash for the same garment. `.ytd` files are not on the list of supported types, so textures should remain comparable, and rule 3 would recognize the garment. In the escrowed pack of the test, all the `.ydd` files were encrypted and none of the `.ytd` were. The same was found in the two escrowed resources with clothing of the test server (`archive #48`): an escrowed clothing pack, with 24 of 24 `.ydd` encrypted and 0 of 168 `.ytd`, and an escrowed script with some clothing, with 2 of 2 and 0 of 2. The first 4 bytes of each file were read: `FXAP` is encrypted, `RSC7` is not.
 
 **To be verified:** whether the fingerprint of a `.ydd` changes between two versions of the same escrowed pack. There were no two versions of one.
 
@@ -63,7 +63,7 @@ The clothing packs of a real server with more than 100 daily players have about 
 
 The scan runs in small steps, so it does not freeze the server.
 
-**When they are calculated.** The scanner is built, but nothing runs it yet (#91). The plan: on each start, wardlock compares file names and sizes with the results of the last scan, which are kept in `fingerprints.json`, in its own folder. This file is only a cache: if it is missing or broken, everything is calculated again. What must not be lost is in the garment registry. It calculates fingerprints the first time, for new files or files with another size, and when an administrator asks. FiveM does not give the modification date of a file to Lua, so a file replaced by another one of the same size is not noticed on start. Reading the blocks of 45,603 files that were not in memory took 14.9 seconds on an SSD (#48), so calculating them on every start is possible on a server with an SSD. The decision is part of #91, which uses them.
+**When they are calculated.** The scanner is built, but nothing runs it yet (#4). The plan: on each start, wardlock compares file names and sizes with the results of the last scan, which are kept in `fingerprints.json`, in its own folder. This file is only a cache: if it is missing or broken, everything is calculated again. What must not be lost is in the garment registry. It calculates fingerprints the first time, for new files or files with another size, and when an administrator asks. FiveM does not give the modification date of a file to Lua, so a file replaced by another one of the same size is not noticed on start. Reading the blocks of 45,603 files that were not in memory took 14.9 seconds on an SSD (`archive #48`), so calculating them on every start is possible on a server with an SSD. The decision is part of #4, which uses them.
 
 **Known limit.** A file edited without changing its size or any of the three blocks looks the same as before. The test did not find any, but it only had two older packs to compare. A garment edited like this in its own place keeps its ID, which is the expected result.
 

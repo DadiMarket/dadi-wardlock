@@ -39,7 +39,7 @@ A garment has one row for each position it has had. If it moves inside its pack,
 
 The global number is not stored for each garment, because it can be calculated from the list: see [Global number](clothing-list.md#global-number). When a pack is added, only its garments are written, and not the thousands whose number moved.
 
-The file hashes are not stored yet (#91).
+The file hashes are not stored yet (#4).
 
 ### Table `wardlock_pauses`
 
@@ -108,7 +108,7 @@ A pause ends in two ways:
 
 A position that `known_list` does not have gets a new ID, although an older list had another garment there. That one was removed, so its saved clothes are `missing`, and never become the new garment. If the garment that comes back there is the same one, wardlock cannot know it.
 
-If the garments moved, the pack must not be confirmed. The way out in this version is to put back its previous version, or to add the new garments at the end. Finding them by their files is #91.
+If the garments moved, the pack must not be confirmed. The way out in this version is to put back its previous version, or to add the new garments at the end. Finding them by their files is #4.
 
 These changes do not pause a pack:
 
@@ -120,7 +120,7 @@ Two peds are two packs, also if their collections have the same name. The clothi
 
 ## How a garment is found again
 
-**Not built yet** (#91): how a pack that changed inside will be resolved with the [fingerprints of its files](fingerprints.md). The rules are applied in this order:
+**Not built yet** (#4): how a pack that changed inside will be resolved with the [fingerprints of its files](fingerprints.md). The rules are applied in this order:
 
 1. Same position and same hashes: nothing changed.
 2. Same hashes in another position: the garment moved.

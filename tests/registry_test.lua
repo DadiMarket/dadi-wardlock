@@ -412,7 +412,7 @@ same(names(last.paused), "")
 last = select(3, registry:register(build(base, { "my_pack", { 2, 3 } })))
 same(names(last.paused), "my_pack")
 
--- A garment that was removed never comes back as another one: its ID is not given again (review of #95).
+-- A garment that was removed never comes back as another one: its ID is not given again (review of archive #95).
 fresh(base, { "my_pack", { 1, 2, 3 } }, other)
 local removed, kept = id(registry, "my_pack", 2), id(registry, "my_pack", 1)
 registry:register(build(base, { "my_pack", { 1, 2 } }, other))

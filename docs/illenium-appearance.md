@@ -81,7 +81,7 @@ Garments of 6.x that moved inside their pack are not updated yet: that needs the
 
 ## Blocking saves on 5.x
 
-On 5.x, wardlock stops illenium-appearance from saving clothes until they are corrected. The reasons are in #23.
+On 5.x, wardlock stops illenium-appearance from saving clothes until they are corrected. The reasons are in `archive #23`.
 
 The [automatic correction](correction.md#automatic-correction) opens them. The command [`wardlock open`](commands.md) opens them by hand, until the next clothing list or restart. Clothes that are saved then can have numbers of another list, and wardlock cannot fix them later.
 
@@ -162,6 +162,6 @@ On 6.x nobody is asked. It only matters once, when the collection is added to th
 - A clothing store of another resource that takes the money by itself still charges while saves are blocked, and the clothes are not saved. The script only stops `Framework.RemoveMoney` of illenium-appearance. In the same way, a resource that writes in the tables of the clothes by itself is not blocked.
 - If packs are added while the server is running, what is saved between that moment and the next clothing list has the new numbers, and wardlock takes them as the old ones. Restart the server after changing the packs.
 
-**Tested in FiveM** (#72), on Qbox with a modified copy of 5.7.0: the line in `fxmanifest.lua` loads, the message appears, clothes and outfits are not saved while blocked and are saved after opening, and a restart or a stop of wardlock blocks them again.
+**Tested in FiveM** (`archive #72`), on Qbox with a modified copy of 5.7.0: the line in `fxmanifest.lua` loads, the message appears, clothes and outfits are not saved while blocked and are saved after opening, and a restart or a stop of wardlock blocks them again.
 
-**Tested in FiveM** (#17), on the same server: with wardlock stopped, buying and saving an outfit in a shop of illenium-appearance did not charge or save anything, and the console said `illenium-appearance did not save or charge: dadi-wardlock does not answer`. With the wardlock folder missing when illenium-appearance started, the console only said `Failed to load script` for both lines, illenium-appearance started, and an outfit was saved and charged. wardlock cannot report it, so the [installation guide](installation.md#if-the-folder-of-wardlock-is-missing-or-renamed) warns about it. A renamed folder is covered in #103.
+**Tested in FiveM** (`archive #17`), on the same server: with wardlock stopped, buying and saving an outfit in a shop of illenium-appearance did not charge or save anything, and the console said `illenium-appearance did not save or charge: dadi-wardlock does not answer`. With the wardlock folder missing when illenium-appearance started, the console only said `Failed to load script` for both lines, illenium-appearance started, and an outfit was saved and charged. wardlock cannot report it, so the [installation guide](installation.md#if-the-folder-of-wardlock-is-missing-or-renamed) warns about it. A renamed folder is covered in `archive #103`.

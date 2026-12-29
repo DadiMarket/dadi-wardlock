@@ -19,4 +19,4 @@
 
 These documents describe the first version, and part of it is not built yet: the [features](../README.md#features) say what it does today. **To be verified** marks what nobody has tested on a real server. When it is tested, the result replaces the mark.
 
-Each decision has the number of its issue, where the reasons are.
+Each decision has the number of its issue, where the reasons are. `archive #N` is an issue or a pull request of the private repository where the project started, which only the team can read.

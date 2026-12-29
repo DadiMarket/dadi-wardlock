@@ -22,7 +22,7 @@ wardlock gives each garment its own permanent ID and keeps it in a registry. The
 saved number -> garment ID -> current number
 ```
 
-After the first version (#91), wardlock will also store the hashes of the clothing files, called [fingerprints](fingerprints.md), next to the ID. The hash is not the ID: it is a clue to find a garment again when its pack changes internally. If a file cannot be read or is encrypted, the garment still has its ID and is located by its position in the pack.
+After the first version (#4), wardlock will also store the hashes of the clothing files, called [fingerprints](fingerprints.md), next to the ID. The hash is not the ID: it is a clue to find a garment again when its pack changes internally. If a file cannot be read or is encrypted, the garment still has its ID and is located by its position in the pack.
 
 What is stored and how a garment is found again is in [Garment registry](registry.md).
 
@@ -37,7 +37,7 @@ What is stored and how a garment is found again is in [Garment registry](registr
 | Garments added or removed at the end of a pack | The pack is paused until an administrator confirms that the others did not move |
 | Garments inserted, removed or reordered inside a pack | The pack is paused until it goes back to its previous version |
 
-While a pack is paused, its saved clothes are not touched, and the other packs are corrected. After the first version, renamed collections and moved garments will be found by the [fingerprints of their files](fingerprints.md) (#91).
+While a pack is paused, its saved clothes are not touched, and the other packs are corrected. After the first version, renamed collections and moved garments will be found by the [fingerprints of their files](fingerprints.md) (#4).
 
 The rules are in [Paused packs](registry.md#paused-packs) and [How a garment is found again](registry.md#how-a-garment-is-found-again).
 
@@ -62,9 +62,9 @@ qb-clothing and esx_skin / skinchanger come after illenium-appearance.
 **Only FiveM Legacy.** FiveM for GTAV Enhanced is not supported, because:
 
 - It only supports the latest game build, so the owner cannot start a server with the previous build to register the clothing before an update, as [Main limitation](#main-limitation) requires.
-- When a pack has a `stream_enhanced` folder, it loads it instead of `stream`, and the file scanner (#31) reads `stream`.
+- When a pack has a `stream_enhanced` folder, it loads it instead of `stream`, and the file scanner (`archive #31`) reads `stream`.
 
-Not checked: whether the collection natives, and the order of the collections, are the same on Enhanced. The decision and its reasons are in #43.
+Not checked: whether the collection natives, and the order of the collections, are the same on Enhanced. The decision and its reasons are in `archive #43`.
 
 wardlock clears what it stores by player ID when the player leaves.
 
@@ -72,7 +72,7 @@ wardlock clears what it stores by player ID when the player leaves.
 
 ## License and support
 
-**wardlock is open source, under the [GPL-3.0](../LICENSE).** Anyone can use, change and sell it. Whoever distributes a copy, changed or not, has to give its code under the same license. The decision is in #3.
+**wardlock is open source, under the [GPL-3.0](../LICENSE).** Anyone can use, change and sell it. Whoever distributes a copy, changed or not, has to give its code under the same license. The decision is in `archive #3`.
 
 - **No escrow.** All the files are open, so there is no list of files that the server owner can edit.
 - **Numbered versions.** The number is in `fxmanifest.lua`. The [security policy](../SECURITY.md#supported-versions) says which ones get fixes.
@@ -82,4 +82,4 @@ This is only about wardlock. The clothing packs of a server can have escrow: see
 
 ## Open decisions
 
-- What to do with the outfits that have a garment that no longer exists (#97).
+- What to do with the outfits that have a garment that no longer exists (#6).

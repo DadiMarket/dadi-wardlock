@@ -4,7 +4,7 @@ wardlock needs to know which garments exist and which number each one has. It as
 
 These natives only exist on the client, so a connected client has to read the list and send it to the server. The server validates it before using it. The server asks the first client that connects, and an administrator can also start it. If the list changed, a second client confirms it, unless the first one is an administrator (see [Blocking saves on 5.x](illenium-appearance.md#blocking-saves-on-5x)).
 
-**Tested on a real server** (#4), on game build 3407, with addon clothing on both freemode peds, for components and props. 14,857 garments were checked without a failure:
+**Tested on a real server** (`archive #4`), on game build 3407, with addon clothing on both freemode peds, for components and props. 14,857 garments were checked without a failure:
 
 - Going from the global number to the collection and local index, and back, gives the same number.
 - The order of the collections is the same in every slot. The addon collections come after the ones of the game.
