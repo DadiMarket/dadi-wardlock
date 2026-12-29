@@ -1,6 +1,6 @@
 # Configuration numbers report
 
-The blacklist and the whitelist of illenium-appearance have clothing numbers written by hand. After the clothes of the server change, a number can point to another garment. wardlock tells the administrator which numbers must be fixed. It never edits those files. The decision and its reasons are in #18.
+The blacklist and the whitelist of illenium-appearance have clothing numbers written by hand. After the clothes of the server change, a number can point to another garment. wardlock tells the administrator which numbers must be fixed. It never edits those files. The decision and its reasons are in `archive #18`.
 
 ## What is read
 

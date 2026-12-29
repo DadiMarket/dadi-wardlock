@@ -231,11 +231,11 @@ Use it only on 5.x. On 6.x saves are not blocked, but `canSave` answers `false` 
 - **Stopped, or started after illenium-appearance:** illenium-appearance cannot ask wardlock, so it does not save or charge anything until wardlock starts.
 - **Missing when illenium-appearance starts:** the console only says `Failed to load script @dadi-wardlock/illenium/saves.lua.`, illenium-appearance starts anyway, and **it saves and charges without protection**, with no job outfits converted. Check that line after each update, and put the folder back before restarting illenium-appearance.
 
-**Tested in FiveM** (#17), on illenium-appearance 5.7.0: with wardlock stopped, buying and saving an outfit in a shop of illenium-appearance did not charge or save anything. With the folder missing, the console said `Failed to load script` for both lines, and an outfit was saved and charged.
+**Tested in FiveM** (`archive #17`), on illenium-appearance 5.7.0: with wardlock stopped, buying and saving an outfit in a shop of illenium-appearance did not charge or save anything. With the folder missing, the console said `Failed to load script` for both lines, and an outfit was saved and charged.
 
 ## The backup copies
 
-Before changing a record, wardlock copies its original value in `wardlock_backups`. The table grows with each correction: 1.0.0 deletes no copies by itself. A command to delete old copies will come in a later version (#99).
+Before changing a record, wardlock copies its original value in `wardlock_backups`. The table grows with each correction: 1.0.0 deletes no copies by itself. A command to delete old copies will come in a later version (#7).
 
 The copies have the clothes of players. If a player is deleted from the server, their copies stay, and the server owner answers for that data.
 

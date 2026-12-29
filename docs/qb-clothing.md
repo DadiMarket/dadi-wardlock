@@ -55,6 +55,6 @@ What changes:
 
 ## What is not covered
 
-- **Migration.** The [migration](correction.md) only reads illenium-appearance. Using this adapter is #84.
-- **Saves during the correction.** Each client keeps its clothes in memory (`skinData`) and saves all of them. A player who was connected before the correction, or who saves between a change of the clothing and the correction, writes the old numbers again. The [block of saves](illenium-appearance.md#blocking-saves-on-5x) only exists for illenium-appearance 5.x. The one for qb-clothing is #82.
+- **Migration.** The [migration](correction.md) only reads illenium-appearance. Using this adapter is #3.
+- **Saves during the correction.** Each client keeps its clothes in memory (`skinData`) and saves all of them. A player who was connected before the correction, or who saves between a change of the clothing and the correction, writes the old numbers again. The [block of saves](illenium-appearance.md#blocking-saves-on-5x) only exists for illenium-appearance 5.x. The one for qb-clothing is #2.
 - **Job outfits.** They are written by hand in `Config.Outfits` of its `config.lua`, as global numbers.

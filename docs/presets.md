@@ -50,7 +50,7 @@ Job resources that write presets in their own `config.lua` call an export before
 - It accepts the usual formats: `components` and `props` lists, and named garments such as `torso2` with `item` and `texture`.
 - A garment that is not found is returned unchanged and marked, so the resource can decide what to do.
 
-The resource must be editable. If its code is encrypted, only its author can add the call. The decision and its reasons are in #33.
+The resource must be editable. If its code is encrypted, only its author can add the call. The decision and its reasons are in `archive #33`.
 
 ### API
 

@@ -129,7 +129,7 @@ unknown[name(M, "component", 0, "pack", 0)] = true
 check(1, "component", 0, 3, 3, "not in list")
 unknown = {}
 
--- Garments that moved inside the pack, or to another collection (#20).
+-- Garments that moved inside the pack, or to another collection (archive #20).
 local function move(collection, index, to)
   moved[name(M, "component", 0, collection, index)] = to
 end

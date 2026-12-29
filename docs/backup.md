@@ -84,7 +84,7 @@ One row for each column that changed.
 
 wardlock deletes no copies by itself, so `wardlock_backups` grows with each correction. Only undoing a correction deletes some: the ones of the records that it puts back, because their original value is in the clothes again. A lost copy cannot be recovered, and a big table can be made smaller later.
 
-After 1.0.0, an administrator will be able to delete the copies of a run with a command (#99). These cannot be deleted, because undoing the last run needs them:
+After 1.0.0, an administrator will be able to delete the copies of a run with a command (#7). These cannot be deleted, because undoing the last run needs them:
 
 - The copies of the last run that finished.
 - The copies of the runs that did not finish and started after the finished run before that one. The last run may have started from what they changed, and after undoing it, their copies say which list each record belongs to.
