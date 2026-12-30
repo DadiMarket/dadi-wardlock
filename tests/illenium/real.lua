@@ -150,6 +150,21 @@ local function assertWrote(world, skin)
   end
 end
 
+-- saves.lua sends this event, and only the client of illenium-appearance can receive it. The client is not loaded here,
+-- so its files are searched.
+local function assertClientEvent(name)
+  local pattern = "\n[ \t]*RegisterNetEvent%([ \t]*[\"']" .. name:gsub("%p", "%%%0") .. "[\"']"
+  for _, path in ipairs(assert(lists.client_scripts, "fxmanifest.lua has no client_scripts")) do
+    if path:sub(1, 1) ~= "@" then
+      local file = assert(io.open(folder .. "/" .. path, "r"))
+      local text = file:read("a")
+      file:close()
+      if ("\n" .. text):find(pattern) then return end
+    end
+  end
+  error("the client of illenium-appearance does not register the event " .. name, 0)
+end
+
 local scenarios = 0
 local function scenario(framework, name, fn)
   local ok, problem = xpcall(fn, debug.traceback)
@@ -244,6 +259,7 @@ local function saves5(framework)
   end)
 
   scenario(framework, "after the correction", function()
+    assertClientEvent(RELOAD)
     local world = load(framework, { ours = true, state = "open" })
     seed(world, 0)
     local function outfitNumber()
