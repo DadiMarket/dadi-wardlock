@@ -188,6 +188,15 @@ clothing["server/database/starteroutfits.lua"] = ""
 assert(automatic.version() == 6)
 automatic.corrected()
 assert(corrected == 1)
+-- illenium/saves.lua says that a record was saved again. An error of the database does not stop anything.
+local forgotten
+Wardlock.Correction.saved = function(db, name, record) forgotten = { db, name, record } end
+handlers["server:wardlock:recordSaved"]("player_outfits", 7)
+assert(forgotten[1] == Wardlock.Database and forgotten[2] == "player_outfits" and forgotten[3] == 7)
+assert(not handlers["wardlock:recordSaved"], "a client must not be able to send it")
+Wardlock.Correction.saved = function() error("no connection", 0) end
+handlers["server:wardlock:recordSaved"]("users", "a")
+assert(out[#out]:find("users a was saved, but its old garments were not forgotten: no connection", 1, true), out[#out])
 -- The configuration report is saved, and it is not printed when there is nothing to fix.
 assert(saved["reports/config.txt"]:find("Nothing to fix.", 1, true), saved["reports/config.txt"])
 

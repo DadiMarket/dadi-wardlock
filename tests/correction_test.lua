@@ -150,6 +150,18 @@ function db.update(sql, values)
     end
     return #values // 8
   end
+  if sql:find("^DELETE FROM `wardlock_kept_garments`") then
+    assert(sql:find("`version` = 5 AND `finished_at` IS NOT NULL ORDER BY `id` DESC LIMIT 1", 1, true))
+    assert(#values == 2 and select(2, sql:gsub("?", "")) == 2)
+    local last, left = nil, {}
+    for _, row in ipairs(world.corrections) do if row.version == 5 and row.finished then last = row.run end end
+    for _, row in ipairs(world.kept) do
+      if row.run ~= last or row.table ~= values[1] or row.record ~= values[2] then left[#left + 1] = row end
+    end
+    local deleted = #world.kept - #left
+    world.kept = left
+    return deleted
+  end
   if sql:find("^INSERT IGNORE INTO `wardlock_corrections`") then
     for _, row in ipairs(world.corrections) do if row.run == values[1] then return 0 end end
     world.corrections[#world.corrections + 1] =
@@ -165,7 +177,9 @@ function db.update(sql, values)
   return 0
 end
 local function find(name, record)
-  for _, row in ipairs(world.tables[name]) do if row.id == tonumber(record) then return row end end
+  for _, row in ipairs(world.tables[name]) do
+    if tostring(row.id or row.identifier) == tostring(record) then return row end
+  end
 end
 Wardlock.Backup = {
   apply = function(_, run, change)
@@ -270,20 +284,20 @@ local function confirmed(list)
   end
 end
 -- The pack comes back after two migrations without it, and `zpack` has that number: it is still the same garment.
-local function removed(first)
+local function removed(first, missing)
   start(5, before)
   outfit(1, jacket(412))
   outfit(2, jacket(3))
   if first then first() end
   world.registry:register(build({ "", 400 }, { "zpack", 50 }))
   report = assert(correct())
-  same(report.garments.missing, 1)
+  same(report.garments.missing, missing or 1)
   same(report.finished, true)
   same(find("player_outfits", 1).components, jacket(412))
   outfit(3, jacket(412)) -- saved with list 2, so it is zpack 12
   confirmed(build({ "", 400 }, { "zpack", 60 }))
   report = assert(correct())
-  same(report.garments.missing, 1)
+  same(report.garments.missing, missing or 1)
   same(report.list[1].list, 1, "the report says which list the number belongs to")
 end
 removed()
@@ -306,6 +320,27 @@ same(find("player_outfits", 1).components,
   jacket(412, { collection = "my_pack", localIndex = 12, collectionDrawable = 412 }))
 same(find("player_outfits", 3).components,
   jacket(412, { collection = "zpack", localIndex = 12, collectionDrawable = 412 }))
+-- A record that a player saved again is of the current list, also if it has the same number. See `Correction.saved`.
+for _, comesBack in ipairs({ false, true }) do
+  removed(function()
+    outfit(4, jacket(412))
+    world.types.users = { identifier = "varchar", skin = "text" }
+    world.tables.users = { { identifier = "char1:a", skin = skin(412) }, { identifier = "char1:b", skin = skin(412) } }
+  end, 4)
+  local kept = #world.kept
+  same(Correction.saved(db, "player_outfits", 4), 1)
+  same(Correction.saved(db, "users", "char1:a"), 1)
+  same(Correction.saved(db, "player_outfits", 3), 0, "it had no garment of another list")
+  same(#world.kept, kept - 2, "the rows of the older run stay, to undo the last one")
+  world.registry:register(comesBack and build({ "", 400 }, { "my_pack", 20 }, { "zpack", 60 })
+    or build({ "", 400 }, { "dlc", 20 }, { "zpack", 60 }))
+  assert(correct())
+  same(find("player_outfits", 4).components, jacket(432), "zpack 12")
+  same(Json.decode(find("users", "char1:a").skin).components[1].drawable, 432, "zpack 12")
+  -- Nobody saved these ones: they are still my_pack 12.
+  same(find("player_outfits", 1).components, jacket(412))
+  same(Json.decode(find("users", "char1:b").skin).components[1].drawable, 412)
+end
 -- A number that the player changed does not belong to the old list anymore.
 removed()
 find("player_outfits", 1).components = jacket(413)

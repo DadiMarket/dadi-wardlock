@@ -355,6 +355,15 @@ function Correction.pausedPlayers(db, registry)
   return players
 end
 
+-- A player saved a record again, so all its numbers are of the current list: the next correction must not read any of
+-- them with an older one. Only the rows of the last finished run on 5.x are read, and undoing it needs the older ones.
+-- Returns how many garments it forgets.
+function Correction.saved(db, name, record)
+  return db.update("DELETE FROM `wardlock_kept_garments` WHERE `table_name` = ? AND `record` = ? AND `run` = ("
+    .. "SELECT `run` FROM `wardlock_corrections` WHERE `version` = 5 AND `finished_at` IS NOT NULL "
+    .. "ORDER BY `id` DESC LIMIT 1)", { name, tostring(record) })
+end
+
 local running = false
 
 -- Calls a function while no correction runs. Returns its two results, or nil and the reason.
