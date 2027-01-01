@@ -62,26 +62,28 @@ local CONFIG_FILES = {
 }
 local REPORT = "reports/config.txt"
 
--- 5.7.0 does not say its version, so its files say it: only 6.x has starter outfits. qb-clothing has a `server.lua`
--- with its events. Returns the version of Correction.run, or nil and the reason.
+-- 5.7.0 does not say its version, so its files say it: only 6.x has starter outfits. qb-clothing has its events in
+-- `server.lua`, and before 3be6799 in `server/main.lua`. Returns the version of Correction.run, or nil and the reason.
 local function clothingVersion()
   local resource = Config.ClothingResource
   if LoadResourceFile(resource, "server/database/starteroutfits.lua") then return 6 end
   if LoadResourceFile(resource, "server/database/playeroutfits.lua") then return 5 end
-  if Wardlock.QbClothing.isServer(LoadResourceFile(resource, "server.lua")) then return Wardlock.QbClothing.VERSION end
+  for _, file in ipairs({ "server.lua", "server/main.lua" }) do
+    if Wardlock.QbClothing.isServer(LoadResourceFile(resource, file)) then return Wardlock.QbClothing.VERSION end
+  end
   return nil, ("illenium-appearance or qb-clothing was not found in `%s`. Write the name of its folder in "
     .. "Config.ClothingResource"):format(resource)
 end
 
--- Without its script, qb-clothing would save old numbers during a correction, so nothing is corrected.
+-- Without its script, qb-clothing would save old numbers during a correction, so nothing is corrected. The script
+-- answers from inside qb-clothing: the manifest on the disk can be newer than what is running.
 local function correctionVersion()
   local version, reason = clothingVersion()
-  if version == Wardlock.QbClothing.VERSION
-    and not Wardlock.QbClothing.hasSaves(LoadResourceFile(Config.ClothingResource, "fxmanifest.lua")) then
-    return nil, ("the fxmanifest.lua of `%s` does not have the line of qb-clothing/saves.lua. See docs/qb-clothing.md")
-      :format(Config.ClothingResource)
-  end
-  return version, reason
+  if version ~= Wardlock.QbClothing.VERSION then return version, reason end
+  local ok, protects = pcall(function() return exports[Config.ClothingResource]:wardlockProtects() end)
+  if ok and protects == true then return version end
+  return nil, ("`%s` is running without qb-clothing/saves.lua, or it is not before its server file. Add the line of "
+    .. "docs/qb-clothing.md to its fxmanifest.lua and restart the server"):format(Config.ClothingResource)
 end
 
 -- Reads the files of the clothing resource, never writes them, and saves the report in the folder of wardlock.

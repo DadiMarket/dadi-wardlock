@@ -56,7 +56,7 @@ What changes:
 
 ## Blocking saves
 
-As on [illenium-appearance 5.x](illenium-appearance.md#blocking-saves-on-5x), nothing can be saved until the clothes are corrected. The server owner adds one line to `server_scripts` in the `fxmanifest.lua` of qb-clothing, **before** `server.lua`:
+As on [illenium-appearance 5.x](illenium-appearance.md#blocking-saves-on-5x), nothing can be saved until the clothes are corrected. The server owner adds one line to `server_scripts` in the `fxmanifest.lua` of qb-clothing, **before** `server.lua`. Until `3be6799` (May 19, 2026), that file is `server/main.lua`, and the version number is the same, 1.2.0:
 
 ```lua
 server_scripts {
@@ -66,7 +66,7 @@ server_scripts {
 }
 ```
 
-Without this line, or with it after `server.lua`, wardlock corrects nothing on qb-clothing and the console says it: a player could save old numbers in the middle of the correction.
+Without this line, or with it after the server file, wardlock corrects nothing on qb-clothing and the console says it: a player could save old numbers in the middle of the correction. wardlock asks the script that is running, and not the file, so **restart the server after adding the line**.
 
 qb-clothing writes to the database directly from its events, so there is no function to wrap. `qb-clothing/saves.lua` replaces, only inside qb-clothing, the functions that register events. These are the ones that it changes:
 
@@ -76,7 +76,7 @@ qb-clothing writes to the database directly from its events, so there is no func
 | `qb-clothes:saveOutfit`, an outfit | The same |
 | `qb-clothes:loadPlayerSkin` | Runs as always. The script only writes down who loaded the clothes |
 
-It asks through the export `canSave` each time. No answer means no. The player sees a message with `QBCore:Notify`, at most once every 5 seconds, and the console says the reason. If the line is in the wrong place, the console says that the saves are not protected. With a [paused pack](registry.md#paused-packs), only the saves that include it, and its players, are blocked.
+It asks through the export `canSave` each time. No answer means no. It asks qb-core who the player is, also in the versions without the export `GetPlayer` (before January 25, 2025). The player sees a message with `QBCore:Notify`, at most once every 5 seconds, and the console says the reason. If the line is in the wrong place, the console says that the saves are not protected. With a [paused pack](registry.md#paused-packs), only the saves that include it, and its players, are blocked.
 
 **Players who are already in.** When the saved clothes change, who had loaded them gets a message: they have to type `/refreshskin`, a command of qb-clothing, or join again. Until then they cannot save. wardlock does not load them by itself, because with a menu open qb-clothing could go back to its copy of the old clothes (`previousSkinData`). After they ask for the clothes, saves wait 5 more seconds, because the client does not say when it put them on.
 
@@ -87,7 +87,7 @@ It asks through the export `canSave` each time. No answer means no. The player s
 - If a client takes more than 5 seconds to put on the clothes, it could save the old ones in the meantime.
 - Resources that write in `playerskins` or `player_outfits` by themselves are not blocked.
 
-**Not tested in FiveM.** The tests use fake events, and were also run with the real `server.lua` of `8cca400`:
+**Not tested in FiveM.** The tests use fake events, and were also run with the real `server.lua` of `8cca400` and the `server/main.lua` from before `3be6799`:
 
 ```bash
 LUA_PATH="./?.lua;;" lua5.4 tests/qb_clothing_saves_test.lua <folder of qb-clothing>

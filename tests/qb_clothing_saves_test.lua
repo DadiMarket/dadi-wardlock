@@ -2,6 +2,12 @@
 -- Runs qb-clothing/saves.lua with a fake server.lua, which registers the same events as the one of qb-clothing 1.2.0.
 -- With the folder of qb-clothing as argument, it runs with its real server.lua.
 local folder = arg and arg[1]
+-- Before 3be6799 (2026-05-19), its server file was server/main.lua.
+local function exists(path)
+  local file = io.open(path)
+  return file and file:close() and path
+end
+local SERVER = folder and (exists(folder .. "/server.lua") or folder .. "/server/main.lua")
 dofile("shared/clothing_list.lua")
 dofile("server/clothing_list.lua")
 dofile("server/packs.lua")
@@ -31,11 +37,20 @@ TriggerClientEvent = function(name, player, text, kind)
   same(kind, "error")
   notices[#notices + 1] = player .. " " .. text
 end
-local function call(_, name)
-  if name == "GetCoreObject" then return function() return { Functions = { CreateCallback = function() end } } end end
-  return function(_, player) return { PlayerData = { citizenid = "citizen" .. player } } end
+-- qb-core exports each function since 9adb33b (2025-01-25). Before, they were only in its core object.
+local oldCore, noPlayer, exported = false, false, {}
+local function getPlayer(player)
+  if noPlayer then return nil end
+  return { PlayerData = { citizenid = "citizen" .. player } }
 end
-exports = setmetatable({}, { __index = function(_, resource)
+local function call(_, name)
+  if name == "GetCoreObject" then
+    return function() return { Functions = { CreateCallback = function() end, GetPlayer = getPlayer } } end
+  end
+  if oldCore then error("No such export " .. name .. " in resource qb-core") end
+  return function(_, player) return getPlayer(player) end
+end
+exports = setmetatable({}, { __call = function(_, name, fn) exported[name] = fn end, __index = function(_, resource)
   if resource == "qb-core" then return setmetatable({}, { __index = call }) end
   same(resource, folderName or "dadi-wardlock")
   return { canSave = function(_, save)
@@ -73,7 +88,7 @@ local function start(after)
   end
   function RegisterNetEvent(name, fn) if fn then return AddEventHandler(name, fn) end end
   RegisterServerEvent = RegisterNetEvent
-  local server = folder and function() dofile(folder .. "/server.lua") end or fakeServer
+  local server = folder and function() dofile(SERVER) end or fakeServer
   if after then server() end
   dofile("qb-clothing/saves.lua")
   if not after then server() end
@@ -101,6 +116,7 @@ local ALL = "delete playerskins player_outfits"
 -- Blocked: nothing is written, and the player sees why, once.
 start()
 same(out[1], "[wardlock] saves of qb-clothing are blocked until wardlock allows them")
+same(exported.wardlockProtects(), true, "wardlock can know it")
 same(save(1, skin(1)), "")
 same(#notices, 1)
 assert(notices[1]:find("1 Clothes are being updated", 1, true))
@@ -120,6 +136,20 @@ same(save(1, skin(1)), "")
 started, folderName = true, "other"
 same(save(1, skin(1)), ALL)
 folderName = nil
+
+-- An older qb-core, without the export. The server.lua of qb-clothing needs it too, but server/main.lua does not.
+if not folder or SERVER:find("main.lua", 1, true) then
+  oldCore = true
+  same(save(1, skin(1)), ALL, "with the core object")
+  oldCore = false
+end
+-- qb-core does not know the player: nothing is saved, and the console does not blame wardlock.
+if not folder then
+  noPlayer, out, clock = true, {}, clock + 60000
+  same(save(1, skin(1)), "", "without a player")
+  assert(out[1]:find("did not save: qb-core does not say who the player is", 1, true), out[1])
+  noPlayer = false
+end
 
 -- After a correction, who had loaded the clothes cannot save until they are loaded again.
 trigger("qb-clothes:loadPlayerSkin", 1)
@@ -175,6 +205,7 @@ same(save(1, skin(3)), ALL)
 
 -- In the wrong place, it says that it protects nothing.
 start(true)
-assert(out[1]:find("saves are not protected", 1, true) and out[1]:find("before server.lua", 1, true), out[1])
+assert(out[1]:find("saves are not protected", 1, true) and out[1]:find("before the server file", 1, true), out[1])
+same(exported.wardlockProtects(), false)
 print = original
-print("qb_clothing_saves: ok" .. (folder and ", with the real server.lua" or ""))
+print("qb_clothing_saves: ok" .. (folder and ", with the real " .. SERVER:match("server.*$") or ""))
