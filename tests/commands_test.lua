@@ -11,7 +11,7 @@ end
 
 local world, commands, list
 local function start(changes)
-  world = { ready = true, paused = {}, saved = {}, out = {}, runs = 0, changed = 0, undo = {} }
+  world = { ready = true, paused = {}, saved = {}, out = {}, runs = 0, changed = 0, undo = {}, copies = {} }
   for key, value in pairs(changes or {}) do world[key] = value end
   local registry = { current = 3, paused = function() return world.paused end,
     confirm = function(_, ped, collection)
@@ -46,7 +46,8 @@ local function run(name, ...)
   return table.concat(world.out, "\n")
 end
 local function has(text, part) assert(text:find(part, 1, true), text) end
-Wardlock.Undo = { list = function() return world.undo end }
+Wardlock.Undo = { list = function() return world.undo end, copies = function() return world.copies end,
+  deleteCopies = function(_, name) world.deleted = name return world.total, "no connection" end }
 Wardlock.dryRun = function()
   if world.nothing then return nil, "there is nothing to correct" end
   return { from = 1, to = 3, dryRun = true, problems = {},
@@ -73,15 +74,15 @@ assert(not run("list"):find("it will start", 1, true))
 
 -- Without a known subcommand, it shows all of them.
 for _, text in ipairs({ run(), run("other"), run("") }) do
-  same(select(2, text:gsub("[^\n]+", "")), 9)
+  same(select(2, text:gsub("[^\n]+", "")), 10)
   has(text, "wardlock status: Show the clothing list")
 end
 same(run("PACKS"), "no pack is paused")
 -- The first suggestion names all of them, because a chat only shows some.
 local suggestions = Wardlock.Commands.suggestions(list)
-same(#suggestions, 10)
+same(#suggestions, 11)
 same(suggestions[1].name, "wardlock")
-same(suggestions[1].params[1].help, "status, packs, confirm, undo, migrate, dryrun, list, config, open")
+same(suggestions[1].params[1].help, "status, packs, confirm, undo, migrate, dryrun, list, config, backups, open")
 same(suggestions[2].name, "wardlock status")
 same(suggestions[4].params, commands.confirm.params)
 
@@ -153,6 +154,26 @@ has(run("undo", "illenium-5-1-3"), "it was not undone: no connection\nsaves: ope
 same(world.undone, "illenium-5-1-3")
 world.result = { runs = 1, restored = 8, kept = 1 }
 has(run("undo", "illenium-5-1-3"), "8 records are as they were before. 1 changed later")
+
+-- Deleting copies needs the name and `yes`. It does not need the clothing list of this start.
+start({ ready = false })
+same(run("backups"), "there are no backup copies")
+world.copies = { { run = "illenium-5-2-3", from = 2, to = 3, date = "2026-02-03 04:05", finished = true, copies = 7,
+  reason = "a reason" }, { run = "illenium-5-1-2", from = 1, to = 2, date = "2026-01-02 03:04", finished = false,
+  copies = 9 } }
+has(run("backups"), "illenium-5-2-3: from list 2 to 3, 2026-02-03 04:05, 7 copies. Needed: a reason")
+has(run("backups"), "illenium-5-1-2: from list 1 to 2, 2026-01-02 03:04, not finished, 9 copies. Can be deleted")
+has(run("backups", "other", "yes"), "no copies with this name")
+has(run("backups", "illenium-5-2-3", "yes"), "cannot be deleted: a reason")
+has(run("backups", "illenium-5-1-2"), "wardlock backups illenium-5-1-2 yes")
+has(run("backups", "illenium-5-1-2", "no"), "cannot be recovered")
+same(world.deleted, nil)
+has(run("backups", "illenium-5-1-2", "yes"), "were not deleted: no connection")
+world.total = 9
+same(run("backups", "illenium-5-1-2", "yes"), "9 copies of illenium-5-1-2 were deleted")
+same(world.deleted, "illenium-5-1-2")
+start({ starting = true, ready = false })
+has(run("backups"), "not ready")
 
 -- Opening by hand, also when wardlock could not start.
 start({ starting = true, ready = false })
