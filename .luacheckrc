@@ -22,4 +22,11 @@ files["illenium"] = {
     TriggerClientEvent = {}, TriggerEvent = {},
   },
 }
+-- This one runs inside qb-clothing, and replaces the functions that register its events.
+files["qb-clothing"] = {
+  read_globals = {
+    AddEventHandler = {}, CreateThread = {}, GetConvar = {}, GetGameTimer = {}, TriggerClientEvent = {}, Wait = {},
+    exports = { other_fields = true }, json = { other_fields = true }, source = {},
+  },
+}
 files["config.lua"] = { globals = { "Config" } }

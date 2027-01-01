@@ -1,6 +1,6 @@
 # Migration
 
-`server/correction.lua` moves the saved clothes from the list they were saved with to the current one, with a dry run and a report. It covers illenium-appearance 5.x and 6.x, and qb-clothing. The server only runs it on illenium-appearance: [qb-clothing](qb-clothing.md#what-is-not-covered) still needs the block of its saves (#2). `server/automatic.lua` runs it by itself, see [Automatic correction](#automatic-correction). The [commands](commands.md) run it by hand.
+`server/correction.lua` moves the saved clothes from the list they were saved with to the current one, with a dry run and a report. It covers illenium-appearance 5.x and 6.x, and qb-clothing. The server only runs it on illenium-appearance: [qb-clothing](qb-clothing.md#what-is-not-covered) is not connected yet. `server/automatic.lua` runs it by itself, see [Automatic correction](#automatic-correction). The [commands](commands.md) run it by hand.
 
 ## Which list the clothes belong to
 

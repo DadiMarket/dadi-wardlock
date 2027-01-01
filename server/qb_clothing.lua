@@ -105,6 +105,24 @@ function QbClothing.convert(text, model, convert, json)
   return { text = changed and json.encode(value) or nil, garments = garments, ped = ped }
 end
 
+-- Returns the clothes as Saves.canSave reads them: { model, components, props }. Without clothes that can be read,
+-- `components` is nil.
+function QbClothing.clothes(skin, model)
+  local result = { model = pedOf(model) or "" }
+  if not isSkin(skin) then return result end
+  result.components, result.props = {}, {}
+  for _, info in ipairs(GARMENTS) do
+    local item = skin[info.name]
+    if item ~= nil then
+      local number = type(item) == "table" and math.tointeger(tonumber(item.item)) or nil
+      if info.kind == "prop" and number == 0 then number = -1 end -- nothing, see convertGarment
+      local list = result[info.kind .. "s"]
+      list[#list + 1] = { [info.kind .. "_id"] = info.slot, drawable = number }
+    end
+  end
+  return result
+end
+
 -- The same as Illenium.system. qb-clothing only saves numbers and has one format, the one of its version 1.
 QbClothing.VERSION = 1
 function QbClothing.system()
