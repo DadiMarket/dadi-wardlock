@@ -202,10 +202,10 @@ local function count(work, record, result, kept)
   end
 end
 
--- Converts one record. Returns the columns to write and the garments that keep their number, or nil and the reason
--- if a column does not fit.
+-- Converts one record. Returns its columns and the garments that keep their number, or nil and the reason if a column
+-- does not fit. If one changes, it returns them all, because the copies must have the whole record. If not, none.
 local function convertRecord(work, info, row, record)
-  local changes, kept = {}, {}
+  local columns, kept, changed = {}, {}, false
   for _, column in ipairs(info.columns) do
     local text = row[column.name]
     local result
@@ -216,14 +216,16 @@ local function convertRecord(work, info, row, record)
         work.convert, work.json)
     end
     count(work, record, result, kept)
-    if result.text and result.text ~= text then
-      if column.size and #result.text > column.size then
+    local to = result.text or text
+    if to ~= text then
+      changed = true
+      if column.size and #to > column.size then
         return nil, ("`%s` is too small for the new text"):format(column.name)
       end
-      changes[#changes + 1] = { name = column.name, from = text, to = result.text }
     end
+    columns[#columns + 1] = { name = column.name, from = text, to = to }
   end
-  return changes, kept
+  return changed and columns or {}, kept
 end
 
 local function correctTable(work, info)
