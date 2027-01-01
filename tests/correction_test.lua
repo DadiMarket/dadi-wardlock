@@ -231,6 +231,16 @@ same(find("player_outfits", 1).components, jacket(432))
 same(find("playerskins", 1).skin, skin(432))
 same(find("player_outfits", 2).components, jacket(3))
 same(find("player_outfits", 3).components, jacket(900), "what is not found keeps its value")
+-- The copy has the whole record, so undoing sees what a player saved later in a column that did not change.
+for _, copy in ipairs(world.copies) do
+  if copy.table == "player_outfits" then
+    same(copy.record, "1")
+    same(#copy.columns, 2)
+    same(copy.columns[2].name, "props")
+    same(copy.columns[2].from, "[]")
+    same(copy.columns[2].to, "[]")
+  end
+end
 same(#report.list, 2)
 same(report.list[1].group, "converted")
 same(report.list[1].ped, M)

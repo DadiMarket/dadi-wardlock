@@ -26,7 +26,7 @@ db = {
     end
     local row = find(values[1])
     if sql:find("SELECT COUNT", 1, true) then
-      return { { total = sql:find("IS NULL", 1, true) and (row.marked or 0) or #row.copies } }
+      return { { total = #row.copies + (row.marked or 0), changed = #row.copies } }
     end
     local rows = {}
     for i, record in ipairs(row.copies) do
@@ -50,7 +50,7 @@ db = {
     same(#queries, 3, "restore, delete the copies and delete the kept garments")
     for _, item in ipairs(queries) do same(select(2, item.query:gsub("?", "")), #item.values) end
     assert(queries[1].query:find("^UPDATE `users` t .*SET t.`skin` = b1.`original`, t.`hair` = b2.`original`"))
-    assert(queries[2].query:find("^DELETE b1, b2 FROM `users` t .*BINARY t.`skin` <=> BINARY b1.`original`"))
+    assert(queries[2].query:find("^DELETE b1, b2 FROM `users` t .*t.`skin` USING utf8mb4%) <=> .*b1.`original`"))
     assert(queries[3].query:find("NOT EXISTS", 1, true))
     steps[#steps + 1] = "restore " .. queries[3].values[3]
     return world.fail ~= queries[3].values[3]
