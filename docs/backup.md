@@ -70,7 +70,7 @@ One row for each column that changed.
 | `changed` | `LONGTEXT` | The value that wardlock wrote |
 | `created_at` | `TIMESTAMP` | When it was copied |
 
-`run`, `table_name`, `record` and `column_name` are unique together. The table uses `utf8mb4_bin`, and the values are compared with `BINARY`, so a difference in capital letters or accents counts as a change.
+`run`, `table_name`, `record` and `column_name` are unique together. The table uses `utf8mb4_bin`, and the values are compared byte by byte, so a difference in capital letters or accents counts as a change. Before that, both sides are converted to `utf8mb4`, because illenium-appearance creates `playerskins` with `latin1`, where the same accent has other bytes.
 
 ## How a change is written
 
