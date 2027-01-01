@@ -43,6 +43,7 @@ Wardlock.Correction = {
     return report, reason
   end,
   pausedPlayers = function() return { "XYZ" } end,
+  system = function(version) return { numbers = version == 6 and 5 or version } end,
 }
 local function start(answers, version)
   world = { version = version or 5, runs = 0, out = {}, events = 0, waited = 0, answers = answers, paused = {},

@@ -170,6 +170,8 @@ result = Qb.convert(Json.encode(skin()), HASH_F, function(...) return converter:
 same(result.text, want, "with the real converter")
 
 same(Qb.tables(), {
-  { name = "playerskins", key = "id", model = "model", columns = { { name = "skin", part = "skin" } } },
-  { name = "player_outfits", key = "id", model = "model", columns = { { name = "skin", part = "skin" } } },
+  { name = "playerskins", key = "id", owner = "citizenid", model = "model",
+    columns = { { name = "skin", part = "skin" } } },
+  { name = "player_outfits", key = "id", owner = "citizenid", model = "model",
+    columns = { { name = "skin", part = "skin" } } },
 })

@@ -1,13 +1,16 @@
 # Migration
 
-`server/correction.lua` moves the saved clothes of illenium-appearance from the list they were saved with to the current one, with a dry run and a report. `server/automatic.lua` runs it by itself, see [Automatic correction](#automatic-correction). The [commands](commands.md) run it by hand.
+`server/correction.lua` moves the saved clothes from the list they were saved with to the current one, with a dry run and a report. It covers illenium-appearance 5.x and 6.x, and qb-clothing. The server only runs it on illenium-appearance: [qb-clothing](qb-clothing.md#what-is-not-covered) still needs the block of its saves (#2). `server/automatic.lua` runs it by itself, see [Automatic correction](#automatic-correction). The [commands](commands.md) run it by hand.
 
 ## Which list the clothes belong to
 
-| Version | List of the saved numbers |
+| Clothing system | List of the saved numbers |
 | --- | --- |
-| 5.x | The one of the last finished migration, or list 1 if there was none |
-| 6.x | The clothes with a collection already say which garment they are. The ones without it are from before 6.x, so their list is the same as on 5.x |
+| illenium-appearance 5.x | The one of the last finished migration, or list 1 if there was none |
+| illenium-appearance 6.x | The clothes with a collection already say which garment they are. The ones without it are from before 6.x, so their list is the same as on 5.x |
+| qb-clothing | The one of its own last finished migration, or list 1 if there was none. Everything that this document says of 5.x is also true for it |
+
+The runs of illenium-appearance and of qb-clothing do not share their state. **Limit:** wardlock does not know if a server changed from one to the other.
 
 A garment that could not be converted keeps its number, which is still of the list it was in. The next migrations remember it, in `wardlock_kept_garments`: if its pack comes back, it is the same garment again, although another pack had that number in the meantime. This stops when the saved number changes. **Limit:** if a player chooses, in the same outfit and slot, a garment that has exactly that number, wardlock still takes it as the old one.
 
@@ -43,10 +46,11 @@ local report, reason = Wardlock.Correction.run(deps, { version = 5, dryRun = tru
 | --- | --- |
 | `Correction.setup(db)` | Creates its tables if they do not exist. `Backup.setup(db)` is also needed |
 | `Correction.pending(db, version, current)` | What is left to migrate, or `nil`: `{ run, version, from, to, base, interrupted }`. `base` is the run that left the clothes in `from`, and `interrupted` has the later ones that did not finish |
-| `Correction.pausedPlayers(db, registry)` | The IDs that illenium-appearance 5.x uses for the players who have saved garments of the packs that are paused now |
+| `Correction.system(version)` | What the migration needs to know of a clothing system: its tables, its conversion and its checks of columns. To add one, give it a version that no other has |
+| `Correction.pausedPlayers(db, registry, version)` | The IDs that the clothing system uses for the players who have saved garments of the packs that are paused now |
 | `Correction.run(deps, options)` | Migrates, or only makes the report with `dryRun`. It waits for the database, so it runs in a thread. Returns the report, or `nil` and the reason |
 
-`deps` has `db` (`Wardlock.Database`), `registry`, `json` (the one of FiveM) and `configErrors` (the result of `Wardlock.checkConfig`). `options.version` is 5 or 6.
+`deps` has `db` (`Wardlock.Database`), `registry`, `json` (the one of FiveM) and `configErrors` (the result of `Wardlock.checkConfig`). `options.version` is 5 or 6 for illenium-appearance, and `QbClothing.VERSION`, which is 1, for qb-clothing.
 
 It changes nothing, and gives the reason, when:
 
@@ -85,8 +89,8 @@ A `missing` garment was in the old list and is not in the current one. A `paused
 | Column | Type | Content |
 | --- | --- | --- |
 | `id` | `INT UNSIGNED` | Order |
-| `run` | `VARCHAR(64)` | Name of the run, also in `wardlock_backups`: `illenium-<version>-<from>-<to>` |
-| `version` | `TINYINT UNSIGNED` | 5 or 6 |
+| `run` | `VARCHAR(64)` | Name of the run, also in `wardlock_backups`: `illenium-<version>-<from>-<to>` or `qb-clothing-1-<from>-<to>` |
+| `version` | `TINYINT UNSIGNED` | 5 or 6 for illenium-appearance, 1 for qb-clothing |
 | `from_list`, `to_list` | `INT UNSIGNED` | The two lists |
 | `started_at`, `finished_at` | `TIMESTAMP` | `finished_at` is `NULL` until it ends |
 

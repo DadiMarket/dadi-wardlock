@@ -44,6 +44,7 @@ An object with one entry for each part, the same in both tables:
 `server/qb_clothing.lua` turns the saved text of a column into its new text. It does not read or write the database, and it receives the converter and the JSON functions.
 
 - `QbClothing.tables()`: the tables and columns, in the same form as `Illenium.tables`.
+- `QbClothing.system()`: what the [migration](correction.md) needs to use this adapter.
 - `QbClothing.convert(text, model, convert, json)`: the new text of a column, or nothing if there is nothing to write, and what happened with each garment. The result is the same as the one of `Illenium.convert`.
 
 What changes:
@@ -55,6 +56,6 @@ What changes:
 
 ## What is not covered
 
-- **Migration.** The [migration](correction.md) only reads illenium-appearance. Using this adapter is #3.
+- **Running the migration on a server.** The [migration](correction.md) and the undo work with the tables of qb-clothing, but the server does not run them yet: without the block of saves (#2), old numbers could be saved during them.
 - **Saves during the correction.** Each client keeps its clothes in memory (`skinData`) and saves all of them. A player who was connected before the correction, or who saves between a change of the clothing and the correction, writes the old numbers again. The [block of saves](illenium-appearance.md#blocking-saves-on-5x) only exists for illenium-appearance 5.x. The one for qb-clothing is #2.
 - **Job outfits.** They are written by hand in `Config.Outfits` of its `config.lua`, as global numbers.

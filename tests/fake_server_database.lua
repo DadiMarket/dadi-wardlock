@@ -262,7 +262,7 @@ return function()
     unknown(sql)
   end
 
-  local function selectCorrections(sql)
+  local function selectCorrections(sql, values)
     local all = tables.wardlock_corrections
     if sql == "SELECT `run`, `version`, `to_list`, `finished_at` IS NOT NULL AS `finished` "
       .. "FROM `wardlock_corrections` ORDER BY `id`" then
@@ -272,10 +272,10 @@ return function()
       end
       return rows
     end
-    if sql == "SELECT `run` FROM `wardlock_corrections` WHERE `version` = 5 AND `finished_at` IS NOT NULL "
+    if sql == "SELECT `run` FROM `wardlock_corrections` WHERE `version` = ? AND `finished_at` IS NOT NULL "
       .. "ORDER BY `id` DESC LIMIT 1" then
       for i = #all, 1, -1 do
-        if all[i].version == 5 and all[i].finished then return { { run = all[i].run } } end
+        if all[i].version == values[1] and all[i].finished then return { { run = all[i].run } } end
       end
       return {}
     end
@@ -465,7 +465,7 @@ return function()
     local name = sql:match("FROM `([%w_]+)`")
     if name and name:find("^wardlock_") then
       assert(db.created[name], "the table was not created: " .. name)
-      if name == "wardlock_corrections" then return selectCorrections(sql) end
+      if name == "wardlock_corrections" then return selectCorrections(sql, values) end
       if name == "wardlock_kept_garments" then return selectKept(sql, values) end
       if name == "wardlock_backups" then
         if sql:find("^SELECT DISTINCT `record`") then return selectByRecord(name, sql, values) end

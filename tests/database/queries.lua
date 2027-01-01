@@ -1,6 +1,7 @@
 -- Runs the modules of server/ on a real database. run.mjs starts it, and answers each query that it writes.
 for _, file in ipairs({ "shared/clothing_list.lua", "server/clothing_list.lua", "server/packs.lua",
-  "server/registry.lua", "server/converter.lua", "server/illenium.lua", "server/backup.lua", "server/correction.lua",
+  "server/registry.lua", "server/converter.lua", "server/illenium.lua", "server/qb_clothing.lua", "server/backup.lua",
+  "server/correction.lua",
   "server/undo.lua", "server/automatic.lua", "server/saves.lua" }) do dofile(file) end
 
 local List, Saves = Wardlock.ClothingList, Wardlock.Saves
@@ -71,8 +72,16 @@ function H.same(got, want, name)
 end
 local same = H.same
 
--- Empty tables of illenium-appearance and of wardlock, and the saves as after a restart.
+-- The clothing system of the tables: 5 or 6 for illenium-appearance, and QB for qb-clothing.
+local QB = Wardlock.QbClothing.VERSION
+H.version = 5
+-- qb-clothing only has two of the tables, and all the clothes of a record in one column.
+local function isQb() return H.version == QB end
+function H.has(tableName) return not isQb() or tableName == "playerskins" or tableName == "player_outfits" end
+
+-- Empty tables of the clothing system and of wardlock, and the saves as after a restart.
 function H.reset(version)
+  H.version = version
   call(('{"kind":"reset","version":%d}'):format(version))
   Wardlock.Backup.setup(db)
   Wardlock.Correction.setup(db)
@@ -131,7 +140,7 @@ local SKINS = { playerskins = true, users = true }
 function H.record(packs, tableName, id, worn, model)
   local record = { table = tableName, id = id, model = model or M, items = {} }
   for kind, garment in pairs(worn) do
-    if kind ~= "hair" or SKINS[tableName] then
+    if kind ~= "hair" or SKINS[tableName] or isQb() then
       record.items[kind] = { pack = garment[1], index = garment[2],
         number = assert(H.number(packs, garment[1], kind, garment[2])) }
     end
@@ -159,11 +168,22 @@ local function entry(item, id, slot, collection)
   return value
 end
 
+-- The clothes as qb-clothing saves them: the face is there too, and it must not change.
+local QB_NAMES = { jacket = "torso2", hat = "hat", hair = "hair" }
+local function qbSkin(items)
+  local skin = { face = { item = 401, texture = 0, defaultItem = 0, defaultTexture = 0 } }
+  for kind, item in pairs(items) do
+    skin[QB_NAMES[kind]] = { item = item.number, texture = 0, defaultItem = 0, defaultTexture = 0 }
+  end
+  return { skin = Json.encode(skin) }
+end
+
 -- The texts of the columns of a record, as the database must have them. `six(kind, item)` says which garments have
 -- their collection saved, as on illenium-appearance 6.x.
 function H.columns(record, six)
   if record.raw then return record.raw end
   local items = record.items
+  if isQb() then return qbSkin(items) end
   local freemode = record.model == M or record.model == F
   local function has(kind) return six and freemode and six(kind, items[kind]) end
   local components = items.jacket and { entry(items.jacket, "component_id", 11, has("jacket")) } or {}
@@ -183,14 +203,19 @@ local KEY = { playerskins = "id", users = "identifier", player_outfits = "id", m
   starter_outfits = "id" }
 local COLUMNS = { playerskins = { "skin" }, users = { "skin" }, player_outfits = { "components", "props" },
   management_outfits = { "components", "props" }, starter_outfits = { "components", "props" } }
+local function columnsOf(name) return isQb() and { "skin" } or COLUMNS[name] end
+-- qb-clothing saves the hash of the ped.
+local HASHES = { [M] = "1885233650", [F] = "-1667301416" }
+local function modelOf(record) return isQb() and (HASHES[record.model] or "-1") or record.model end
 local EXTRA = {
-  playerskins = function(r) return { citizenid = r.owner or ("citizen" .. r.id), model = r.model } end,
+  playerskins = function(r) return { citizenid = r.owner or ("citizen" .. r.id), model = modelOf(r) } end,
   users = function() return {} end,
   player_outfits = function(r)
-    return { citizenid = r.owner or ("citizen" .. r.id), outfitname = "outfit" .. r.id, model = r.model }
+    return { citizenid = r.owner or ("citizen" .. r.id), outfitname = "outfit" .. r.id, model = modelOf(r),
+      outfitId = isQb() and "outfit-" .. r.id or nil }
   end,
-  management_outfits = function(r) return { job_name = "police", type = "Job", model = r.model } end,
-  starter_outfits = function(r) return { name = "starter" .. r.id, gender = "male", model = r.model } end,
+  management_outfits = function(r) return { job_name = "police", type = "Job", model = modelOf(r) } end,
+  starter_outfits = function(r) return { name = "starter" .. r.id, gender = "male", model = modelOf(r) } end,
 }
 
 function H.insert(records)
@@ -204,7 +229,7 @@ function H.insert(records)
   for _, name in ipairs(names) do
     local columns, marks, values = { KEY[name] }, {}, {}
     for column in pairs(EXTRA[name](byTable[name][1])) do columns[#columns + 1] = column end
-    for _, column in ipairs(COLUMNS[name]) do columns[#columns + 1] = column end
+    for _, column in ipairs(columnsOf(name)) do columns[#columns + 1] = column end
     for _, record in ipairs(byTable[name]) do
       local row, texts = EXTRA[name](record), H.columns(record)
       row[KEY[name]] = record.id
@@ -221,7 +246,7 @@ end
 function H.save(record, six)
   local sets, values = {}, {}
   local texts = H.columns(record, six)
-  for _, column in ipairs(COLUMNS[record.table]) do
+  for _, column in ipairs(columnsOf(record.table)) do
     sets[#sets + 1], values[#values + 1] = ("`%s` = ?"):format(column), texts[column]
   end
   values[#values + 1] = record.id
@@ -237,7 +262,7 @@ function H.read(records)
   end
   for _, name in ipairs(names) do
     for _, row in ipairs(db.query(("SELECT `%s` AS `key`, `%s` FROM `%s`"):format(KEY[name],
-      table.concat(COLUMNS[name], "`, `"), name))) do
+      table.concat(columnsOf(name), "`, `"), name))) do
       local id = name .. " " .. row.key
       row.key = nil
       result[id], total = row, total + 1
@@ -279,7 +304,7 @@ function H.count(sql, values) return db.query(sql, values)[1].total end
 
 function H.correct(registry, options, database)
   options = options or {}
-  options.version = options.version or 5
+  options.version = options.version or H.version
   return Wardlock.Correction.run({ db = database or db, registry = registry, json = Json, configErrors = {} }, options)
 end
 
@@ -296,7 +321,7 @@ function H.automatic(registry)
   local messages = {}
   local automatic = Wardlock.Automatic.new({
     db = db, registry = registry, json = Json, saves = Saves,
-    version = function() return 5 end, corrected = function() end, wait = function() end,
+    version = function() return H.version end, corrected = function() end, wait = function() end,
     log = function(message) messages[#messages + 1] = message end,
   })
   automatic.messages = messages
@@ -362,10 +387,14 @@ local gone = { "gone", jacket = 10, hat = 2 }
 local added = { "added", jacket = 5, hat = 3, hair = 2 }
 local BEFORE, AFTER = { base, main, gone }, { base, added, main }
 
--- Records in every table of 5.x: jackets of `main` and the base game, one removed garment, and two that are skipped.
-local function wardrobe(outfits)
+-- Records in every table of the clothing system: jackets of `main` and the base game, one removed garment, and two that
+-- are skipped.
+local function wardrobe(outfits, version)
+  H.version = version
   local records = {}
-  local function add(...) records[#records + 1] = H.record(BEFORE, ...) end
+  local function add(name, ...)
+    if H.has(name) then records[#records + 1] = H.record(BEFORE, name, ...) end
+  end
   for i = 1, outfits do
     add("player_outfits", i, { jacket = i % 7 == 0 and { "", i % 400 } or { "main", i % 40 },
       hat = { "main", i % 8 } })
@@ -378,7 +407,7 @@ local function wardrobe(outfits)
   for i = 1, 2 do add("users", "char" .. i .. ":abc", { jacket = { "main", 20 + i }, hair = { "main", 1 } }) end
   add("player_outfits", outfits + 1, { jacket = { "gone", 2 }, hat = { "gone", 1 } })
   add("player_outfits", outfits + 2, { jacket = { "main", 1 } })
-  records[#records].raw = { components = "broken", props = "[]" }
+  records[#records].raw = isQb() and { skin = "broken" } or { components = "broken", props = "[]" }
   add("player_outfits", outfits + 3, { jacket = { "main", 1 } }, "a_m_y_beach_01")
   return records
 end
@@ -390,7 +419,7 @@ local function settledAll(records, packs)
 end
 
 local function corrected(records)
-  local registry = H.reset(5)
+  local registry = H.reset(H.version)
   H.register(registry, BEFORE)
   H.register(registry, AFTER)
   H.insert(records)
@@ -413,8 +442,8 @@ local function state()
 end
 
 -- 2. A correction.
-local function correctionScenario()
-  local records = wardrobe(120)
+local function correctionScenario(version)
+  local records = wardrobe(120, version)
   local registry = corrected(records)
   local want = settledAll(records, AFTER)
   local changed, converted = 0, 0
@@ -458,13 +487,15 @@ local function correctionScenario()
 end
 
 -- 3. A server that stops in the middle, and a transaction that fails.
-local function interruptionScenario()
-  local records = wardrobe(105)
+local function interruptionScenario(version)
+  local records = wardrobe(105, version)
   local registry = corrected(records)
   local want = settledAll(records, AFTER)
   local function restore()
     for _, name in ipairs({ "playerskins", "users", "player_outfits", "management_outfits", "wardlock_backups",
-      "wardlock_kept_garments", "wardlock_corrections" }) do db.update("DELETE FROM `" .. name .. "`") end
+      "wardlock_kept_garments", "wardlock_corrections" }) do
+      if name:find("wardlock_", 1, true) or H.has(name) then db.update("DELETE FROM `" .. name .. "`") end
+    end
     H.insert(records)
   end
 
@@ -525,7 +556,8 @@ local function interruptionScenario()
 end
 
 -- 4. A paused pack.
-local function pausedScenario()
+local function pausedScenario(version)
+  H.version = version
   local paused = { "p", jacket = 4, hat = 2, hair = 2 }
   local grown = { "p", jacket = 5, hat = 3, hair = 3 }
   local other = { "other", jacket = 6, hat = 2, hair = 2 }
@@ -538,6 +570,7 @@ local function pausedScenario()
     owners[#owners + 1] = "citizen" .. i
   end
   local function add(tableName, id, worn, owner)
+    if not H.has(tableName) then return end
     records[#records + 1] = H.record(first, tableName, id, worn)
     if owner then owners[#owners + 1] = owner end
   end
@@ -547,7 +580,7 @@ local function pausedScenario()
   add("player_outfits", 501, { jacket = { "other", 2 }, hat = { "other", 1 } })
   add("management_outfits", 1, { jacket = { "p", 3 } })
 
-  local registry = H.reset(5)
+  local registry = H.reset(version)
   Wardlock.registry = registry -- Saves reads it, as server/main.lua sets it
   H.register(registry, first)
   H.insert(records)
@@ -568,7 +601,7 @@ local function pausedScenario()
   end
   H.compare(want, "with a paused pack")
   assert(H.count("SELECT COUNT(*) AS `total` FROM `wardlock_kept_garments`") > 500)
-  local players = Wardlock.Correction.pausedPlayers(db, registry)
+  local players = Wardlock.Correction.pausedPlayers(db, registry, version)
   table.sort(players)
   table.sort(owners)
   same(table.concat(players, " "), table.concat(owners, " "), "the players with paused clothes")
@@ -585,13 +618,14 @@ local function pausedScenario()
   assert(registry:confirm(F, "p"))
   automatic:run()
   H.compare(settledAll(records, second), "after the pack was confirmed")
-  same(#Wardlock.Correction.pausedPlayers(db, registry), 0, "players after the confirmation")
+  same(#Wardlock.Correction.pausedPlayers(db, registry, version), 0, "players after the confirmation")
   same(canSave("citizen1", "p"), true, "saving after the confirmation")
   ok(("paused pack: %d owners block their saves, and their clothes move after confirm"):format(#owners))
 end
 
 -- 5. A pack that is removed and comes back, while another one has its numbers.
-local function returnScenario()
+local function returnScenario(version)
+  H.version = version
   local first = { base, gone, main }
   local without = { base, main, { "new", jacket = 10, hat = 2 } }
   local back = { base, { "new", jacket = 10, hat = 2 }, main, gone }
@@ -600,7 +634,7 @@ local function returnScenario()
     records[#records + 1] = H.record(first, "player_outfits", i, { jacket = { "gone", i }, hat = { "gone", i % 2 } })
     records[#records + 1] = H.record(first, "playerskins", i, { jacket = { "main", i }, hat = { "main", i % 8 } })
   end
-  local registry = H.reset(5)
+  local registry = H.reset(version)
   H.register(registry, first)
   H.insert(records)
   H.register(registry, without)
@@ -616,7 +650,7 @@ end
 
 -- 6. illenium-appearance 6.x.
 local function sixScenario()
-  local records = wardrobe(10)
+  local records = wardrobe(10, 5)
   local registry = corrected(records)
   H.finished(registry)
   local want = settledAll(records, AFTER)
@@ -656,8 +690,8 @@ local function sixScenario()
 end
 
 -- 7. A player saves between the read and the write.
-local function backupScenario()
-  local records = wardrobe(5)
+local function backupScenario(version)
+  local records = wardrobe(5, version)
   local registry = corrected(records)
   local player = H.record(BEFORE, "player_outfits", 2, { jacket = { "main", 30 }, hat = { "", 4 } })
   local racing = H.flaky()
@@ -686,8 +720,8 @@ local function backupScenario()
 end
 
 -- 8. Undo.
-local function undoScenario()
-  local records = wardrobe(510) -- more than one page of the undo (500)
+local function undoScenario(version)
+  local records = wardrobe(510, version) -- more than one page of the undo (500)
   local registry = corrected(records)
   local automatic = H.automatic(registry)
   automatic:run()
@@ -740,6 +774,7 @@ end
 
 -- 9. Text that is not ASCII: `playerskins` is latin1 and the other tables are utf8mb4.
 local function accentScenario()
+  H.version = 5
   local LABEL = "Le\u{F3}n \u{D1}and\u{FA} \u{20AC}"
   -- The same record, with a label in each garment: `raw` are the texts that the database must have.
   local function labelled(record, six)
@@ -833,8 +868,8 @@ local function laterSaveScenario()
 end
 
 -- The copies of old corrections are deleted, and the last one can still be undone.
-local function oldCopiesScenario()
-  local records = wardrobe(20)
+local function oldCopiesScenario(version)
+  local records = wardrobe(20, version)
   local registry = corrected(records)
   local automatic = H.automatic(registry)
   automatic:run() -- to list 2
@@ -880,11 +915,12 @@ end
 
 -- An interrupted correction says which list its records belong to. Its copies can only go after the ones of the next
 -- correction: if that one could be undone without them, these garments would be taken as others.
-local function copiesOrderScenario()
+local function copiesOrderScenario(version)
+  H.version = version
   local pad = function(name) return { name, jacket = 7, hat = 2, hair = 2 } end
   local lists = { { base, main }, { base, pad("x"), main }, { base, pad("x"), pad("y"), main },
     { base, pad("x"), pad("y"), pad("z"), main } }
-  local registry = H.reset(5)
+  local registry = H.reset(version)
   H.register(registry, lists[1])
   local records = {}
   for i = 1, 6 do records[i] = H.record(lists[1], "player_outfits", i, { jacket = { "main", i } }) end
@@ -911,22 +947,23 @@ local function copiesOrderScenario()
 end
 
 -- After the correction, a player chooses the garment that now has the number of before, so the text is the same one.
-local function sameTextScenario()
+local function sameTextScenario(version)
+  H.version = version
   local before = { { "", jacket = 400, hat = 10 }, { "main", jacket = 20, hat = 8 } }
   local after = { before[1], { "added", jacket = 5, hat = 3 }, before[2] }
-  local registry = H.reset(5)
+  local registry = H.reset(version)
   H.register(registry, before)
   local records = {}
   for i = 1, 2 do
     records[i] = H.record(before, "player_outfits", i, { jacket = { "main", 1 }, hat = { "", 2 } })
   end
   H.insert(records)
-  H.finished(registry, { version = 5 })
+  H.finished(registry)
   H.register(registry, after)
   local automatic = H.automatic(registry)
   automatic:run()
   local player = H.record(after, "player_outfits", 1, { jacket = { "added", 1 }, hat = { "", 2 } })
-  same(H.columns(player).components, H.columns(records[1]).components, "the text of before")
+  assert(H.matches(H.columns(player), records[1]), "the text of before")
   H.save(player)
 
   local run = Wardlock.Undo.list(db)[1].run
@@ -945,19 +982,45 @@ local function sameTextScenario()
   ok("same text: a garment saved later with the number of before is not taken as the old one")
 end
 
+-- qb-clothing saves the current clothes by deleting the row and inserting another one, so their `id` changes.
+local function newRowScenario()
+  H.version = QB
+  local records = { H.record(BEFORE, "playerskins", 1, { jacket = { "main", 5 }, hat = { "main", 2 } }),
+    H.record(BEFORE, "playerskins", 2, { jacket = { "main", 6 }, hat = { "main", 3 } }) }
+  local registry = corrected(records)
+  local automatic = H.automatic(registry)
+  automatic:run()
+  local player = H.record(AFTER, "playerskins", 3, { jacket = { "added", 1 }, hat = { "main", 2 } })
+  player.owner = "citizen1"
+  db.update("DELETE FROM `playerskins` WHERE `citizenid` = ?", { "citizen1" })
+  H.insert({ player })
+  local result = assert(automatic:undo(Wardlock.Undo.list(db)[1].run))
+  same(result.restored, 1, "records that nobody saved later")
+  H.compare({ player, records[2] }, "after the undo")
+  automatic:run()
+  H.compare({ player, H.settled(records[2], AFTER) }, "corrected again")
+  ok("new row: clothes that were saved again with another id are not changed by the undo or the next correction")
+end
+
 registryScenario()
-correctionScenario()
-interruptionScenario()
-pausedScenario()
-returnScenario()
+-- qb-clothing only saves numbers, like 5.x, so it passes the same tests.
+for _, version in ipairs({ 5, QB }) do
+  io.stderr:write(version == QB and "qb-clothing" or "illenium-appearance 5.x", "\n")
+  correctionScenario(version)
+  interruptionScenario(version)
+  pausedScenario(version)
+  returnScenario(version)
+  backupScenario(version)
+  undoScenario(version)
+  sameTextScenario(version)
+  oldCopiesScenario(version)
+  copiesOrderScenario(version)
+end
+newRowScenario()
 sixScenario()
-backupScenario()
-undoScenario()
 accentScenario()
 laterSaveScenario()
-oldCopiesScenario()
-copiesOrderScenario()
-sameTextScenario()
 
 -- 10. Random changes.
-dofile("tests/database/random.lua")(H, ok)
+local random = dofile("tests/database/random.lua")
+for _, version in ipairs({ 5, QB }) do random(H, ok, version) end

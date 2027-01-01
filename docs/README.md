@@ -18,6 +18,6 @@
 | [Presets](presets.md) | Job outfits, exports for other resources, and the list of each preset |
 | [Configuration numbers report](config-report.md) | The numbers of the blacklist and the whitelist that must be fixed |
 
-These documents describe the current version. Some parts are not built yet and come in later versions: finding garments by the fingerprints of their files (#4), correcting the clothes of qb-clothing (#2, #3), and correcting the clothes of esx_skin / skinchanger (#51). The [features](../README.md#features) say what it does today. **To be verified** marks what nobody has tested on a real server. When it is tested, the result replaces the mark.
+These documents describe the current version. Some parts are not built yet and come in later versions: finding garments by the fingerprints of their files (#4), correcting the clothes of qb-clothing on a server (#2), and correcting the clothes of esx_skin / skinchanger (#51). The [features](../README.md#features) say what it does today. **To be verified** marks what nobody has tested on a real server. When it is tested, the result replaces the mark.
 
 Each decision has the number of its issue, where the reasons are. `archive #N` is an issue or a pull request of the private repository where the project started, which only the team can read.

@@ -28,11 +28,13 @@ local GARMENTS = {
 -- qb-clothing saves the hash of the ped, not its name. These are the hashes without sign.
 local HASHES = { [1885233650] = "mp_m_freemode_01", [2627665880] = "mp_f_freemode_01" }
 
--- Returns the tables with clothes. `model` is the column with the ped.
+-- Returns the tables with clothes. `model` is the column with the ped, and `owner` the one with the player.
 function QbClothing.tables()
   return {
-    { name = "playerskins", key = "id", model = "model", columns = { { name = "skin", part = "skin" } } },
-    { name = "player_outfits", key = "id", model = "model", columns = { { name = "skin", part = "skin" } } },
+    { name = "playerskins", key = "id", owner = "citizenid", model = "model",
+      columns = { { name = "skin", part = "skin" } } },
+    { name = "player_outfits", key = "id", owner = "citizenid", model = "model",
+      columns = { { name = "skin", part = "skin" } } },
   }
 end
 
@@ -101,4 +103,15 @@ function QbClothing.convert(text, model, convert, json)
     end
   end
   return { text = changed and json.encode(value) or nil, garments = garments, ped = ped }
+end
+
+-- The same as Illenium.system. qb-clothing only saves numbers and has one format, the one of its version 1.
+QbClothing.VERSION = 1
+function QbClothing.system()
+  return {
+    version = QbClothing.VERSION, numbers = QbClothing.VERSION, name = "qb-clothing-" .. QbClothing.VERSION,
+    tables = QbClothing.tables,
+    narrowColumns = function() return {} end,
+    convert = function(_, ...) return QbClothing.convert(...) end,
+  }
 end
