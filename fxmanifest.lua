@@ -17,6 +17,7 @@ server_scripts {
   'server/converter.lua',
   'server/correction.lua', 'server/fingerprint.lua', 'server/illenium.lua', 'server/list_requests.lua',
   'server/qb_clothing.lua', 'server/registry.lua', 'server/saves.lua', 'server/scanner.lua',
+  'server/skinchanger.lua',
   'server/undo.lua',
   'server/main.lua',
 }
