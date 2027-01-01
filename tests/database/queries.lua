@@ -867,6 +867,35 @@ local function laterSaveScenario()
   ok("later save: a record saved after the correction keeps all its garments, also if a column was empty")
 end
 
+-- A pack was replaced, and the player chose a garment of the new one that has the same number. The next correction must
+-- read it with the list of now, and the outfit that nobody saved keeps its old number.
+local function chosenAgainScenario()
+  H.version = 5
+  local game = { "", jacket = 400, hat = 10 }
+  local old = { game, { "main", jacket = 20, hat = 8 } }
+  local replaced = { game, { "new", jacket = 20, hat = 8 } }
+  local later = { game, { "added", jacket = 5, hat = 3 }, { "new", jacket = 20, hat = 8 } }
+  local function outfit(packs, id, pack) return H.record(packs, "player_outfits", id, { jacket = { pack, 1 } }) end
+  local registry = H.reset(5)
+  H.register(registry, old)
+  local records = { outfit(old, 1, "main"), outfit(old, 2, "main") }
+  H.insert(records)
+  H.finished(registry, { version = 5 })
+  H.register(registry, replaced)
+  local automatic = H.automatic(registry)
+  automatic:run()
+  H.compare(records, "without their pack, they keep the number")
+  local player = outfit(replaced, 1, "new")
+  same(H.columns(player).components, H.columns(records[1]).components, "the same number")
+  H.save(player)
+  same(Wardlock.Correction.saved(db, "player_outfits", 1), 1, "garments that are forgotten")
+  same(Wardlock.Correction.saved(db, "player_outfits", 1), 0, "the second time")
+  H.register(registry, later)
+  automatic:run()
+  H.compare({ outfit(later, 1, "new"), records[2] }, "after the next correction")
+  ok("chosen again: a garment with the number of a removed one is corrected as the new one")
+end
+
 -- The copies of old corrections are deleted, and the last one can still be undone.
 local function oldCopiesScenario(version)
   local records = wardrobe(20, version)
@@ -1020,6 +1049,7 @@ newRowScenario()
 sixScenario()
 accentScenario()
 laterSaveScenario()
+chosenAgainScenario()
 
 -- 10. Random changes.
 local random = dofile("tests/database/random.lua")
