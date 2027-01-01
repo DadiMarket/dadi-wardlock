@@ -235,7 +235,7 @@ Use it only on 5.x. On 6.x saves are not blocked, but `canSave` answers `false` 
 
 ## The backup copies
 
-Before changing a record, wardlock copies its original value in `wardlock_backups`. The table grows with each correction: 1.0.0 deletes no copies by itself. A command to delete old copies will come in a later version (#7).
+Before changing a record, wardlock copies its original value in `wardlock_backups`. The table grows with each correction: wardlock deletes no copies by itself. `wardlock backups` shows them, and [deletes the ones of an old correction](backup.md#how-long-the-copies-are-kept).
 
 The copies have the clothes of players. If a player is deleted from the server, their copies stay, and the server owner answers for that data.
 

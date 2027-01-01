@@ -832,6 +832,84 @@ local function laterSaveScenario()
   ok("later save: a record saved after the correction keeps all its garments, also if a column was empty")
 end
 
+-- The copies of old corrections are deleted, and the last one can still be undone.
+local function oldCopiesScenario()
+  local records = wardrobe(20)
+  local registry = corrected(records)
+  local automatic = H.automatic(registry)
+  automatic:run() -- to list 2
+  H.register(registry, BEFORE)
+  automatic.deps.db = H.flaky(9) -- to list 3, interrupted
+  automatic:run()
+  automatic.deps.db = db
+  H.register(registry, { base, gone, added, main })
+  automatic:run() -- to list 4, and it finishes
+  local middle = H.read(records)
+  H.register(registry, { base, main, added, gone })
+  automatic:run() -- to list 5
+  local last = H.read(records)
+
+  local runs = Wardlock.Undo.copies(db)
+  same(#runs, 4, "corrections with copies")
+  assert(runs[1].reason, "the last one cannot be deleted")
+  assert(not runs[2].reason and runs[3].reason and not runs[4].reason, "the interrupted one waits for the one after it")
+  local count = "SELECT COUNT(*) AS `total` FROM `wardlock_backups` WHERE `run` = ?"
+  local kept = "SELECT COUNT(*) AS `total` FROM `wardlock_kept_garments`"
+  local garments, needed = H.count(kept), H.count(count, { runs[1].run })
+  same(Wardlock.Undo.deleteCopies(db, runs[1].run), nil)
+  for i = 2, 4 do
+    same(H.count(count, { runs[i].run }), runs[i].copies, "the number that it shows")
+    same(Wardlock.Undo.deleteCopies(db, runs[i].run), runs[i].copies, "deleted copies")
+    same(H.count(count, { runs[i].run }), 0)
+  end
+  same(H.count(count, { runs[1].run }), needed, "the copies of the last one")
+  same(H.count(kept), garments, "the kept garments")
+
+  local function equal(rows, want, name)
+    for id, row in pairs(want) do
+      for column, text in pairs(row) do same(rows[id][column], text, name .. ": " .. id) end
+    end
+  end
+  equal(H.read(records), last, "deleting changes no clothes")
+  assert(automatic:undo(runs[1].run))
+  equal(H.read(records), middle, "undone")
+  automatic:run()
+  equal(H.read(records), last, "corrected again")
+  ok("old copies: deleted, and the last correction is undone and made again as before")
+end
+
+-- An interrupted correction says which list its records belong to. Its copies can only go after the ones of the next
+-- correction: if that one could be undone without them, these garments would be taken as others.
+local function copiesOrderScenario()
+  local pad = function(name) return { name, jacket = 7, hat = 2, hair = 2 } end
+  local lists = { { base, main }, { base, pad("x"), main }, { base, pad("x"), pad("y"), main },
+    { base, pad("x"), pad("y"), pad("z"), main } }
+  local registry = H.reset(5)
+  H.register(registry, lists[1])
+  local records = {}
+  for i = 1, 6 do records[i] = H.record(lists[1], "player_outfits", i, { jacket = { "main", i } }) end
+  H.insert(records)
+  local automatic = H.automatic(registry)
+  automatic:run()
+  for i = 2, 4 do -- every record moves in each one, and the first one stops in the middle
+    H.register(registry, lists[i])
+    automatic.deps.db = i == 2 and H.flaky(3) or db
+    automatic:run()
+  end
+  H.compare(settledAll(records, lists[4]), "corrected")
+
+  local runs = Wardlock.Undo.copies(db)
+  same(#runs, 3, "corrections with copies")
+  local half, later = runs[3].run, runs[2].run
+  same(select(2, Wardlock.Undo.deleteCopies(db, half)), "first delete the copies of " .. later)
+  assert(Wardlock.Undo.deleteCopies(db, later))
+  assert(Wardlock.Undo.deleteCopies(db, half))
+  for _ = 1, 2 do assert(automatic:undo(Wardlock.Undo.list(db)[1].run)) end
+  automatic:run()
+  H.compare(settledAll(records, lists[4]), "undone twice and corrected again")
+  ok("old copies: the ones of an interrupted correction go after the ones of the next")
+end
+
 registryScenario()
 correctionScenario()
 interruptionScenario()
@@ -842,6 +920,8 @@ backupScenario()
 undoScenario()
 accentScenario()
 laterSaveScenario()
+oldCopiesScenario()
+copiesOrderScenario()
 
 -- 10. Random changes.
 dofile("tests/database/random.lua")(H, ok)
