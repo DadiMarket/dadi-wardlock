@@ -261,7 +261,7 @@ return function(H, ok)
 
   H.reset(5)
   local chosen = os.getenv("WARDLOCK_TEST_SEED")
-  local seeds = chosen and { assert(math.tointeger(tonumber(chosen)), "WARDLOCK_TEST_SEED must be an integer") }
+  local seeds = chosen and { (assert(math.tointeger(tonumber(chosen)), "WARDLOCK_TEST_SEED must be an integer")) }
     or { 20260101, 7, 4242 }
   local total = {}
   for _, seed in ipairs(seeds) do

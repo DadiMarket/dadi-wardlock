@@ -738,6 +738,100 @@ local function undoScenario()
   ok("undo: everything is as before except later saves, after 6 interrupted tries; the next correction is right")
 end
 
+-- 9. Text that is not ASCII: `playerskins` is latin1 and the other tables are utf8mb4.
+local function accentScenario()
+  local LABEL = "Le\u{F3}n \u{D1}and\u{FA} \u{20AC}"
+  -- The same record, with a label in each garment: `raw` are the texts that the database must have.
+  local function labelled(record, six)
+    local texts = {}
+    for column, text in pairs(H.columns(record, six)) do
+      texts[column] = text:gsub('"texture":0', '"label":"' .. LABEL .. '","texture":0')
+    end
+    return setmetatable({ raw = texts }, { __index = record })
+  end
+  local names = { "playerskins", "users", "player_outfits" }
+  local before, after = {}, {}
+  for i, name in ipairs(names) do
+    local record = H.record(BEFORE, name, tostring(i), { jacket = { "main", 5 } })
+    before[i], after[i] = labelled(record), labelled(H.settled(record, AFTER))
+  end
+
+  local registry = corrected(before)
+  local automatic = H.automatic(registry)
+  automatic:run()
+  H.compare(after, "with accents, corrected")
+  assert(Saves.canSave({}), "the saves must open")
+  local result = assert(automatic:undo(Wardlock.Undo.list(db)[1].run))
+  same(result.kept, 0, "records that the undo did not put back")
+  H.compare(before, "with accents, undone")
+
+  -- A player saves the latin1 record between the read and the write, and only an accent changes.
+  registry = corrected(before)
+  local racing = H.flaky()
+  local transaction, saved = racing.transaction, false
+  local player = { skin = before[1].raw.skin:gsub("\u{F3}", "o") }
+  function racing.transaction(queries)
+    if not saved and queries[1].values[2] == "playerskins" then
+      saved = true
+      same(db.update("UPDATE `playerskins` SET `skin` = ? WHERE `id` = ?", { player.skin, before[1].id }), 1)
+    end
+    return transaction(queries)
+  end
+  local report = assert(H.correct(registry, nil, racing))
+  assert(saved, "the player did not save")
+  same(report.records.skipped, 1, "skipped records")
+  same(H.read({ before[1] })["playerskins 1"].skin, player.skin, "the clothes of the player")
+
+  -- On 6.x, a garment already has a collection with an accent, and another one of the same skin has none yet.
+  local packs = { base, { "ropa_le\u{F3}n", jacket = 40, hat = 8 } }
+  registry = H.reset(6)
+  H.register(registry, packs)
+  local skin = H.record(packs, "playerskins", "1", { jacket = { packs[2][1], 5 }, hat = { packs[2][1], 2 } })
+  local half = { raw = H.columns(skin, function(kind) return kind == "jacket" end) }
+  H.insert({ setmetatable(half, { __index = skin }) })
+  H.finished(registry, { version = 6 })
+  H.compare({ skin }, "6.x, a collection with an accent", function() return true end)
+  ok("accents: corrected, undone, and a save of a player that only changes an accent is kept")
+end
+
+local function laterSaveScenario()
+  local before = { { "", jacket = 400, hat = 10 }, { "main", jacket = 20, hat = 8 } }
+  local after = { before[1], { "added", jacket = 5, hat = 3 }, before[2] }
+  for _, empty in ipairs({ false, true }) do
+    -- The correction changes the jackets. The hats are of the base game, or there are none and the column is NULL.
+    local function outfit(packs, id, hat)
+      return H.record(packs, "player_outfits", id, { jacket = { "main", 1 }, hat = hat })
+    end
+    local hat = not empty and { "", 2 } or nil
+    local registry = H.reset(5)
+    H.register(registry, before)
+    local records = { outfit(before, 1, hat), outfit(before, 2, hat) }
+    H.insert(records)
+    if empty then db.update("UPDATE `player_outfits` SET `props` = NULL", {}) end
+    H.finished(registry, { version = 5 })
+    H.register(registry, after)
+    local automatic = H.automatic(registry)
+    automatic:run()
+    assert(Saves.canSave({}), "the saves must open")
+    -- The player only changes the hat.
+    local player = outfit(after, 1, { "added", 1 })
+    H.save(player)
+    local result = assert(automatic:undo(Wardlock.Undo.list(db)[1].run))
+    same(result.kept, 1, "records that a player changed later")
+    same(result.restored, 1, "records that nobody changed later")
+    assert(H.matches(H.read({ player })["player_outfits 1"], player), "after the undo: what the player saved later")
+    local row = db.query("SELECT `components`, `props` FROM `player_outfits` WHERE `id` = 2", {})[1]
+    same(row.components, H.columns(records[2]).components, "the jacket that nobody changed")
+    if empty then same(row.props, nil, "the empty column") end
+    local left = Wardlock.Undo.list(db)
+    same(left[1].records, 1, "the record that was kept")
+    same(#left, 2, "an empty column does not hide the correction before")
+    automatic:run()
+    assert(H.matches(H.read({ player })["player_outfits 1"], player), "corrected again: what the player saved later")
+  end
+  ok("later save: a record saved after the correction keeps all its garments, also if a column was empty")
+end
+
 registryScenario()
 correctionScenario()
 interruptionScenario()
@@ -746,6 +840,8 @@ returnScenario()
 sixScenario()
 backupScenario()
 undoScenario()
+accentScenario()
+laterSaveScenario()
 
--- 9. Random changes.
+-- 10. Random changes.
 dofile("tests/database/random.lua")(H, ok)
