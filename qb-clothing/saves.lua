@@ -1,5 +1,5 @@
 -- Runs inside qb-clothing, on the server, and stops it from saving clothes until wardlock allows it.
--- The owner adds it in `server_scripts` of qb-clothing, before `server.lua`. See docs/qb-clothing.md.
+-- The owner adds it in `server_scripts` of qb-clothing, before its server file. See docs/qb-clothing.md.
 -- qb-clothing writes from its events, so this replaces the functions that register them, before it uses them.
 local MESSAGE = "Clothes are being updated. Nothing can be saved now. Try again later."
 local RELOAD = "Your saved clothes were updated. Type /refreshskin or join again before you save clothes."
@@ -28,12 +28,21 @@ local function isStale(player)
   return stale[player] ~= nil
 end
 
+-- qb-core exports GetPlayer since 9adb33b (2025-01-25). Before, it is only in the core object.
+local function citizenOf(player)
+  local core = exports["qb-core"]
+  local ok, found = pcall(function() return core:GetPlayer(player) end)
+  if not ok then found = core:GetCoreObject().Functions.GetPlayer(player) end
+  return found.PlayerData.citizenid
+end
+
 -- Asks wardlock each time, so nothing is out of date if one of the two resources restarts.
 -- Returns if it is allowed, and why not.
 local function ask(player, model, skin)
+  local known, citizen = pcall(citizenOf, player)
+  if not known then return false, "qb-core does not say who the player is: " .. tostring(citizen) end
   local name = wardlock()
   local ok, allowed, reason = pcall(function()
-    local citizen = exports["qb-core"]:GetPlayer(player).PlayerData.citizenid
     -- Without clothes that can be read, `skin` is false, and wardlock does not allow them while a pack is paused.
     return exports[name]:canSave({ player = citizen, model = model or "", skin = skin or false })
   end)
@@ -106,13 +115,22 @@ end)
 -- On purpose: only qb-clothing sees these globals, because each resource has its own.
 for _, name in ipairs({ "AddEventHandler", "RegisterNetEvent", "RegisterServerEvent" }) do _G[name] = wrap(_G[name]) end
 
+-- Returns the events that were not found.
+local function missing()
+  local list = {}
+  for _, name in ipairs({ "qb-clothing:saveSkin", "qb-clothes:saveOutfit", LOAD }) do
+    if not found[name] then list[#list + 1] = name end
+  end
+  return list
+end
+
+-- wardlock asks it before it corrects the clothes. The manifest on the disk can be newer than what is running.
+exports("wardlockProtects", function() return #missing() == 0 end)
+
 CreateThread(function()
   Wait(0) -- the other files of qb-clothing have registered their events
-  local missing = {}
-  for _, name in ipairs({ "qb-clothing:saveSkin", "qb-clothes:saveOutfit", LOAD }) do
-    if not found[name] then missing[#missing + 1] = name end
-  end
-  if #missing == 0 then return say("saves of qb-clothing are blocked until wardlock allows them") end
-  say(("saves are not protected: %s was not found. This script must be before server.lua in server_scripts of "
-    .. "qb-clothing"):format(table.concat(missing, ", ")))
+  local list = missing()
+  if #list == 0 then return say("saves of qb-clothing are blocked until wardlock allows them") end
+  say(("saves are not protected: %s was not found. This script must be before the server file of qb-clothing in "
+    .. "server_scripts"):format(table.concat(list, ", ")))
 end)
