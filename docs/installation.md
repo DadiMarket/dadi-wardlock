@@ -252,6 +252,7 @@ All of them start with `wardlock`, and work in the server console, in F8 and in 
 | `wardlock migrate` | To correct now what is left |
 | `wardlock undo` | To undo the last correction |
 | `wardlock config` | To check the numbers of the configuration again |
+| `wardlock backups` | To see the backup copies, and delete old ones |
 | `wardlock open yes` | To open the saves by hand, with the risk above |
 
 ## Messages in the console
