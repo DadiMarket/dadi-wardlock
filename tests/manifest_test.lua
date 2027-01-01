@@ -27,3 +27,26 @@ local files = assert(io.popen("ls server/*.lua"))
 for file in files:lines() do assert(listed[file], file .. " is missing in fxmanifest.lua") end
 files:close()
 assert(seen.server_scripts[#seen.server_scripts] == "server/main.lua", "main.lua must load last")
+
+-- A module kept in a local must have loaded before the file that reads it.
+local loading
+Wardlock = setmetatable({}, {
+  __index = function(_, module) error(("missing Wardlock.%s while loading %s"):format(module, loading), 2) end,
+})
+local function run(file)
+  loading = file
+  dofile(file)
+end
+for _, entry in ipairs(seen.shared_scripts) do
+  if entry == "shared/*.lua" then
+    local shared = assert(io.popen("ls shared/*.lua"))
+    for file in shared:lines() do run(file) end
+    shared:close()
+  else
+    run(entry)
+  end
+end
+for _, file in ipairs(seen.server_scripts) do
+  if file:sub(1, 1) ~= "@" and file ~= "server/main.lua" then run(file) end
+end
+setmetatable(Wardlock, nil)
