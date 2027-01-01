@@ -129,6 +129,7 @@ Every contribution from the community is reviewed by a maintainer. The changes o
 | `conventions` on GitHub | Branch, title, body, commits, files and size of every pull request |
 | `lua` on GitHub | Lint, FiveM mistakes, tests outside the game, the version in `fxmanifest.lua`, and that the package of a release can be built |
 | `illenium` on GitHub | Our scripts inside the real code of each supported version of illenium-appearance |
+| `database` on GitHub | Wardlock's queries on real MariaDB and MySQL |
 | `secrets` on GitHub | Passwords, keys and tokens in every commit, also in the ones that a later commit fixed |
 | `pull request` on GitHub | Checks nothing: it assigns the author and copies the labels of the issue, except `size-exception` and the ones of the triage |
 | `discussion` on GitHub | Nothing is pending in the issue or in the review. It runs again when they change |
@@ -161,16 +162,20 @@ Every contribution from the community is reviewed by a maintainer. The changes o
 | `tests/*_test.lua` | The Lua code, outside the game | `scripts/check.sh` runs all of them, with the lint | Every pull request, `main` and each release |
 | `scripts/*_test.sh`, `scripts/conventions/conventions_test.sh` | The checks and the package of a release | Run the file, for example `scripts/check_test.sh` | Every pull request |
 | `tests/illenium/` | `illenium/saves.lua` and `illenium/outfits.lua` inside the real code of illenium-appearance 5.5.0, 5.7.0 and 6.0.1 | `scripts/test-illenium.sh`. It downloads the three versions, so it needs the network | Every pull request and `main` |
+| `tests/database/` | The wardlock queries on real MariaDB or MySQL | With Node 22 and `lua5.4`, run `npm ci --ignore-scripts` in `tests/database`, then `WARDLOCK_TEST_DB=mysql://root@127.0.0.1:3306/wardlock_test node tests/database/run.mjs` | Every pull request and `main` |
 | In the game | What only FiveM can show: that a garment looks the same, oxmysql, and the time that something takes | On a test server, never one with real players | No |
 
-None of them needs Docker or a database. To run one Lua test, from the root of the repository:
+Only `tests/database/` needs a database, and none of them needs Docker. To run one Lua test, from the root of the repository:
 
 ```bash
 LUA_PATH="./?.lua;;" lua5.4 tests/ranges_test.lua
 ```
 
 - A Lua test is a file named `tests/<name>_test.lua`. It runs with plain Lua 5.4 and fails with `error` or `assert`. `scripts/check.sh` only runs the ones that git knows, so use `git add` with a new one first.
-- The functions of FiveM and the database are replaced by fake ones, and also illenium-appearance, except in `tests/illenium/`. A test that passes does not prove that a query works on a real database, or that something works in the game.
+- To run `tests/database/`, use Node 22 and `lua5.4`, and run `npm ci --ignore-scripts` in `tests/database`. Then run `WARDLOCK_TEST_DB=mysql://root@127.0.0.1:3306/wardlock_test node tests/database/run.mjs` from the repository root.
+- The database can be installed on the computer or in a container. Make it empty and for this test. The program stops if it is not empty, and never use the database of a server.
+- Random changes print their seed. Repeat a seed with `WARDLOCK_TEST_SEED=<number>`.
+- The functions of FiveM and the database are replaced by fake ones, and also illenium-appearance, except in `tests/illenium/`. A test that passes does not prove that a query works on a real database, or that something works in the game. `tests/database/` proves that the queries work on real MariaDB or MySQL, but it does not use oxmysql or FiveM.
 - `scripts/test-illenium.sh` says which version failed. To test a copy on your computer, for example one with a change, give its folder: `scripts/test-illenium.sh 5.7.0=<folder>`.
 - To support another version of illenium-appearance, add its number and the commit of its tag to `scripts/test-illenium.sh`. If a tag moves to another commit, the test fails until someone reviews the change.
 - A bug fix adds a test that fails without it, if the bug can be repeated outside the game.

@@ -1,0 +1,58 @@
+name: database
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: database-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  database:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false # both databases always report
+      matrix:
+        include:
+          - image: mariadb:11.8
+            health: healthcheck.sh --connect --innodb_initialized
+          - image: mysql:8.4
+            # Over TCP, because the server that only prepares the data does not listen on it.
+            health: mysqladmin ping -h 127.0.0.1 -uroot
+    services:
+      database:
+        image: ${{ matrix.image }}
+        env: # both images read the MYSQL_ variables
+          MYSQL_ALLOW_EMPTY_PASSWORD: "yes" # it only lives during the job
+          MYSQL_DATABASE: wardlock_test
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd "${{ matrix.health }}"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 30
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Install Lua
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq --no-install-recommends lua5.4
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22 # the one of the FiveM server
+      - name: Install the database library
+        run: npm ci --ignore-scripts --no-audit --no-fund
+        working-directory: tests/database
+      - name: Run the queries on a real database
+        env:
+          WARDLOCK_TEST_DB: mysql://root@127.0.0.1:3306/wardlock_test
+        run: node tests/database/run.mjs
