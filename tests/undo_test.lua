@@ -49,8 +49,14 @@ db = {
   transaction = function(queries)
     same(#queries, 3, "restore, delete the copies and delete the kept garments")
     for _, item in ipairs(queries) do same(select(2, item.query:gsub("?", "")), #item.values) end
-    assert(queries[1].query:find("^UPDATE `users` t .*SET t.`skin` = b1.`original`, t.`hair` = b2.`original`"))
+    assert(queries[1].query:find("^UPDATE `users` t .*SET t.`skin` = b1.`original`, "
+      .. "b1.`changed` = b1.`original`, t.`hair` = b2.`original`, b2.`changed` = b2.`original` "))
     assert(queries[2].query:find("^DELETE b1, b2 FROM `users` t .*t.`skin` USING utf8mb4%) <=> .*b1.`original`"))
+    -- Only the copies of a record that was just put back, and not of one that was saved later with the same text.
+    for _, copy in ipairs({ "b1", "b2" }) do
+      assert(queries[2].query:find(("BINARY CONVERT(%s.`changed` USING utf8mb4) <=> BINARY CONVERT(%s.`original` "
+        .. "USING utf8mb4)"):format(copy, copy), 1, true))
+    end
     assert(queries[3].query:find("NOT EXISTS", 1, true))
     steps[#steps + 1] = "restore " .. queries[3].values[3]
     return world.fail ~= queries[3].values[3]
