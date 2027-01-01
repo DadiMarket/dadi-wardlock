@@ -108,6 +108,8 @@ It loads `illenium/saves.lua` inside illenium-appearance, which wraps these func
 
 Before each of them, the script asks wardlock through the server export `canSave`. It keeps no copy of the answer, so the order in which the resources start, or a restart of either one, does not matter. No answer means no. There is no event, and clients cannot call server exports, so a client cannot open the saves.
 
+After `PlayerOutfits.Update` and `Users.UpdateSkinForUser`, the script also triggers `wardlock:recordSaved` on the server, with the table and the ID of the record. These records keep their ID, so wardlock has to know that their numbers are of the current list: see [Which list the clothes belong to](correction.md#which-list-the-clothes-belong-to). It is not a net event, so a client cannot send it.
+
 On 6.x the script does nothing. It knows the version by `Database.StarterOutfits`, which 5.x does not have: the manifest of 5.7.0 has `main` as its version. If a function of the table is missing, the console says which one is not protected.
 
 `server/saves.lua` has the state, and starts blocked:

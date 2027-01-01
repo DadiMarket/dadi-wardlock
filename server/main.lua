@@ -112,6 +112,17 @@ local function listChanged()
   if mustFix then print("[wardlock] " .. text) end
 end
 
+-- From illenium/saves.lua. It is not a net event, so a client cannot send it.
+AddEventHandler("wardlock:recordSaved", function(name, record)
+  CreateThread(function()
+    local ok, reason = pcall(Wardlock.Correction.saved, Wardlock.Database, name, record)
+    if not ok then
+      print(("[wardlock] %s %s was saved, but its old garments were not forgotten: %s"):format(name, tostring(record),
+        tostring(reason)))
+    end
+  end)
+end)
+
 local requests = Wardlock.ListRequests.new({
   ask = function(player, id) TriggerClientEvent("wardlock:client:readList", player, id) end,
   isAdmin = isAdmin,

@@ -129,6 +129,13 @@ wrap(Framework, "HasMoney", function(original)
   end
 end)
 
+-- Tells wardlock that a record has clothes of now, if it was saved. Only for the ones that keep their ID: wardlock can
+-- remember that some of their numbers were of an older list. Returns what the original function returned.
+local function saved(name, record, ...)
+  if ... then TriggerEvent("wardlock:recordSaved", name, record) end
+  return ...
+end
+
 wrap(Database.PlayerOutfits, "Add", function(original)
   return function(id, name, model, components, props, ...)
     local allowed, reason =
@@ -148,7 +155,7 @@ wrap(Database.PlayerOutfits, "Update", function(original)
     end
     if allowed and owner then allowed, reason = ask({ player = owner }) end
     if not allowed then return refuse(playerOf(owner), reason) end
-    return original(outfit, model, components, props, ...)
+    return saved("player_outfits", outfit, original(outfit, model, components, props, ...))
   end
 end)
 
@@ -176,7 +183,9 @@ local function migration(original)
   end
 end
 
-wrap(Database.Users, "UpdateSkinForUser", migration)
+wrap(Database.Users, "UpdateSkinForUser", function(original)
+  return migration(function(id, ...) return saved("users", id, original(id, ...)) end)
+end)
 wrap(Database.PlayerSkins, "Add", migration)
 wrap(Database.PlayerSkins, "DeleteByCitizenID", function(original)
   return migration(function(...)
