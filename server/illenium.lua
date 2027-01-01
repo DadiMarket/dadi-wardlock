@@ -147,3 +147,20 @@ function Illenium.convert(version, part, text, model, convert, json)
   parts[part](state, value)
   return { text = state.changed and json.encode(value) or nil, garments = state.garments, ped = state.ped }
 end
+
+-- What server/correction.lua needs to know of a clothing system. 5.x and 6.x share their state: `numbers` is the
+-- version whose runs change the saved numbers.
+--   version: what `wardlock_corrections` stores. It is not repeated in another system
+--   name: how the names of its runs start
+--   tables(): the tables and columns, as Illenium.tables
+--   narrowColumns(types): the columns that are too small, as Illenium.narrowColumns
+--   convert(part, text, model, convert, json): the same as Illenium.convert, without the version
+function Illenium.system(version)
+  checkVersion(version)
+  return {
+    version = version, numbers = 5, name = "illenium-" .. version,
+    tables = function() return Illenium.tables(version) end,
+    narrowColumns = function(types) return version == 6 and Illenium.narrowColumns(version, types) or {} end,
+    convert = function(...) return Illenium.convert(version, ...) end,
+  }
+end

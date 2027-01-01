@@ -1,5 +1,6 @@
 for _, file in ipairs({ "shared/clothing_list.lua", "server/clothing_list.lua", "server/packs.lua",
-  "server/registry.lua", "server/converter.lua", "server/illenium.lua", "server/correction.lua" }) do dofile(file) end
+  "server/registry.lua", "server/converter.lua", "server/illenium.lua",
+  "server/qb_clothing.lua", "server/correction.lua" }) do dofile(file) end
 local Correction, List = Wardlock.Correction, Wardlock.ClothingList
 local Json, sample = dofile("tests/sample_json.lua"), dofile("tests/sample_list.lua")
 local M = "mp_m_freemode_01"
@@ -60,10 +61,10 @@ function db.query(sql, values)
   if world.broken then error("no connection") end
   if sql:find("CREATE TABLE", 1, true) then return {} end
   if sql:find("SELECT `run` FROM `wardlock_corrections`", 1, true) then
-    assert(sql:find("`version` = 5 AND `finished_at` IS NOT NULL ORDER BY `id` DESC LIMIT 1", 1, true))
+    assert(sql:find("`version` = ? AND `finished_at` IS NOT NULL ORDER BY `id` DESC LIMIT 1", 1, true))
     for i = #world.corrections, 1, -1 do
       local row = world.corrections[i]
-      if row.version == 5 and row.finished then return { { run = row.run } } end
+      if row.version == values[1] and row.finished then return { { run = row.run } } end
     end
     return {}
   end
@@ -497,7 +498,7 @@ same(#report.problems, 1)
 -- It refuses to start, and changes nothing.
 example()
 refused("config.lua is not valid: Debug", nil, { "Debug must be true or false" })
-refused("must be 5 or 6", { version = 4 })
+refused("the clothing system is not known", { version = 4 })
 world.broken = true
 refused("no connection")
 world.broken = nil
@@ -554,7 +555,7 @@ for i = 1, 700 do
   world.tables.player_outfits[#world.tables.player_outfits].citizenid = "many " .. i
 end
 local function players()
-  local list = Correction.pausedPlayers(db, world.registry)
+  local list = Correction.pausedPlayers(db, world.registry, 5)
   table.sort(list)
   return #list, table.concat(list, " ", 1, math.min(2, #list))
 end
@@ -577,3 +578,18 @@ world.registry:register(build({ "", 400 }, { "dlc", 5 }, { "my_pack", 21 }, { "z
 same(players(), 703)
 world.registry:register(build({ "", 400 }, { "my_pack", 20 }, { "zpack", 10 }))
 same(players(), 0)
+
+-- Each clothing system has its own state, so the runs of one do not say anything of the clothes of the other.
+local QB = Wardlock.QbClothing.VERSION
+start(5, before)
+outfit(1, jacket(412))
+world.registry:register(after)
+assert(correct().finished)
+same(Correction.pending(db, 5, 2), nil)
+same(Correction.pending(db, QB, 2).run, "qb-clothing-1-1-2")
+same(Correction.pending(db, QB, 2).from, 1)
+world.corrections[#world.corrections + 1] = { run = "qb-clothing-1-1-2", version = QB, to = 2, finished = true }
+same(Correction.pending(db, QB, 2), nil)
+same(Correction.pending(db, QB, 3).run, "qb-clothing-1-2-3")
+same(Correction.pending(db, 5, 3).run, "illenium-5-2-3")
+same(Correction.pending(db, 6, 3).run, "illenium-6-2-3")
