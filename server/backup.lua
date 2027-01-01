@@ -177,14 +177,22 @@ end
 
 -- The queries that put back the original values of a record and then delete its copies. If the record changed later,
 -- they do nothing, and its copies stay. They go in one transaction.
+-- A player can save later the same text that the record had before. So the first query also writes the original value
+-- in `changed`, and only the copies where both are equal are deleted: the ones of a record that it put back.
 function Backup.undoQueries(run, tableName, key, record, names)
-  local query, values = updateQuery(run, tableName, key, record, names, "original", "changed")
-  local joins, conditions, joined = joinCopies(run, tableName, key, record, names, "original")
-  local copies = {}
-  for i = 1, #names do copies[i] = "b" .. i end
+  local joins, conditions, values = joinCopies(run, tableName, key, record, names, "changed")
+  local sets, copies, restored = {}, {}, {}
+  for i, name in ipairs(names) do
+    local copy = "b" .. i
+    copies[i] = copy
+    sets[i] = ("t.`%s` = %s.`original`, %s.`changed` = %s.`original`"):format(name, copy, copy, copy)
+    restored[i] = sameText(copy .. ".`changed`", copy .. ".`original`")
+  end
+  local deleteJoins, original, deleteValues = joinCopies(run, tableName, key, record, names, "original")
   return {
-    { query = query, values = values },
-    { query = ("DELETE %s FROM `%s` t %s WHERE %s"):format(table.concat(copies, ", "), tableName, joins, conditions),
-      values = joined },
+    { query = ("UPDATE `%s` t %s SET %s WHERE %s"):format(tableName, joins, table.concat(sets, ", "), conditions),
+      values = values },
+    { query = ("DELETE %s FROM `%s` t %s WHERE %s AND %s"):format(table.concat(copies, ", "), tableName, deleteJoins,
+      original, table.concat(restored, " AND ")), values = deleteValues },
   }
 end

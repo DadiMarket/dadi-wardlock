@@ -54,7 +54,7 @@ Puts back the original values of a run. Returns `{ restored = 3, skipped = { { t
 
 ### `Wardlock.Backup.undoQueries(run, tableName, key, record, names)`
 
-Returns the queries that put back the original values of one record and then delete its copies. They go in one transaction. If the record changed later, they do nothing. [Undoing a correction](correction.md#undoing-a-correction) uses it.
+Returns the queries that put back the original values of one record and then delete its copies. They go in one transaction. If the record changed later, they do nothing, also if it now has the same text as before the change: only the copies of a record that was put back in the same transaction are deleted. [Undoing a correction](correction.md#undoing-a-correction) uses it.
 
 ## Table `wardlock_backups`
 
