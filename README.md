@@ -7,7 +7,7 @@ A FiveM resource that keeps players from losing their clothes when clothing numb
 
 When you add or remove a clothing pack, change the load order or update the game build, the saved clothes of your players point to other garments. wardlock gives each garment a permanent ID and corrects what players have saved, so they keep the same clothes and outfits.
 
-> **Supports** [illenium-appearance](https://github.com/iLLeniumStudios/illenium-appearance) 5.x and 6.x, and [qb-clothing](https://github.com/qbcore-framework/qb-clothing), which [is installed in another way](docs/installation.md#with-qb-clothing) and has not been tested in the game yet. esx_skin / skinchanger (#1) comes in a later version.
+> **Supports** [illenium-appearance](https://github.com/iLLeniumStudios/illenium-appearance) 5.x and 6.x, and [qb-clothing](https://github.com/qbcore-framework/qb-clothing), which [is installed in another way](docs/installation.md#with-qb-clothing) and has not been tested in the game yet. esx_skin / skinchanger (#51) comes in a later version.
 
 ## Why
 
