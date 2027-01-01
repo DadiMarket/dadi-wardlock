@@ -45,8 +45,8 @@ local result, reason = Wardlock.Backup.apply(db, "migration-1", {
 - `run` has 1 to 64 characters.
 - `table`, `key` and the names of the columns only accept letters, numbers and `_`, up to 64 characters, because a name cannot be a parameter of a query. Every value is a parameter.
 - `record` is an integer, or a text of up to 191 characters.
-- `from` can be `nil`, for a column that is `NULL`. `to` is always text.
-- All the columns of a record go in the same call.
+- `from` can be `nil`, for a column that is `NULL`. `to` is text.
+- All the columns with clothes of a record go in the same call, also the ones that do not change, with the same `from` and `to`. At least one has to change.
 
 ### `Wardlock.Backup.restore(db, run)`
 
@@ -58,7 +58,7 @@ Returns the queries that put back the original values of one record and then del
 
 ## Table `wardlock_backups`
 
-One row for each column that changed.
+One row for each column with clothes of a record that changed, also for the columns that did not change. Without them, undoing would not see that a player saved those later.
 
 | Column | Type | Content |
 | --- | --- | --- |
@@ -67,7 +67,7 @@ One row for each column that changed.
 | `table_name`, `key_column`, `record` | `VARCHAR(64)`, `VARCHAR(64)`, `VARCHAR(191)` | Which record it was |
 | `column_name` | `VARCHAR(64)` | Which column |
 | `original` | `LONGTEXT` | The value before the change |
-| `changed` | `LONGTEXT` | The value that wardlock wrote |
+| `changed` | `LONGTEXT` | The value after the change. It is the same as `original` in a column that did not change |
 | `created_at` | `TIMESTAMP` | When it was copied |
 
 `run`, `table_name`, `record` and `column_name` are unique together. The table uses `utf8mb4_bin`, and the values are compared with `BINARY`, so a difference in capital letters or accents counts as a change.
