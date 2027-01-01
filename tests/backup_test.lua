@@ -42,7 +42,8 @@ local queries = db.calls[2].a
 same(#queries, 3)
 local copy = "INSERT INTO `wardlock_backups` (`run`, `table_name`, `key_column`, `record`, `column_name`, "
   .. "`original`, `changed`) SELECT ?, ?, ?, ?, ?, `%s`, ? FROM `player_outfits` "
-  .. "WHERE `id` = ? AND BINARY `components` <=> BINARY ? AND `props` IS NULL"
+  .. "WHERE `id` = ? AND BINARY CONVERT(`components` USING utf8mb4) <=> BINARY CONVERT(? USING utf8mb4) "
+  .. "AND `props` IS NULL"
 same(queries[1].query, copy:format("components"))
 sameList(queries[1].values, { "run-1", "player_outfits", "id", "7", "components", "new", "7", "old" })
 same(queries[2].query, copy:format("props"))
@@ -52,7 +53,8 @@ local join = "JOIN `wardlock_backups` b%d ON b%d.`run` = ? AND b%d.`table_name` 
 local joins = join:gsub("%%d", "1") .. join:gsub("%%d", "2")
 same(queries[3].query, "UPDATE `player_outfits` t " .. joins
   .. "SET t.`components` = b1.`changed`, t.`props` = b2.`changed` WHERE t.`id` = ? "
-  .. "AND BINARY t.`components` <=> BINARY b1.`original` AND BINARY t.`props` <=> BINARY b2.`original`")
+  .. "AND BINARY CONVERT(t.`components` USING utf8mb4) <=> BINARY CONVERT(b1.`original` USING utf8mb4) "
+  .. "AND BINARY CONVERT(t.`props` USING utf8mb4) <=> BINARY CONVERT(b2.`original` USING utf8mb4)")
 local joinValues = {
   "run-1", "player_outfits", "7", "components", "run-1", "player_outfits", "7", "props", "7",
 }
@@ -133,7 +135,8 @@ sameList(db.calls[1].b, { "run-1" })
 same(#db.calls, 4)
 same(db.calls[2].a, "UPDATE `player_outfits` t " .. joins
   .. "SET t.`components` = b1.`original`, t.`props` = b2.`original` WHERE t.`id` = ? "
-  .. "AND BINARY t.`components` <=> BINARY b1.`changed` AND BINARY t.`props` <=> BINARY b2.`changed`")
+  .. "AND BINARY CONVERT(t.`components` USING utf8mb4) <=> BINARY CONVERT(b1.`changed` USING utf8mb4) "
+  .. "AND BINARY CONVERT(t.`props` USING utf8mb4) <=> BINARY CONVERT(b2.`changed` USING utf8mb4)")
 sameList(db.calls[2].b, joinValues)
 sameList(db.calls[3].b, { "run-1", "player_outfits", "8", "props", "8" })
 sameList(db.calls[4].b, { "run-1", "users", "7", "skin", "7" })

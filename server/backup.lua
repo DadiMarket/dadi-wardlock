@@ -51,6 +51,12 @@ local function checkChange(run, change)
   return checkColumns(change.columns, change.key)
 end
 
+-- Compares two texts byte by byte. They can have different charsets (`playerskins` is latin1), so the bytes are the
+-- ones of utf8mb4 on both sides: without it, a text with an accent is never equal to itself.
+local function sameText(a, b)
+  return ("BINARY CONVERT(%s USING utf8mb4) <=> BINARY CONVERT(%s USING utf8mb4)"):format(a, b)
+end
+
 -- Copies one column, only if all the columns of the change still have the value that wardlock read.
 local function copyQuery(run, change, record, column)
   local conditions = { ("`%s` = ?"):format(change.key) }
@@ -59,7 +65,7 @@ local function copyQuery(run, change, record, column)
     if other.from == nil then
       conditions[#conditions + 1] = ("`%s` IS NULL"):format(other.name)
     else
-      conditions[#conditions + 1] = ("BINARY `%s` <=> BINARY ?"):format(other.name)
+      conditions[#conditions + 1] = sameText("`" .. other.name .. "`", "?")
       values[#values + 1] = other.from
     end
   end
@@ -75,7 +81,7 @@ local function joinCopies(run, tableName, key, record, names, compare)
     local copy = "b" .. i
     joins[i] = ("JOIN `wardlock_backups` @ ON @.`run` = ? AND @.`table_name` = ? AND @.`record` = ? "
       .. "AND @.`column_name` = ?"):gsub("@", copy)
-    conditions[i + 1] = ("BINARY t.`%s` <=> BINARY %s.`%s`"):format(name, copy, compare)
+    conditions[i + 1] = sameText(("t.`%s`"):format(name), ("%s.`%s`"):format(copy, compare))
     for _, value in ipairs({ run, tableName, record, name }) do values[#values + 1] = value end
   end
   values[#values + 1] = record
