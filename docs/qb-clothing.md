@@ -66,7 +66,7 @@ server_scripts {
 }
 ```
 
-Without this line, or with it after `server.lua`, wardlock corrects nothing on qb-clothing and the console says it: a player could save old numbers in the middle of the correction.
+Without this line, or with it after the server file, wardlock corrects nothing on qb-clothing and the console says it: a player could save old numbers in the middle of the correction. wardlock asks the script that is running, and not the file, so **restart the server after adding the line**.
 
 qb-clothing writes to the database directly from its events, so there is no function to wrap. `qb-clothing/saves.lua` replaces, only inside qb-clothing, the functions that register events. These are the ones that it changes:
 

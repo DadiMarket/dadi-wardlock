@@ -120,7 +120,14 @@ local function boot(db, files)
   env.GetPlayers = function() return { "1", "2", "3" } end
   env.GetCurrentResourceName = function() return "dadi-wardlock" end
   env.SetConvarReplicated = function() end
-  env.exports = function(name, fn) exported[name] = fn end
+  env.exports = setmetatable({}, { __call = function(_, name, fn) exported[name] = fn end, __index = function(_, name)
+    assert(name == "illenium-appearance", name)
+    return { wardlockProtects = function()
+      -- As in FiveM, when the script of wardlock is not running in the clothing resource.
+      if not files or files.protects == nil then error("No such export wardlockProtects in resource " .. name) end
+      return files.protects
+    end }
+  end })
   env.LoadResourceFile = function(resource, path)
     assert(resource == "illenium-appearance", resource)
     return (files or ILLENIUM)[path]
@@ -455,8 +462,9 @@ same(#db.unknown, 0, "unknown queries: " .. tostring(db.unknown[1]))
 local function qbSkin(number)
   return Json.encode({ torso2 = { item = number, texture = 0, defaultItem = 0, defaultTexture = 0 } })
 end
-local MANIFEST = "server_scripts {\n'@oxmysql/lib/MySQL.lua',\n'@dadi-wardlock/qb-clothing/saves.lua',\n'server.lua'\n}"
-local qb = { ["server.lua"] = "'qb-clothing:saveSkin' 'qb-clothes:saveOutfit'", ["fxmanifest.lua"] = MANIFEST }
+local EVENTS = "'qb-clothing:saveSkin' 'qb-clothes:saveOutfit'"
+-- `protects` is what qb-clothing/saves.lua answers inside qb-clothing. Without it, the script is not running there.
+local qb = { ["server.lua"] = EVENTS, protects = true }
 db = newDatabase("qb")
 db.tables.playerskins[1] = { id = 1, citizenid = "ABC", model = "1885233650", skin = qbSkin(52) }
 db.tables.player_outfits[1] = { id = 1, citizenid = "XYZ", model = "1885233650", skin = qbSkin(52) }
@@ -469,19 +477,32 @@ server = boot(db, qb)
 server.load(ADMIN)
 server.answer(ADMIN, first)
 assert(server.canSave(), server.console())
--- Without the line that blocks its saves, or after server.lua, nothing is corrected.
-for name, manifest in pairs({
-  missing = "server_scripts { 'server.lua' }",
-  comment = "server_scripts {\n-- '@dadi-wardlock/qb-clothing/saves.lua',\n'server.lua' }",
-  late = "server_scripts { 'server.lua', '@dadi-wardlock/qb-clothing/saves.lua' }",
-}) do
-  server = boot(db, { ["server.lua"] = qb["server.lua"], ["fxmanifest.lua"] = manifest })
+-- The script that blocks its saves is not running, or it is after the server file: nothing is corrected.
+local unprotected = { ["server.lua"] = EVENTS }
+for name, files in pairs({ missing = unprotected, late = { ["server.lua"] = EVENTS, protects = false } }) do
+  server = boot(db, files)
   server.load(ADMIN)
   server.answer(ADMIN, moved)
-  has(server.console(), "does not have the line of qb-clothing/saves.lua", name)
+  has(server.console(), "is running without qb-clothing/saves.lua", name)
   same(server.canSave(), false, name)
   qbWearing(52, name)
 end
+-- The line is added to the manifest, and qb-clothing was not restarted: the file does not say what is running.
+server = boot(db, unprotected)
+server.load(ADMIN)
+server.answer(ADMIN, moved)
+unprotected["fxmanifest.lua"] = "server_scripts { '@dadi-wardlock/qb-clothing/saves.lua', 'server.lua' }"
+server.command(ADMIN, "list")
+server.answer(ADMIN, moved)
+same(server.canSave(), false, "only the file changed")
+qbWearing(52, "only the file changed")
+-- After the restart of qb-clothing, the same command corrects them.
+unprotected.protects = true
+server.command(ADMIN, "list")
+server.answer(ADMIN, moved)
+assert(server.canSave(), server.console())
+qbWearing(72, "after the restart of qb-clothing")
+has(server.command(0, "undo", "qb-clothing-1-1-2"), "2 records are as they were before")
 
 server = boot(db, qb)
 server.load(ADMIN)
@@ -500,11 +521,19 @@ has(server.command(0, "migrate"), "saves: open")
 qbWearing(72, "migrate")
 same(#db.unknown, 0, "unknown queries: " .. tostring(db.unknown[1]))
 
+-- Before 3be6799, the server file of qb-clothing was server/main.lua.
+server = boot(db, { ["server/main.lua"] = EVENTS, protects = true })
+server.load(ADMIN)
+server.answer(ADMIN, later)
+has(server.console(), "saved clothes, from list 2 to 3")
+assert(server.canSave(), server.console())
+qbWearing(77, "server/main.lua")
+
 -- Another resource with a server.lua is not qb-clothing.
 server = boot(db, { ["server.lua"] = "print('hello')" })
 server.load(ADMIN)
-server.answer(ADMIN, later)
+server.answer(ADMIN, moved) -- a list that would change them
 has(server.console(), "illenium-appearance or qb-clothing was not found in `illenium-appearance`")
 same(server.canSave(), false, "an unknown clothing resource")
-qbWearing(72, "an unknown clothing resource")
+qbWearing(77, "an unknown clothing resource")
 print("server: ok")

@@ -261,7 +261,7 @@ The steps are the same, with these changes:
 
 - In `config.lua`, `ClothingResource = "qb-clothing"`, or the name of its folder.
 - In `server.cfg`, `ensure dadi-wardlock` goes before `ensure qb-clothing`.
-- Instead of the two lines of illenium-appearance, add one to `server_scripts` in the `fxmanifest.lua` of qb-clothing, **before** `server.lua`:
+- Instead of the two lines of illenium-appearance, add one to `server_scripts` in the `fxmanifest.lua` of qb-clothing, **before** `server.lua`. In versions from before May 19, 2026, that file is `server/main.lua`:
 
   ```lua
   server_scripts {
@@ -283,7 +283,7 @@ wardlock does not change the numbers that are written by hand in the `config.lua
 | `saves of illenium-appearance are blocked until wardlock allows them` | Nothing. A player joins, and they open. If the clothing changed, an administrator or two players are needed |
 | `illenium-appearance or qb-clothing was not found in ...` | Write the name of its folder in `Config.ClothingResource` |
 | `the saved clothes are not corrected: ...` | Read the reason. Then run `wardlock list` |
-| `the fxmanifest.lua of ... does not have the line of qb-clothing/saves.lua` | Add it before `server.lua`. See [With qb-clothing](#with-qb-clothing) |
+| `... is running without qb-clothing/saves.lua` | Add its line before the server file, and restart the server. See [With qb-clothing](#with-qb-clothing) |
 | `clothing packs:` with a paused pack | See [A pack that changed inside](#a-pack-that-changed-inside) |
 | `job outfit ... keeps its numbers` | A garment of that outfit is not on the server, or its pack is paused. Fix the outfit, or put back the pack |
 | `stopped: the database could not be read` | Check oxmysql and the database, and restart wardlock |
