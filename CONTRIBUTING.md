@@ -128,6 +128,7 @@ Every contribution from the community is reviewed by a maintainer. The changes o
 | `pre-push` | No push to `main`, branch name, size (warning only), and tests of the checks. When Lua files, their configuration or the scripts of these checks change, also `qbx-lint`, and the other Lua checks if `lua5.4` and `luacheck` are installed |
 | `conventions` on GitHub | Branch, title, body, commits, files and size of every pull request |
 | `lua` on GitHub | Lint, FiveM mistakes, tests outside the game, the version in `fxmanifest.lua`, and that the package of a release can be built |
+| `illenium` on GitHub | Our scripts inside the real code of each supported version of illenium-appearance |
 | `secrets` on GitHub | Passwords, keys and tokens in every commit, also in the ones that a later commit fixed |
 | `pull request` on GitHub | Checks nothing: it assigns the author and copies the labels of the issue, except `size-exception` and the ones of the triage |
 | `discussion` on GitHub | Nothing is pending in the issue or in the review. It runs again when they change |
@@ -159,6 +160,7 @@ Every contribution from the community is reviewed by a maintainer. The changes o
 | --- | --- | --- | --- |
 | `tests/*_test.lua` | The Lua code, outside the game | `scripts/check.sh` runs all of them, with the lint | Every pull request, `main` and each release |
 | `scripts/*_test.sh`, `scripts/conventions/conventions_test.sh` | The checks and the package of a release | Run the file, for example `scripts/check_test.sh` | Every pull request |
+| `tests/illenium/` | `illenium/saves.lua` and `illenium/outfits.lua` inside the real code of illenium-appearance 5.5.0, 5.7.0 and 6.0.1 | `scripts/test-illenium.sh`. It downloads the three versions, so it needs the network | Every pull request and `main` |
 | In the game | What only FiveM can show: that a garment looks the same, oxmysql, and the time that something takes | On a test server, never one with real players | No |
 
 None of them needs Docker or a database. To run one Lua test, from the root of the repository:
@@ -168,7 +170,9 @@ LUA_PATH="./?.lua;;" lua5.4 tests/ranges_test.lua
 ```
 
 - A Lua test is a file named `tests/<name>_test.lua`. It runs with plain Lua 5.4 and fails with `error` or `assert`. `scripts/check.sh` only runs the ones that git knows, so use `git add` with a new one first.
-- The functions of FiveM, the database and illenium-appearance are replaced by fake ones. A test that passes does not prove that a query works on a real database, or that something works in the game.
+- The functions of FiveM and the database are replaced by fake ones, and also illenium-appearance, except in `tests/illenium/`. A test that passes does not prove that a query works on a real database, or that something works in the game.
+- `scripts/test-illenium.sh` says which version failed. To test a copy on your computer, for example one with a change, give its folder: `scripts/test-illenium.sh 5.7.0=<folder>`.
+- To support another version of illenium-appearance, add its number and the commit of its tag to `scripts/test-illenium.sh`. If a tag moves to another commit, the test fails until someone reviews the change.
 - A bug fix adds a test that fails without it, if the bug can be repeated outside the game.
 - The author of the pull request runs the test in the game, or the maintainer an agent works for, and writes the steps, the result and the versions in *Human test*. The reviewer does not have to repeat it.
 
