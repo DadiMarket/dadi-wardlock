@@ -4,7 +4,7 @@ How wardlock identifies each garment, and how it finds it again when the clothin
 
 ## What the registry stores
 
-The registry is in three tables of the server database, never in the files of the resource. It survives when the resource is updated, and if someone restores an old copy of the database, the registry goes back with the clothes that it describes.
+The registry is in four tables of the server database, never in the files of the resource. It survives when the resource is updated, and if someone restores an old copy of the database, the registry goes back with the clothes that it describes.
 
 The collection is the internal name of the pack. FiveM provides it together with the position of the garment inside the pack, and neither changes when other packs or DLCs are added. That is how wardlock knows that number 432 today is the garment that was 412 yesterday.
 
@@ -39,7 +39,19 @@ A garment has one row for each position it has had. If it moves inside its pack,
 
 The global number is not stored for each garment, because it can be calculated from the list: see [Global number](clothing-list.md#global-number). When a pack is added, only its garments are written, and not the thousands whose number moved.
 
-The file hashes are not stored yet (#4).
+### Table `wardlock_fingerprints`
+
+The [files](fingerprints.md) of each garment, as they were the last time that wardlock saw them in its position. Nothing uses them yet: finding a garment with them is #4.
+
+| Column | Type | Content |
+| --- | --- | --- |
+| `id` | `INT UNSIGNED` | The ID of the garment |
+| `model` | `VARCHAR(64)` | The fingerprint of its model: `xxh64-3x4k:<size>:<hash>` |
+| `textures` | `VARCHAR(64)` | One for all its textures: `xxh64-3x4k:<hash>`, the XXH64 of their fingerprints in the order of their letters, one on each line |
+
+- Only the garments of the last list are written, and only when they are new or changed. A garment that was edited in its position keeps its ID and gets its new fingerprints.
+- A garment of a paused pack has no ID, so the fingerprints from before the change stay until the pack is confirmed.
+- A removed garment keeps its row. The garments of the base game and of the official DLCs have none.
 
 ### Table `wardlock_pauses`
 
@@ -88,6 +100,15 @@ The work is spread over several server frames, 1,000 garments in each one, so th
 
 **Verified** outside FiveM on MariaDB 11 and MySQL 8.0, with 13,184 garments, and the pauses with a smaller list. With 25,000 garments, no frame takes more than 12 ms, without counting the database. Storing the lists was also tested inside FiveM, with oxmysql and 14,857 garments.
 
+`server/garment_files.lua` stores the fingerprints. It does not call natives.
+
+| Function | What it does |
+| --- | --- |
+| `Wardlock.GarmentFiles.match(list, files, pause)` | Puts together the garments of a list and the files of `Scanner.scan`. Returns the garments with all their files, and how many have only some |
+| `Wardlock.GarmentFiles.setup(db)` | Creates the table if it does not exist |
+| `Wardlock.GarmentFiles.load(db, pause)` | Returns the stored fingerprints by ID: `{ model, textures }` |
+| `Wardlock.GarmentFiles.store(db, registry, number, garments, pause)` | Writes the ones that are new or changed. Returns how many |
+
 ## Paused packs
 
 The registry only knows positions. That is safe when other packs move, but not when a pack changes inside: if a garment is inserted in the middle, position 12 becomes a different jacket.
@@ -131,4 +152,4 @@ A position already matched by rule 1 is not a candidate for another garment.
 
 Two garments with identical files, both model and textures, have different IDs. If one of them moves and several copies are possible, wardlock takes the one in its own collection, and keeps the order between copies of the same collection. It does not pause the pack, because the copies should look the same, and the report shows the choice.
 
-If a garment has no hashes, only its position is used, so its pack is paused as today. An administrator will also be able to give the new name of a collection, or to say which garments moved.
+If a garment has no fingerprints, only its position is used, so its pack is paused as today. An administrator will also be able to give the new name of a collection, or to say which garments moved.

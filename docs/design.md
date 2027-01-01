@@ -22,7 +22,7 @@ wardlock gives each garment its own permanent ID and keeps it in a registry. The
 saved number -> garment ID -> current number
 ```
 
-After the first version (#4), wardlock will also store the hashes of the clothing files, called [fingerprints](fingerprints.md), next to the ID. The hash is not the ID: it is a clue to find a garment again when its pack changes internally. If a file cannot be read or is encrypted, the garment still has its ID and is located by its position in the pack.
+wardlock also stores the hashes of the clothing files, called [fingerprints](fingerprints.md), next to the ID. Nothing uses them yet (#4). The hash is not the ID: it is a clue to find a garment again when its pack changes internally. If a file cannot be read or is encrypted, the garment still has its ID and is located by its position in the pack.
 
 What is stored and how a garment is found again is in [Garment registry](registry.md).
 

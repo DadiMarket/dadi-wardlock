@@ -80,6 +80,63 @@ local function reportConfig()
   return ("%s: %s"):format(resource, text), mustFix
 end
 
+-- The started resources with a `stream` folder.
+local function streamResources()
+  local found = {}
+  for i = 0, GetNumResources() - 1 do
+    local name = GetResourceByFindIndex(i)
+    if name and GetResourceState(name) == "started" then
+      local ok, folder = pcall(io.readdir, "@" .. name .. "/stream")
+      if ok and folder then
+        folder:close()
+        found[#found + 1] = name
+      end
+    end
+  end
+  return found
+end
+
+local function storeFingerprints()
+  local function wait() Wait(0) end
+  local known = Wardlock.Scanner.load(function(name)
+    return LoadResourceFile(GetCurrentResourceName(), name)
+  end, json.decode)
+  local scan = Wardlock.Scanner.scan(
+    { readdir = io.readdir, open = io.open, now = os.nanotime, wait = wait, known = known }, streamResources())
+  if #scan.errors > 0 then
+    print(("[wardlock] %d files or folders of the packs could not be read, for example %s: %s"):format(#scan.errors,
+      scan.errors[1].path, scan.errors[1].reason))
+  end
+  if scan.reused < #scan.files then
+    local saved, reason = Wardlock.Scanner.save(function(name, text)
+      return SaveResourceFile(GetCurrentResourceName(), name, text, -1)
+    end, json.encode, scan.files)
+    if not saved then print("[wardlock] the next start will read all the files again: " .. reason) end
+  end
+
+  local db, number = Wardlock.Database, registry.current
+  local garments, incomplete = Wardlock.GarmentFiles.match(registry:list(number), scan.files, wait)
+  Wardlock.GarmentFiles.setup(db)
+  local written = Wardlock.GarmentFiles.store(db, registry, number, garments, wait)
+  print(("[wardlock] files of the packs: %d garments recognized, %d new or changed, %d without all their files")
+    :format(#garments, written, incomplete))
+end
+
+-- Reads the files of the packs and stores the fingerprints of their garments. Nothing waits for it, and an error only
+-- goes to the console. If it is already running, it starts again when it ends. It must run in a thread.
+local reading, readAgain = false, false
+local function readFiles()
+  readAgain = true
+  if reading then return end
+  reading = true
+  while readAgain do
+    readAgain = false
+    local ok, reason = pcall(storeFingerprints)
+    if not ok then print("[wardlock] the fingerprints of the garments were not stored: " .. tostring(reason)) end
+  end
+  reading = false
+end
+
 -- After a new list: the presets need its ranges, and the numbers of the configuration can be old.
 local function listChanged()
   sendRanges()
@@ -123,7 +180,10 @@ local requests = Wardlock.ListRequests.new({
     ready = true
     TriggerEvent("wardlock:presetsReady") -- for illenium/outfits.lua
     if changed then listChanged() else sendRanges() end
-    CreateThread(function() automatic:run() end)
+    CreateThread(function()
+      automatic:run()
+      readFiles()
+    end)
   end,
   log = function(message) print("[wardlock] " .. message) end,
 })
@@ -195,7 +255,10 @@ local commands = Wardlock.Commands.new({
   saves = Wardlock.Saves, db = Wardlock.Database,
   readList = function(player) return askPlayers({ player }) end,
   reportConfig = function() return (reportConfig()) end,
-  listChanged = listChanged,
+  listChanged = function() -- a pack was confirmed, so its garments have an ID again
+    listChanged()
+    CreateThread(readFiles)
+  end,
   save = function(name, text)
     local path = "reports/" .. name
     return SaveResourceFile(GetCurrentResourceName(), path, text, -1) and path

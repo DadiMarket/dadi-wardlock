@@ -5,7 +5,9 @@ local HASH = { mp_m_freemode_01 = 11, mp_f_freemode_01 = 22 }
 local side, handlers, out, live, clock, loads = nil, {}, {}, 0, 0, true
 local players, admins, command, waits, readWaits = { "1", "2" }, {}, nil, 0, 0
 local original = print
-print = function(line) out[#out + 1] = line end
+print = function(line)
+  if not line:find("files of the packs", 1, true) then out[#out + 1] = line end -- see tests/server_test.lua
+end
 source = 0
 
 local function fire(name, player, ...)
@@ -125,6 +127,11 @@ Wardlock.Automatic = { new = function(deps)
     corrections = corrections + 1
   end }
 end }
+-- tests/server_test.lua covers the files of the packs.
+GetNumResources = function() return 0 end
+Wardlock.Scanner = { load = function() end, scan = function() return { files = {}, errors = {}, reused = 0 } end }
+Wardlock.GarmentFiles = { match = function() return {}, 0 end, setup = Wardlock.Backup.setup,
+  store = function() return 0 end }
 json = {}
 for _, file in ipairs({ "shared/config.lua", "shared/clothing_list.lua", "shared/preset.lua", "shared/ranges.lua",
   "server/clothing_list.lua", "server/config_report.lua", "server/converter.lua", "server/list_requests.lua",
