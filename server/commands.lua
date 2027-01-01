@@ -150,6 +150,35 @@ function Commands.new(deps)
     reply(deps.reportConfig())
   end))
 
+  add("backups", "Show the backup copies, and delete the ones of an old correction", {
+    { name = "correction", help = "Its name. Without it, it only shows the ones that have copies" },
+    { name = "yes", help = "Write yes to delete them. Without it, it only explains what is lost" },
+  }, function(args, reply)
+    if not deps.registry() then return reply("the garment registry is not ready") end
+    local corrections, lines = Wardlock.Undo.copies(deps.db), {}
+    if #corrections == 0 then return reply("there are no backup copies") end
+    for i, correction in ipairs(corrections) do
+      if correction.run == args[1] then
+        if correction.reason then
+          return reply(("the copies of %s cannot be deleted: %s"):format(correction.run, correction.reason))
+        end
+        if args[2] ~= "yes" then
+          return reply(("this deletes the %d copies of %s, with the clothes of before. They cannot be recovered. "
+            .. "If you are sure: wardlock backups %s yes"):format(correction.copies, correction.run, correction.run))
+        end
+        local deleted, reason = Wardlock.Undo.deleteCopies(deps.db, correction.run)
+        if not deleted then return reply("the copies were not deleted: " .. tostring(reason)) end
+        return reply(("%d copies of %s were deleted"):format(deleted, correction.run))
+      end
+      lines[i] = ("%s: from list %d to %d, %s%s, %d copies. %s"):format(correction.run, correction.from, correction.to,
+        correction.date, correction.finished and "" or ", not finished", correction.copies,
+        correction.reason and "Needed: " .. correction.reason or "Can be deleted")
+    end
+    if args[1] then return reply("there are no copies with this name. See wardlock backups") end
+    lines[#lines + 1] = "To delete the ones of a correction: wardlock backups and its name"
+    reply(table.concat(lines, "\n"))
+  end)
+
   add("open", "Let players save clothes although they are not corrected", {
     { name = "yes", help = "Write yes to open. Without it, it only explains the risk" },
   }, function(args, reply)

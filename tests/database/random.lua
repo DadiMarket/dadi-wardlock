@@ -1,7 +1,7 @@
 -- Random changes of the clothing and of the saved clothes, as a server can have them. A model that does not use the
 -- code under test says which garment each saved record is, and is compared after each correction and undo.
 return function(H, ok)
-  local db, Saves, Undo = H.db, Wardlock.Saves, Wardlock.Undo
+  local db, same, Saves, Undo = H.db, H.same, Wardlock.Saves, Wardlock.Undo
   local BASE = { "", jacket = 8, hat = 4, hair = 3 }
   local PACKS = {
     { "a", jacket = 5, hat = 2, hair = 2 },
@@ -186,7 +186,23 @@ return function(H, ok)
     tally(state, result and "undos" or "interrupted undos")
   end
 
+  -- An administrator deletes old copies. Those corrections cannot put anything back, and the rest works as before.
+  local function deleteCopies(state)
+    for _, item in ipairs(Undo.copies(db)) do
+      if math.random() < 0.5 then
+        local deleted = Undo.deleteCopies(db, item.run)
+        same(deleted ~= nil, item.reason == nil, "deleting the copies of " .. item.run)
+        if deleted then
+          state.history[item.run] = {}
+          tally(state, "deleted copies")
+          return
+        end
+      end
+    end
+  end
+
   local function play(state)
+    if math.random() < 0.15 then deleteCopies(state) end
     local roll = math.random(100)
     local limit = math.random() < 0.4 and math.random(0, 12) or nil
     if roll <= 30 then
@@ -270,7 +286,7 @@ return function(H, ok)
   end
   local summary = {}
   for _, name in ipairs({ "lists", "corrections", "interrupted corrections", "undos", "interrupted undos", "saves",
-    "new records", "deleted", "returned" }) do
+    "new records", "deleted", "deleted copies", "returned" }) do
     -- With the usual seeds, every kind of change must happen.
     assert(chosen or (total[name] or 0) > 0, "the random changes never had: " .. name)
     summary[#summary + 1] = ("%d %s"):format(total[name] or 0, name)

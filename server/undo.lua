@@ -101,3 +101,52 @@ function Undo.run(db, run)
     return result
   end)
 end
+
+-- The corrections that have copies, the newest first: { run, from, to, finished, date, copies, reason }. `reason` says
+-- why they cannot be deleted, or is nil. See "How long the copies are kept" in docs/backup.md.
+function Undo.copies(db)
+  local totals, result = {}, {}
+  for _, row in ipairs(db.query("SELECT `run`, COUNT(*) AS `total` FROM `wardlock_backups` GROUP BY `run`", {})) do
+    totals[row.run] = tonumber(row.total)
+  end
+  local finished = 0 -- how many that finished are newer than the one of this row
+  local after = {} -- for each version, the correction that finished after the one of this row
+  for _, row in ipairs(db.query("SELECT `run`, `version`, `from_list`, `to_list`, `finished_at` IS NOT NULL AS "
+    .. "`finished`, DATE_FORMAT(`started_at`, '%Y-%m-%d %H:%i') AS `date` FROM `wardlock_corrections` "
+    .. "ORDER BY `id` DESC", {})) do
+    local isFinished = row.finished == 1 or row.finished == true
+    local reason
+    if finished == 0 or (finished == 1 and not isFinished) then
+      reason = "undoing the last correction needs them"
+    elseif not isFinished then
+      -- The next one started from what this one changed. If that one could still put its records back without these
+      -- copies, nobody would know which list their numbers belong to.
+      local other = after[row.version]
+      if not other then
+        reason = "the next correction needs them"
+      elseif totals[other] then
+        reason = "first delete the copies of " .. other
+      end
+    end
+    if totals[row.run] then
+      result[#result + 1] = { run = row.run, from = row.from_list, to = row.to_list, finished = isFinished,
+        date = row.date, copies = totals[row.run], reason = reason }
+    end
+    if isFinished then finished, after[row.version] = finished + 1, row.run end
+  end
+  return result
+end
+
+-- Deletes the copies of a correction of Undo.copies. Returns how many, or nil and the reason.
+-- It is one query, so it never leaves a record with only some of its columns.
+function Undo.deleteCopies(db, run)
+  return Wardlock.Correction.alone(function()
+    for _, correction in ipairs(Undo.copies(db)) do
+      if correction.run == run then
+        if correction.reason then return nil, correction.reason end
+        return db.update("DELETE FROM `wardlock_backups` WHERE `run` = ?", { run })
+      end
+    end
+    return nil, "this correction has no copies"
+  end)
+end
