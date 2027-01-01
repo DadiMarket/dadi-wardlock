@@ -66,7 +66,7 @@ server_scripts {
 }
 ```
 
-**Do not add it yet.** Until the server runs the correction on qb-clothing, nothing opens the saves by itself, only `wardlock open`.
+Without this line, or with it after the server file, wardlock corrects nothing on qb-clothing and the console says it: a player could save old numbers in the middle of the correction. wardlock asks the script that is running, and not the file, so **restart the server after adding the line**.
 
 qb-clothing writes to the database directly from its events, so there is no function to wrap. `qb-clothing/saves.lua` replaces, only inside qb-clothing, the functions that register events. These are the ones that it changes:
 
@@ -95,5 +95,5 @@ LUA_PATH="./?.lua;;" lua5.4 tests/qb_clothing_saves_test.lua <folder of qb-cloth
 
 ## What is not covered
 
-- **Running the migration on a server.** The [migration](correction.md) and the undo work with the tables of qb-clothing, but the server does not run them yet.
+- **A server that changes from one clothing system to another.** See [the migration](correction.md#which-list-the-clothes-belong-to).
 - **Job outfits.** They are written by hand in `Config.Outfits` of its `config.lua`, as global numbers.

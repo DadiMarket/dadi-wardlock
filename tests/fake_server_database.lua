@@ -2,11 +2,16 @@
 -- raises an error for a query that it does not know.
 local Json = dofile("tests/sample_json.lua")
 
--- The columns that information_schema shows for the tables of illenium-appearance 5.x.
-local CLOTHES = {
+-- The columns that information_schema shows for the tables of illenium-appearance 5.x and of qb-clothing.
+local ILLENIUM = {
   playerskins = { "id", "citizenid", "model", "skin" },
   player_outfits = { "id", "citizenid", "model", "components", "props" },
   management_outfits = { "id", "model", "components", "props" },
+}
+
+local QB_CLOTHING = {
+  playerskins = { "id", "citizenid", "model", "skin" },
+  player_outfits = { "id", "citizenid", "model", "skin" },
 }
 
 local function deepCopy(value)
@@ -20,7 +25,9 @@ local function marks(sql) return select(2, sql:gsub("?", "")) end
 
 local function isFinished(row) return row.finished and 1 or 0 end
 
-return function()
+-- `system` is "qb" for the tables of qb-clothing.
+return function(system)
+  local CLOTHES = system == "qb" and QB_CLOTHING or ILLENIUM
   local tables = {
     wardlock_lists = {}, wardlock_garments = {}, wardlock_pauses = {}, wardlock_corrections = {},
     wardlock_backups = {}, wardlock_kept_garments = {}, playerskins = {}, player_outfits = {}, management_outfits = {},

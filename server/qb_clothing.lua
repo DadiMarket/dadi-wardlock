@@ -123,6 +123,12 @@ function QbClothing.clothes(skin, model)
   return result
 end
 
+-- Says if a server file is the one of qb-clothing. Many resources have a file with its name, so its events say it.
+function QbClothing.isServer(text)
+  return text ~= nil and text:find("qb-clothing:saveSkin", 1, true) ~= nil
+    and text:find("qb-clothes:saveOutfit", 1, true) ~= nil
+end
+
 -- The same as Illenium.system. qb-clothing only saves numbers and has one format, the one of its version 1.
 QbClothing.VERSION = 1
 function QbClothing.system()

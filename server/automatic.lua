@@ -17,8 +17,8 @@ end
 
 local function block(self, reason)
   self.deps.saves.close(reason)
-  self.deps.log(("the saved clothes are not corrected: %s. On illenium-appearance 5.x nothing can be saved until they "
-    .. "are. Run `wardlock list` to try again"):format(reason))
+  self.deps.log(("the saved clothes are not corrected: %s. On illenium-appearance 5.x and qb-clothing nothing can be "
+    .. "saved until they are. Run `wardlock list` to try again"):format(reason))
 end
 
 function Automatic.summary(report)

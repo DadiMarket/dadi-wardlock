@@ -128,7 +128,7 @@ end }
 json = {}
 for _, file in ipairs({ "shared/config.lua", "shared/clothing_list.lua", "shared/preset.lua", "shared/ranges.lua",
   "server/clothing_list.lua", "server/config_report.lua", "server/converter.lua", "server/list_requests.lua",
-  "server/packs.lua", "server/registry.lua", "server/saves.lua", "server/commands.lua",
+  "server/packs.lua", "server/qb_clothing.lua", "server/registry.lua", "server/saves.lua", "server/commands.lua",
   "server/main.lua" }) do dofile(file) end
 side = "client"
 local asked = 0

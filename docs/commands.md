@@ -15,7 +15,7 @@ There is one command, `wardlock`, with subcommands. `wardlock` alone shows all o
 | `wardlock undo correction` | [Undoes](correction.md#undoing-a-correction) the last correction. Without its name, it shows the ones that can be undone |
 | `wardlock config` | Checks the [numbers of the configuration](config-report.md) again |
 | `wardlock backups correction yes` | Deletes the [backup copies](backup.md#how-long-the-copies-are-kept) of an old correction. Without its name, it shows the ones that have copies, and which can be deleted |
-| `wardlock open yes` | [Opens the saves](illenium-appearance.md#blocking-saves-on-5x) of illenium-appearance 5.x by hand |
+| `wardlock open yes` | [Opens the saves](illenium-appearance.md#blocking-saves-on-5x) of illenium-appearance 5.x and qb-clothing by hand |
 
 The four that can do damage say what will happen first, and only do it when `yes`, or the name of the correction, is written too.
 
