@@ -236,6 +236,17 @@ return function()
       return added
     end)
 
+  statement("DELETE FROM `wardlock_backups` WHERE `run` = ?", function(_, values)
+    local removed = 0
+    for i = #tables.wardlock_backups, 1, -1 do
+      if tables.wardlock_backups[i].run == values[1] then
+        table.remove(tables.wardlock_backups, i)
+        removed = removed + 1
+      end
+    end
+    return removed
+  end)
+
   local function apply(sql, values)
     if sql:find("^UPDATE `[%w_]+` t JOIN") or sql:find("^DELETE b") then return joined(sql, values) end
     for _, item in ipairs(statements) do
@@ -283,6 +294,17 @@ return function()
         end
       end
       return { { total = total } }
+    end
+    if sql == "SELECT `run`, COUNT(*) AS `total` FROM `wardlock_backups` GROUP BY `run`" then
+      local rows, byRun = {}, {}
+      for _, copy in ipairs(tables.wardlock_backups) do
+        if not byRun[copy.run] then
+          byRun[copy.run] = { run = copy.run, total = 0 }
+          rows[#rows + 1] = byRun[copy.run]
+        end
+        byRun[copy.run].total = byRun[copy.run].total + 1
+      end
+      return rows
     end
     local countQuery = "^SELECT COUNT%(DISTINCT `table_name`, `record`%) AS `total`, "
       .. "COUNT%(DISTINCT CASE WHEN `changed` IS NOT NULL THEN `table_name` END, `record`%) AS `changed` "

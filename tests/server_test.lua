@@ -402,6 +402,19 @@ has(answer, "saves: open")
 corrected(server, from, "migrate")
 wearing(79, "migrate")
 
+-- Old copies. The ones of the last correction stay.
+local copies = both("backups")
+local old = copies:match("(illenium%-5%-%d+%-%d+): [^\n]* Can be deleted")
+assert(old, copies)
+has(copies, "illenium-5-4-5: from list 4 to 5, 2026-01-01 10:00, 7 copies. Needed: undoing the last correction")
+has(both("backups", "illenium-5-4-5", "yes"), "cannot be deleted")
+has(both("backups", old), "wardlock backups " .. old .. " yes")
+local wornBefore = db.tables.playerskins[1].skin
+has(command(ADMIN, "backups", old, "yes"), "copies of " .. old .. " were deleted")
+assert(not both("backups"):find(old .. ":", 1, true), "the deleted ones are not shown")
+same(db.tables.playerskins[1].skin, wornBefore, "the clothes do not change")
+assert(server.canSave(), "the saves stay open")
+
 for _, item in ipairs(server.wardlock.Commands.new({})) do
   assert(ran[item.name], "this command has no test: " .. item.name)
 end
