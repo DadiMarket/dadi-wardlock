@@ -832,6 +832,41 @@ local function laterSaveScenario()
   ok("later save: a record saved after the correction keeps all its garments, also if a column was empty")
 end
 
+-- After the correction, a player chooses the garment that now has the number of before, so the text is the same one.
+local function sameTextScenario()
+  local before = { { "", jacket = 400, hat = 10 }, { "main", jacket = 20, hat = 8 } }
+  local after = { before[1], { "added", jacket = 5, hat = 3 }, before[2] }
+  local registry = H.reset(5)
+  H.register(registry, before)
+  local records = {}
+  for i = 1, 2 do
+    records[i] = H.record(before, "player_outfits", i, { jacket = { "main", 1 }, hat = { "", 2 } })
+  end
+  H.insert(records)
+  H.finished(registry, { version = 5 })
+  H.register(registry, after)
+  local automatic = H.automatic(registry)
+  automatic:run()
+  local player = H.record(after, "player_outfits", 1, { jacket = { "added", 1 }, hat = { "", 2 } })
+  same(H.columns(player).components, H.columns(records[1]).components, "the text of before")
+  H.save(player)
+
+  local run = Wardlock.Undo.list(db)[1].run
+  for limit = 0, 4 do -- the mark, the correction that opens again, and each record
+    automatic.deps.db = H.flaky(limit)
+    if automatic:undo(run) then break end
+    assert(H.matches(H.read({ player })["player_outfits 1"], player), "an undo that stops after " .. limit)
+  end
+  automatic.deps.db = db
+  local result = assert(automatic:undo(run))
+  same(result.kept, 1, "records that a player changed later")
+  same(Wardlock.Undo.list(db)[1].records, 1, "the copies of the other record are deleted")
+  H.compare({ player, records[2] }, "after the undo")
+  automatic:run()
+  H.compare({ player, H.settled(records[2], after) }, "corrected again")
+  ok("same text: a garment saved later with the number of before is not taken as the old one")
+end
+
 registryScenario()
 correctionScenario()
 interruptionScenario()
@@ -842,6 +877,7 @@ backupScenario()
 undoScenario()
 accentScenario()
 laterSaveScenario()
+sameTextScenario()
 
 -- 10. Random changes.
 dofile("tests/database/random.lua")(H, ok)

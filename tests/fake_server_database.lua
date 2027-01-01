@@ -82,6 +82,10 @@ return function()
       if row[column] ~= copies[tonumber(i)][side] then return 0 end
     end
     if conditions ~= #copies then unknown(sql) end
+    for i in sql:gmatch("CONVERT%(b(%d+)%.`changed` USING utf8mb4%) <=> BINARY CONVERT%(b%1%.`original`") do
+      local copy = copies[tonumber(i)]
+      if copy.changed ~= copy.original then return 0 end
+    end
 
     if action == "DELETE" then
       for _, copy in ipairs(copies) do
@@ -95,6 +99,9 @@ return function()
       row[column], sets = copies[tonumber(i)][side], sets + 1
     end
     if sets ~= #copies then unknown(sql) end
+    for i in sql:gmatch("b(%d+)%.`changed` = b%1%.`original`") do
+      copies[tonumber(i)].changed = copies[tonumber(i)].original
+    end
     db.written[#db.written + 1] = { tableName, row.id }
     return 1
   end
