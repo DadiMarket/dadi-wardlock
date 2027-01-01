@@ -123,6 +123,20 @@ function QbClothing.clothes(skin, model)
   return result
 end
 
+-- Says if a `server.lua` is the one of qb-clothing. Many resources have a file with this name, so its events say it.
+function QbClothing.isServer(text)
+  return text ~= nil and text:find("qb-clothing:saveSkin", 1, true) ~= nil
+    and text:find("qb-clothes:saveOutfit", 1, true) ~= nil
+end
+
+-- Says if the manifest of qb-clothing loads the script that blocks its saves, before its `server.lua`.
+function QbClothing.hasSaves(manifest)
+  local code = (manifest or ""):gsub("%-%-[^\n]*", "")
+  local script = code:find("/qb-clothing/saves.lua", 1, true)
+  local server = code:find("[\"']server%.lua[\"']")
+  return script ~= nil and server ~= nil and script < server
+end
+
 -- The same as Illenium.system. qb-clothing only saves numbers and has one format, the one of its version 1.
 QbClothing.VERSION = 1
 function QbClothing.system()

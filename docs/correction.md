@@ -1,6 +1,6 @@
 # Migration
 
-`server/correction.lua` moves the saved clothes from the list they were saved with to the current one, with a dry run and a report. It covers illenium-appearance 5.x and 6.x, and qb-clothing. The server only runs it on illenium-appearance: [qb-clothing](qb-clothing.md#what-is-not-covered) is not connected yet. `server/automatic.lua` runs it by itself, see [Automatic correction](#automatic-correction). The [commands](commands.md) run it by hand.
+`server/correction.lua` moves the saved clothes from the list they were saved with to the current one, with a dry run and a report. It covers illenium-appearance 5.x and 6.x, and [qb-clothing](qb-clothing.md). `server/automatic.lua` runs it by itself, see [Automatic correction](#automatic-correction). The [commands](commands.md) run it by hand.
 
 ## Which list the clothes belong to
 
@@ -32,7 +32,7 @@ A restart without changes in the clothing goes straight to the last step. If the
 
 **When it does not end**, for example because the database fails, saves stay closed, and the console says why and how to try again: `wardlock list`. If another list is accepted in the middle, it starts again with the new one, and saves only open after the last one.
 
-**Version.** 5.7.0 does not say its version in its manifest, so wardlock looks at the files of `Config.ClothingResource`: only 6.x has `server/database/starteroutfits.lua`, since 6.0.0. If it finds neither 5.x nor 6.x, it corrects nothing and says it.
+**Version.** 5.7.0 does not say its version in its manifest, so wardlock looks at the files of `Config.ClothingResource`: only 6.x has `server/database/starteroutfits.lua`, since 6.0.0. qb-clothing is the one whose `server.lua` has its two events that save. If it finds none of them, or qb-clothing without the [line that blocks its saves](qb-clothing.md#blocking-saves), it corrects nothing and says it.
 
 If `config.lua` is not valid, wardlock does not start, so nothing is corrected or opened, and the console says what is wrong.
 

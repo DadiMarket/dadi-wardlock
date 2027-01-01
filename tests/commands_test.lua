@@ -88,7 +88,7 @@ same(suggestions[4].params, commands.confirm.params)
 
 -- The status.
 has(run("status"), "clothing list 3. New presets use this number")
-has(run("status"), "saves of illenium-appearance 5.x: open\npaused packs: 0\nlast correction: none")
+has(run("status"), "saves of illenium-appearance 5.x and qb-clothing: open\npaused packs: 0\nlast correction: none")
 Saves.close("a reason")
 world.undo = { { run = "illenium-5-1-3", from = 1, to = 3, date = "2026-01-02 03:04", records = 9, finished = true } }
 has(run("status"), "blocked: a reason")

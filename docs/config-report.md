@@ -9,6 +9,8 @@ The blacklist and the whitelist of illenium-appearance have clothing numbers wri
 | `shared/blacklist.lua` | `Config.Blacklist` | 5.x and 6.x |
 | `shared/whitelist.lua` | `Config.Whitelist` | 6.x. On 5.x it does not exist, and that is not an error |
 
+qb-clothing has neither file, so there is nothing to check.
+
 The files are read from the clothing resource, `Config.ClothingResource`, which is `illenium-appearance` by default. wardlock reads each one with `LoadResourceFile` and runs it with only an empty `Config` in its environment, so it cannot change anything in wardlock. A file that does not compile, fails when it runs, or does not have its table is reported, and the others are still checked. An empty table is right.
 
 Only `drawables` are checked. Textures belong to the garment, and `jobs`, `gangs`, `aces` and `citizenids` are not numbers of clothes.

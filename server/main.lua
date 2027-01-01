@@ -62,10 +62,35 @@ local CONFIG_FILES = {
 }
 local REPORT = "reports/config.txt"
 
+-- 5.7.0 does not say its version, so its files say it: only 6.x has starter outfits. qb-clothing has a `server.lua`
+-- with its events. Returns the version of Correction.run, or nil and the reason.
+local function clothingVersion()
+  local resource = Config.ClothingResource
+  if LoadResourceFile(resource, "server/database/starteroutfits.lua") then return 6 end
+  if LoadResourceFile(resource, "server/database/playeroutfits.lua") then return 5 end
+  if Wardlock.QbClothing.isServer(LoadResourceFile(resource, "server.lua")) then return Wardlock.QbClothing.VERSION end
+  return nil, ("illenium-appearance or qb-clothing was not found in `%s`. Write the name of its folder in "
+    .. "Config.ClothingResource"):format(resource)
+end
+
+-- Without its script, qb-clothing would save old numbers during a correction, so nothing is corrected.
+local function correctionVersion()
+  local version, reason = clothingVersion()
+  if version == Wardlock.QbClothing.VERSION
+    and not Wardlock.QbClothing.hasSaves(LoadResourceFile(Config.ClothingResource, "fxmanifest.lua")) then
+    return nil, ("the fxmanifest.lua of `%s` does not have the line of qb-clothing/saves.lua. See docs/qb-clothing.md")
+      :format(Config.ClothingResource)
+  end
+  return version, reason
+end
+
 -- Reads the files of the clothing resource, never writes them, and saves the report in the folder of wardlock.
 -- Returns the report, and if something has to be fixed.
 local function reportConfig()
   local resource, files = Config.ClothingResource, {}
+  if clothingVersion() == Wardlock.QbClothing.VERSION then
+    return resource .. ": qb-clothing has no blacklist or whitelist to check", false
+  end
   for _, file in ipairs(CONFIG_FILES) do
     local text = LoadResourceFile(resource, file.name)
     if text or not file.optional then
@@ -85,15 +110,6 @@ local function listChanged()
   sendRanges()
   local text, mustFix = reportConfig()
   if mustFix then print("[wardlock] " .. text) end
-end
-
--- 5.7.0 does not say its version, so its files say it: only 6.x has starter outfits.
-local function clothingVersion()
-  local resource = Config.ClothingResource
-  if LoadResourceFile(resource, "server/database/starteroutfits.lua") then return 6 end
-  if LoadResourceFile(resource, "server/database/playeroutfits.lua") then return 5 end
-  return nil, ("illenium-appearance was not found in `%s`. Write the name of its folder in Config.ClothingResource")
-    :format(resource)
 end
 
 local requests = Wardlock.ListRequests.new({
@@ -176,7 +192,7 @@ CreateThread(function()
   Wardlock.registry = registry
   converter = Wardlock.Converter.new(registry:source())
   automatic = Wardlock.Automatic.new({
-    db = Wardlock.Database, registry = registry, json = json, saves = Wardlock.Saves, version = clothingVersion,
+    db = Wardlock.Database, registry = registry, json = json, saves = Wardlock.Saves, version = correctionVersion,
     corrected = function() TriggerEvent("wardlock:clothesCorrected") end, -- for illenium/saves.lua
     wait = Wait,
     log = function(message) print("[wardlock] " .. message) end,

@@ -51,7 +51,7 @@ function Commands.new(deps)
     local lines = { registry.current == 0 and "there is no clothing list yet"
       or ("clothing list %d%s. New presets use this number"):format(registry.current,
         deps.isReady() and "" or ", from before this start") }
-    lines[2] = "saves of illenium-appearance 5.x: " .. savesText(deps.saves)
+    lines[2] = "saves of illenium-appearance 5.x and qb-clothing: " .. savesText(deps.saves)
     local paused = #registry:paused()
     lines[3] = ("paused packs: %d%s"):format(paused, paused > 0 and ". See wardlock packs" or "")
     local last = Wardlock.Undo.list(deps.db)[1]
@@ -109,8 +109,8 @@ function Commands.new(deps)
       end
       if #lines == 0 then return reply("there is nothing to undo") end
       lines[#lines + 1] = "To undo one, and the ones above it: wardlock undo and its name. Then nobody can save "
-        .. "clothes on illenium-appearance 5.x until they are corrected again: with wardlock migrate, list "
-        .. "or confirm, or in the next start."
+        .. "clothes on illenium-appearance 5.x and qb-clothing until they are corrected again: with wardlock "
+        .. "migrate, list or confirm, or in the next start."
       return reply(table.concat(lines, "\n"))
     end
     reply("undoing the correction. It can take some minutes")
@@ -119,7 +119,7 @@ function Commands.new(deps)
       return reply(("it was not undone: %s\nsaves: %s"):format(tostring(reason), savesText(deps.saves)))
     end
     reply(("%d records are as they were before. %d changed later, and were not touched.\n"
-      .. "On illenium-appearance 5.x nobody can save clothes until they are corrected again.\n"
+      .. "On illenium-appearance 5.x and qb-clothing nobody can save clothes until they are corrected again.\n"
       .. "wardlock migrate, list and confirm correct them right away, and so does the next start. To avoid it, first "
       .. "put back the clothing packs of before, and restart the server"):format(
       result.restored, result.kept))
