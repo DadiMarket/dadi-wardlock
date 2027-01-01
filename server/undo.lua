@@ -4,10 +4,14 @@ Wardlock.Undo = Undo
 
 local PAGE = 500 -- records in one query
 
--- How many records have copies of a correction. With `marked`, the ones of `mark`, which have no values.
-local function countRecords(db, run, marked)
-  return tonumber(db.query(("SELECT COUNT(DISTINCT `table_name`, `record`) AS `total` FROM `wardlock_backups` "
-    .. "WHERE `run` = ? AND `changed` IS %s"):format(marked and "NULL" or "NOT NULL"), { run })[1].total)
+-- How many records have copies of a correction, and how many have one of `mark`, where no column has a value. A record
+-- that the correction changed can have a column without a value too, if it was empty.
+local function countRecords(db, run)
+  local row = db.query("SELECT COUNT(DISTINCT `table_name`, `record`) AS `total`, COUNT(DISTINCT "
+    .. "CASE WHEN `changed` IS NOT NULL THEN `table_name` END, `record`) AS `changed` FROM `wardlock_backups` "
+    .. "WHERE `run` = ?", { run })[1]
+  local changed = tonumber(row.changed)
+  return changed, tonumber(row.total) - changed
 end
 
 -- Returns the corrections that can be undone, the newest first: the last one that finished and the ones after it.
@@ -18,13 +22,13 @@ function Undo.list(db)
   for _, row in ipairs(db.query("SELECT `run`, `version`, `from_list`, `to_list`, `finished_at` IS NOT NULL AS "
     .. "`finished`, DATE_FORMAT(`started_at`, '%Y-%m-%d %H:%i') AS `date` FROM `wardlock_corrections` "
     .. "ORDER BY `id` DESC", {})) do
-    local records = countRecords(db, row.run)
+    local records, marked = countRecords(db, row.run)
     local finished = row.finished == 1 or row.finished == true
     if finished or records > 0 then
       result[#result + 1] = { run = row.run, version = row.version, from = row.from_list, to = row.to_list,
         finished = finished, date = row.date, records = records }
     end
-    if finished or countRecords(db, row.run, true) > 0 then break end
+    if finished or marked > 0 then break end
   end
   return result
 end
@@ -52,8 +56,8 @@ local function undo(db, correction)
   local last, read = 0, 0
   repeat
     local rows = db.query("SELECT `table_name`, `key_column`, `record`, GROUP_CONCAT(`column_name`) AS `names`, "
-      .. "MIN(`id`) AS `position` FROM `wardlock_backups` WHERE `run` = ? AND `changed` IS NOT NULL "
-      .. "GROUP BY `table_name`, `key_column`, `record` HAVING MIN(`id`) > ? ORDER BY `position` LIMIT " .. PAGE,
+      .. "MIN(`id`) AS `position` FROM `wardlock_backups` WHERE `run` = ? GROUP BY `table_name`, `key_column`, "
+      .. "`record` HAVING MIN(`id`) > ? AND MAX(`changed` IS NOT NULL) = 1 ORDER BY `position` LIMIT " .. PAGE,
       { correction.run, last })
     for _, row in ipairs(rows) do
       local names = {}
