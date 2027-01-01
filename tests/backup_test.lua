@@ -66,6 +66,17 @@ for _, i in ipairs({ 1, 3 }) do
   sameList(db.calls[i].b, { "run-1", "player_outfits", "7" })
 end
 
+-- A column that does not change is copied with the same value on both sides, also an empty one.
+db = fake({ transaction = true, query = counts(0, 3) })
+same(Backup.apply(db, "run-1", change({ { name = "components", from = "old", to = "new" },
+  { name = "props", from = "[]", to = "[]" }, { name = "hair" } })), "changed")
+queries = db.calls[2].a
+same(#queries, 4)
+sameList(queries[2].values, { "run-1", "player_outfits", "id", "7", "props", "[]", "7", "old", "[]" })
+assert(queries[3].query:find("SELECT ?, ?, ?, ?, ?, `hair`, NULL FROM", 1, true))
+sameList(queries[3].values, { "run-1", "player_outfits", "id", "7", "hair", "7", "old", "[]" })
+for _, item in ipairs(queries) do same(select(2, item.query:gsub("?", "")), #item.values) end
+
 -- The record is not what wardlock read before, or it no longer exists: nothing was copied or changed.
 same(Backup.apply(fake({ transaction = true, query = counts(0, 0) }), "run-1", change(one)), "skipped")
 
@@ -115,6 +126,7 @@ rejected("r", change({ { name = "id", from = "x", to = "y" } }), "invalid column
 rejected("r", change({ { name = "props", from = "x" } }), "invalid value")
 rejected("r", change({ { name = "props", from = 5, to = "x" } }), "invalid value")
 rejected("r", change({ { name = "props", from = "x", to = "x" } }), "nothing to change")
+rejected("r", change({ { name = "props", from = "x", to = "x" }, { name = "hair" } }), "nothing to change")
 
 -- Restore: one update for each record, with all its columns. The rest is reported, not touched.
 local rows = {

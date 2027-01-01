@@ -109,7 +109,7 @@ One row for each garment that a run on 5.x could not convert: `run`, `table_name
 1. Saves close.
 2. The records that the correction did not change, or that were saved later, get a copy without values in `wardlock_backups`. This says that their numbers are of the new list, as in an [interrupted migration](#how-a-migration-runs).
 3. `finished_at` goes back to `NULL`, so the correction counts as interrupted.
-4. Each record that still has the text that wardlock wrote gets its original value. In the same transaction, its copies and its rows of `wardlock_kept_garments` are deleted.
+4. Each record that still has the text that wardlock left, in all its columns with clothes, gets its original value. In the same transaction, its copies and its rows of `wardlock_kept_garments` are deleted.
 5. Saves stay closed, because the clothes have the numbers of the old list. This only matters on 5.x: 6.x saves the collection of each garment, and never asks if it can save.
 
 If it fails after it started, saves stay closed, and the answer of the command says it.
@@ -121,6 +121,8 @@ If it is interrupted, the records are right in any case, and it can be called ag
 **The next start corrects the clothes again.** To avoid it, first put back the clothing packs of before, and restart the server. Without a restart, `wardlock migrate`, `wardlock list` and `wardlock confirm` also correct them right away.
 
 **Limit.** After undoing a correction that finished, the one before cannot be undone, unless every record was put back. The records that kept the new numbers would be mixed with the old ones.
+
+**Corrections made with 1.0.0.** That version only copied the columns that changed. If one of its corrections is undone, wardlock cannot see that a player later saved another column of the same outfit, and that outfit can end with another garment.
 
 ## Verified
 

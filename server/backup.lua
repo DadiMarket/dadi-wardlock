@@ -28,17 +28,20 @@ end
 
 local function checkColumns(columns, key)
   if type(columns) ~= "table" or #columns == 0 then return "invalid columns" end
-  local used = {}
+  local used, changes = {}, false
   for _, column in ipairs(columns) do
     if type(column) ~= "table" or not isName(column.name) then return "invalid column" end
     local name = column.name:lower()
     if name == key:lower() then return "invalid column" end
     if used[name] then return "repeated column" end
     used[name] = true
-    if type(column.to) ~= "string" then return "invalid value" end
     if column.from ~= nil and type(column.from) ~= "string" then return "invalid value" end
-    if column.from == column.to then return "nothing to change" end
+    if column.to ~= column.from then
+      if type(column.to) ~= "string" then return "invalid value" end
+      changes = true
+    end
   end
+  if not changes then return "nothing to change" end
 end
 
 -- Returns the reason why a change is not valid, or nil.
@@ -60,7 +63,9 @@ end
 -- Copies one column, only if all the columns of the change still have the value that wardlock read.
 local function copyQuery(run, change, record, column)
   local conditions = { ("`%s` = ?"):format(change.key) }
-  local values = { run, change.table, change.key, record, column.name, column.to, record }
+  local values = { run, change.table, change.key, record, column.name }
+  if column.to ~= nil then values[#values + 1] = column.to end
+  values[#values + 1] = record
   for _, other in ipairs(change.columns) do
     if other.from == nil then
       conditions[#conditions + 1] = ("`%s` IS NULL"):format(other.name)
@@ -70,8 +75,9 @@ local function copyQuery(run, change, record, column)
     end
   end
   local query = "INSERT INTO `wardlock_backups` (`run`, `table_name`, `key_column`, `record`, `column_name`, "
-    .. "`original`, `changed`) SELECT ?, ?, ?, ?, ?, `%s`, ? FROM `%s` WHERE %s"
-  return { query = query:format(column.name, change.table, table.concat(conditions, " AND ")), values = values }
+    .. "`original`, `changed`) SELECT ?, ?, ?, ?, ?, `%s`, %s FROM `%s` WHERE %s"
+  return { query = query:format(column.name, column.to == nil and "NULL" or "?", change.table,
+    table.concat(conditions, " AND ")), values = values }
 end
 
 -- Joins a record with its copies, b1, b2... Only if its columns have the `compare` side of them.
@@ -112,7 +118,8 @@ end
 -- Copies the original values of a record and changes it, in one transaction.
 -- Returns "changed", or "skipped" if the record no longer has the values that wardlock read: a player may have
 -- saved in the meantime, and those clothes are not overwritten. Returns nil and the reason if it fails.
--- A run changes each record only once, with all its columns: a second change needs another run.
+-- A run changes each record only once, with all its columns: a second change needs another run. A column that does not
+-- change has the same `from` and `to`. It is copied too, so undoing sees if a player changed it later.
 function Backup.apply(db, run, change)
   local reason = checkChange(run, change)
   if reason then return nil, reason end
