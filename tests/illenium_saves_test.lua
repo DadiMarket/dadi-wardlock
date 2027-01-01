@@ -57,7 +57,12 @@ AddEventHandler = function(name, fn)
   if name == "playerDropped" then dropped = fn else assert(name == "wardlock:clothesCorrected") corrected = fn end
 end
 local cache, reloads -- the outfits that illenium-appearance has in memory, and the players who load their clothes again
-TriggerEvent = function(name)
+local saved -- the records that the script says were saved
+TriggerEvent = function(name, ...)
+  if name == "wardlock:recordSaved" then
+    saved[#saved + 1] = table.concat({ ... }, " ")
+    return
+  end
   assert(name == "illenium-appearance:server:resetOutfitCache")
   source = "" -- a local event has no player
   local id = Framework.GetPlayerID(source)
@@ -76,7 +81,7 @@ local IDS = { "ABC", "XYZ" }
 local function illenium(kind)
   clock, threads, writes, charged, notices, out, onWrite = 0, {}, {}, {}, {}, {}, nil
   records = { [7] = { citizenid = "ABC" }, [8] = { citizenid = "XYZ" } }
-  cache, reloads = {}, {}
+  cache, reloads, saved = {}, {}, {}
   lib = { notify = function(player, data) notices[#notices + 1] = { player = player, text = data.description } end }
   Database = {
     Users = { UpdateSkinForUser = function(id) return write("users " .. id) end },
@@ -189,7 +194,7 @@ for _, kind in ipairs({ "qb", "esx" }) do
     load(kind)
     everything(1, 0)
     assert(#writes == 0, sorted(writes))
-    assert(#charged == 0)
+    assert(#charged == 0 and #saved == 0)
     assert(not answers.add and not answers.update and not answers.job and not answers.users)
     assert(has(exported and "has not been checked" or "ensure dadi-wardlock"), table.concat(out, "\n"))
     assert(#notices == 1 and notices[1].player == 1 and notices[1].text:find("Clothes are being updated", 1, true))
@@ -201,6 +206,9 @@ for _, kind in ipairs({ "qb", "esx" }) do
     assert(sorted(writes) == normal and sorted(charged) == paid, sorted(writes))
     assert(answers.add and answers.update and answers.job and answers.users)
     assert(#notices == 1)
+    -- wardlock knows which records were saved again. The ones of playerskins are new each time.
+    assert(sorted(saved) == "player_outfits 7; " .. (kind == "esx" and "users ABC; " or "") .. "users license",
+      sorted(saved))
 
     -- wardlock restarts: blocked again.
     wardlock()
@@ -269,6 +277,13 @@ start(function()
 end)
 run()
 assert(#writes == 6)
+-- What was not saved is not said as saved.
+Wardlock.Saves.open()
+saved = {}
+start(function() assert(not pcall(Database.PlayerOutfits.Update, 7, "model", {}, {})) end)
+run()
+assert(#saved == 0)
+Wardlock.Saves.close("later")
 
 -- One message every 5 seconds for each player, also before the shop opens, and one line per minute in the console.
 load("qb")

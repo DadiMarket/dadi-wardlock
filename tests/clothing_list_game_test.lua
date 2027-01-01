@@ -128,7 +128,7 @@ end }
 json = {}
 for _, file in ipairs({ "shared/config.lua", "shared/clothing_list.lua", "shared/preset.lua", "shared/ranges.lua",
   "server/clothing_list.lua", "server/config_report.lua", "server/converter.lua", "server/list_requests.lua",
-  "server/packs.lua", "server/registry.lua", "server/saves.lua", "server/commands.lua",
+  "server/packs.lua", "server/qb_clothing.lua", "server/registry.lua", "server/saves.lua", "server/commands.lua",
   "server/main.lua" }) do dofile(file) end
 side = "client"
 local asked = 0
@@ -188,6 +188,15 @@ clothing["server/database/starteroutfits.lua"] = ""
 assert(automatic.version() == 6)
 automatic.corrected()
 assert(corrected == 1)
+-- illenium/saves.lua says that a record was saved again. An error of the database does not stop anything.
+local forgotten
+Wardlock.Correction.saved = function(db, name, record) forgotten = { db, name, record } end
+handlers["server:wardlock:recordSaved"]("player_outfits", 7)
+assert(forgotten[1] == Wardlock.Database and forgotten[2] == "player_outfits" and forgotten[3] == 7)
+assert(not handlers["wardlock:recordSaved"], "a client must not be able to send it")
+Wardlock.Correction.saved = function() error("no connection", 0) end
+handlers["server:wardlock:recordSaved"]("users", "a")
+assert(out[#out]:find("users a was saved, but its old garments were not forgotten: no connection", 1, true), out[#out])
 -- The configuration report is saved, and it is not printed when there is nothing to fix.
 assert(saved["reports/config.txt"]:find("Nothing to fix.", 1, true), saved["reports/config.txt"])
 
@@ -265,10 +274,10 @@ command(2)
 assert(me == 2 and replies == 1, "who writes the command gets the answer")
 
 -- Only who has the permission gets the suggestions, also if it changes while playing.
-assert(#suggestions[3] == 10 and suggestions[3][8] == "wardlock list" and not suggestions[1] and not suggestions[4])
+assert(#suggestions[3] == 11 and suggestions[3][8] == "wardlock list" and not suggestions[1] and not suggestions[4])
 assert(not suggestions[2], "player 2 got the permission after joining")
 assert(coroutine.resume(permissions))
-assert(#suggestions[2] == 10)
+assert(#suggestions[2] == 11)
 local before = sentTo
 assert(coroutine.resume(permissions))
 assert(sentTo == before, "nothing is sent again without changes")

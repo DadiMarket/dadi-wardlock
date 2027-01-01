@@ -54,7 +54,7 @@ Puts back the original values of a run. Returns `{ restored = 3, skipped = { { t
 
 ### `Wardlock.Backup.undoQueries(run, tableName, key, record, names)`
 
-Returns the queries that put back the original values of one record and then delete its copies. They go in one transaction. If the record changed later, they do nothing. [Undoing a correction](correction.md#undoing-a-correction) uses it.
+Returns the queries that put back the original values of one record and then delete its copies. They go in one transaction. If the record changed later, they do nothing, also if it now has the same text as before the change: only the copies of a record that was put back in the same transaction are deleted. [Undoing a correction](correction.md#undoing-a-correction) uses it.
 
 ## Table `wardlock_backups`
 
@@ -84,12 +84,17 @@ One row for each column with clothes of a record that changed, also for the colu
 
 wardlock deletes no copies by itself, so `wardlock_backups` grows with each correction. Only undoing a correction deletes some: the ones of the records that it puts back, because their original value is in the clothes again. A lost copy cannot be recovered, and a big table can be made smaller later.
 
-After 1.0.0, an administrator will be able to delete the copies of a run with a command (#7). These cannot be deleted, because undoing the last run needs them:
+`wardlock backups` shows the runs that have copies, and an administrator can delete the ones of a run with `wardlock backups <run> yes`. Nothing recovers them. These cannot be deleted, because undoing the last run needs them:
 
 - The copies of the last run that finished.
 - The copies of the runs that did not finish and started after the finished run before that one. The last run may have started from what they changed, and after undoing it, their copies say which list each record belongs to.
 
-Older ones can be deleted, finished or not. The command does not delete the rows of `wardlock_kept_garments`, which undoing the last run also needs.
+Older ones can be deleted, finished or not. A run that did not finish has two more rules, because its copies say which list its records belong to:
+
+- If a later run of the same version finished, the copies of that one go first. While that run can put back its records, it can put them back to the numbers of the one that did not finish.
+- If none finished later, they cannot be deleted, because the next run reads them. This can happen after a change from 5.x to 6.x.
+
+All the copies of a run are deleted in one query. If it fails, they all stay. The command does not delete the rows of `wardlock_kept_garments`, which undoing the last run also needs.
 
 The copies have the clothes of players. If a player is deleted from the server, their copies stay until the run is deleted, and the server owner answers for that data.
 

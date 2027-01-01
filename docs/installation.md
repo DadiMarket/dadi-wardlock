@@ -11,7 +11,7 @@ This guide is for the owner of a FiveM server. It explains how to install wardlo
 | FiveM Legacy | FiveM for GTAV Enhanced is not supported. See [Supported platform](design.md#supported-platform) |
 | [oxmysql](https://github.com/overextended/oxmysql) | wardlock uses it to read and write the database |
 | MariaDB or MySQL | The database of the server. wardlock creates its own tables, which start with `wardlock_` |
-| [illenium-appearance](https://github.com/iLLeniumStudios/illenium-appearance) 5.x or 6.x | The clothing system. Its folder can have another name |
+| [illenium-appearance](https://github.com/iLLeniumStudios/illenium-appearance) 5.x or 6.x | The clothing system. Its folder can have another name. For qb-clothing, see [With qb-clothing](#with-qb-clothing) |
 
 wardlock does not depend on any framework. It works on QBCore, Qbox, ESX and ox_core, through the tables of illenium-appearance.
 
@@ -235,7 +235,7 @@ Use it only on 5.x. On 6.x saves are not blocked, but `canSave` answers `false` 
 
 ## The backup copies
 
-Before changing a record, wardlock copies its original value in `wardlock_backups`. The table grows with each correction: 1.0.0 deletes no copies by itself. A command to delete old copies will come in a later version (#7).
+Before changing a record, wardlock copies its original value in `wardlock_backups`. The table grows with each correction: wardlock deletes no copies by itself. `wardlock backups` shows them, and [deletes the ones of an old correction](backup.md#how-long-the-copies-are-kept).
 
 The copies have the clothes of players. If a player is deleted from the server, their copies stay, and the server owner answers for that data.
 
@@ -252,15 +252,38 @@ All of them start with `wardlock`, and work in the server console, in F8 and in 
 | `wardlock migrate` | To correct now what is left |
 | `wardlock undo` | To undo the last correction |
 | `wardlock config` | To check the numbers of the configuration again |
+| `wardlock backups` | To see the backup copies, and delete old ones |
 | `wardlock open yes` | To open the saves by hand, with the risk above |
+
+## With qb-clothing
+
+The steps are the same, with these changes:
+
+- In `config.lua`, `ClothingResource = "qb-clothing"`, or the name of its folder.
+- In `server.cfg`, `ensure dadi-wardlock` goes before `ensure qb-clothing`.
+- Instead of the two lines of illenium-appearance, add one to `server_scripts` in the `fxmanifest.lua` of qb-clothing, **before** `server.lua`. In versions from before May 19, 2026, that file is `server/main.lua`:
+
+  ```lua
+  server_scripts {
+      '@oxmysql/lib/MySQL.lua',
+      '@dadi-wardlock/qb-clothing/saves.lua',
+      'server.lua'
+  }
+  ```
+
+- After a restart, the console must say `[wardlock] saves of qb-clothing are blocked until wardlock allows them`.
+- If the clothes are corrected with players inside, they have to type `/refreshskin` or join again before they can save. A message tells them.
+
+wardlock does not change the numbers that are written by hand in the `config.lua` of qb-clothing, such as the job outfits. [qb-clothing](qb-clothing.md) has the details and the limits. **To be verified** in the game.
 
 ## Messages in the console
 
 | Message | What to do |
 | --- | --- |
 | `saves of illenium-appearance are blocked until wardlock allows them` | Nothing. A player joins, and they open. If the clothing changed, an administrator or two players are needed |
-| `illenium-appearance was not found in ...` | Write the name of its folder in `Config.ClothingResource` |
+| `illenium-appearance or qb-clothing was not found in ...` | Write the name of its folder in `Config.ClothingResource` |
 | `the saved clothes are not corrected: ...` | Read the reason. Then run `wardlock list` |
+| `... is running without qb-clothing/saves.lua` | Add its line before the server file, and restart the server. See [With qb-clothing](#with-qb-clothing) |
 | `clothing packs:` with a paused pack | See [A pack that changed inside](#a-pack-that-changed-inside) |
 | `job outfit ... keeps its numbers` | A garment of that outfit is not on the server, or its pack is paused. Fix the outfit, or put back the pack |
 | `stopped: the database could not be read` | Check oxmysql and the database, and restart wardlock |

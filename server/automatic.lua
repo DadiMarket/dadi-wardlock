@@ -9,7 +9,7 @@ local BETWEEN = 2000 -- milliseconds between two tries
 local MAX_PROBLEMS = 10 -- records that are printed
 Automatic.BUSY = "the clothes are being corrected, or a dry run is running. Try again when it ends"
 
--- deps: db, registry, json, saves (Wardlock.Saves), version() returns 5, 6, or nil and the reason,
+-- deps: db, registry, json, saves (Wardlock.Saves), version() returns the one of Correction.run, or nil and the reason,
 -- corrected() is called when saved clothes changed, before saves open, wait(milliseconds) and log(message).
 function Automatic.new(deps)
   return setmetatable({ deps = deps }, Automatic)
@@ -17,8 +17,8 @@ end
 
 local function block(self, reason)
   self.deps.saves.close(reason)
-  self.deps.log(("the saved clothes are not corrected: %s. On illenium-appearance 5.x nothing can be saved until they "
-    .. "are. Run `wardlock list` to try again"):format(reason))
+  self.deps.log(("the saved clothes are not corrected: %s. On illenium-appearance 5.x and qb-clothing nothing can be "
+    .. "saved until they are. Run `wardlock list` to try again"):format(reason))
 end
 
 function Automatic.summary(report)
@@ -58,7 +58,8 @@ end
 
 local function open(self, version)
   local collections = {}
-  if version == 5 then -- 6.x saves the collection of each garment, so a paused pack does not mix lists
+  -- 6.x saves the collection of each garment, so a paused pack does not mix lists.
+  if Wardlock.Correction.system(version).numbers == version then
     for _, pack in ipairs(self.deps.registry:paused()) do
       -- Without differences, the pack is not on the server, and it blocks nobody, like any other removed pack.
       if pack.differences then collections[#collections + 1] = pack.collection end
@@ -66,7 +67,7 @@ local function open(self, version)
   end
   if #collections == 0 then return self.deps.saves.open() end
   self.deps.saves.open({ collections = collections,
-    players = Wardlock.Correction.pausedPlayers(self.deps.db, self.deps.registry) })
+    players = Wardlock.Correction.pausedPlayers(self.deps.db, self.deps.registry, version) })
 end
 
 local function pass(self)

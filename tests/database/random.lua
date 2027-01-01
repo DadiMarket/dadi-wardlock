@@ -1,7 +1,7 @@
 -- Random changes of the clothing and of the saved clothes, as a server can have them. A model that does not use the
 -- code under test says which garment each saved record is, and is compared after each correction and undo.
-return function(H, ok)
-  local db, Saves, Undo = H.db, Wardlock.Saves, Wardlock.Undo
+return function(H, ok, version)
+  local db, same, Saves, Undo = H.db, H.same, Wardlock.Saves, Wardlock.Undo
   local BASE = { "", jacket = 8, hat = 4, hair = 3 }
   local PACKS = {
     { "a", jacket = 5, hat = 2, hair = 2 },
@@ -9,7 +9,11 @@ return function(H, ok)
     { "c", jacket = 6, hat = 1, hair = 2 },
     { "d", jacket = 3, hat = 2, hair = 1 },
   }
-  local TABLES = { "playerskins", "users", "player_outfits", "management_outfits" }
+  H.version = version
+  local TABLES = {}
+  for _, name in ipairs({ "playerskins", "users", "player_outfits", "management_outfits" }) do
+    if H.has(name) then TABLES[#TABLES + 1] = name end
+  end
 
   local function world(registry)
     return { registry = registry, automatic = H.automatic(registry), packs = { BASE }, records = {}, lastId = 0,
@@ -92,7 +96,7 @@ return function(H, ok)
 
   -- The automatic correction of the server, which stops after `limit` writes if it is not nil.
   local function correct(state, limit)
-    local pending = Wardlock.Correction.pending(db, 5, state.registry.current)
+    local pending = Wardlock.Correction.pending(db, version, state.registry.current)
     local run = pending and pending.run
     if run then
       local known = false
@@ -186,7 +190,23 @@ return function(H, ok)
     tally(state, result and "undos" or "interrupted undos")
   end
 
+  -- An administrator deletes old copies. Those corrections cannot put anything back, and the rest works as before.
+  local function deleteCopies(state)
+    for _, item in ipairs(Undo.copies(db)) do
+      if math.random() < 0.5 then
+        local deleted = Undo.deleteCopies(db, item.run)
+        same(deleted ~= nil, item.reason == nil, "deleting the copies of " .. item.run)
+        if deleted then
+          state.history[item.run] = {}
+          tally(state, "deleted copies")
+          return
+        end
+      end
+    end
+  end
+
   local function play(state)
+    if math.random() < 0.15 then deleteCopies(state) end
     local roll = math.random(100)
     local limit = math.random() < 0.4 and math.random(0, 12) or nil
     if roll <= 30 then
@@ -230,8 +250,9 @@ return function(H, ok)
   local function run(seed, steps)
     math.randomseed(seed)
     for _, name in ipairs({ "wardlock_lists", "wardlock_garments", "wardlock_pauses", "wardlock_corrections",
-      "wardlock_kept_garments", "wardlock_backups", "playerskins", "users", "player_outfits",
-      "management_outfits" }) do db.update("DELETE FROM `" .. name .. "`") end
+      "wardlock_kept_garments", "wardlock_backups", table.unpack(TABLES) }) do
+      db.update("DELETE FROM `" .. name .. "`")
+    end
     local state = world(Wardlock.Registry.load(db))
     Saves.close()
     local step = 0
@@ -259,7 +280,7 @@ return function(H, ok)
     return state.count
   end
 
-  H.reset(5)
+  H.reset(version)
   local chosen = os.getenv("WARDLOCK_TEST_SEED")
   local seeds = chosen and { (assert(math.tointeger(tonumber(chosen)), "WARDLOCK_TEST_SEED must be an integer")) }
     or { 20260101, 7, 4242 }
@@ -270,10 +291,10 @@ return function(H, ok)
   end
   local summary = {}
   for _, name in ipairs({ "lists", "corrections", "interrupted corrections", "undos", "interrupted undos", "saves",
-    "new records", "deleted", "returned" }) do
+    "new records", "deleted", "deleted copies", "returned" }) do
     -- With the usual seeds, every kind of change must happen.
     assert(chosen or (total[name] or 0) > 0, "the random changes never had: " .. name)
     summary[#summary + 1] = ("%d %s"):format(total[name] or 0, name)
   end
-  ok("random changes: " .. table.concat(summary, ", "))
+  ok("random changes, version " .. version .. ": " .. table.concat(summary, ", "))
 end

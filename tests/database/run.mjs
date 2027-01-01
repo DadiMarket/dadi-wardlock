@@ -20,8 +20,21 @@ const TABLES = [
 ];
 const DROP = `DROP TABLE IF EXISTS ${TABLES.map((name) => `\`${name}\``).join(", ")}`;
 
+// The tables of qb-clothing 1.2.0, with the columns, keys and charsets of its SQL file.
+const QB_CLOTHING = 1; // QbClothing.VERSION
+const QB_TABLES = [
+  "CREATE TABLE `playerskins` (`id` int(11) NOT NULL AUTO_INCREMENT, `citizenid` varchar(255) NOT NULL, "
+    + "`model` varchar(255) NOT NULL, `skin` text NOT NULL, `active` tinyint(2) NOT NULL DEFAULT 1, "
+    + "PRIMARY KEY (`id`), KEY `citizenid` (`citizenid`), KEY `active` (`active`)) ENGINE=InnoDB DEFAULT CHARSET=latin1",
+  "CREATE TABLE `player_outfits` (`id` int(11) NOT NULL AUTO_INCREMENT, `citizenid` varchar(50) DEFAULT NULL, "
+    + "`outfitname` varchar(50) NOT NULL, `model` varchar(50) DEFAULT NULL, `skin` text DEFAULT NULL, "
+    + "`outfitId` varchar(50) NOT NULL, PRIMARY KEY (`id`), KEY `citizenid` (`citizenid`), "
+    + "KEY `outfitId` (`outfitId`)) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4",
+];
+
 // The tables of illenium-appearance, with the columns, keys and charsets of its SQL files (5.7.0 and 6.0.1).
 function schema(version) {
+  if (version === QB_CLOTHING) return QB_TABLES;
   const six = version === 6;
   const id = "`id` int(11) NOT NULL AUTO_INCREMENT";
   const name = (column) => `\`${column}\` varchar(50) NOT NULL`;

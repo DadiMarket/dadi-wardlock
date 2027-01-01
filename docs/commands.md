@@ -14,11 +14,12 @@ There is one command, `wardlock`, with subcommands. `wardlock` alone shows all o
 | `wardlock migrate` | Corrects the saved clothes now, if something is left |
 | `wardlock undo correction` | [Undoes](correction.md#undoing-a-correction) the last correction. Without its name, it shows the ones that can be undone |
 | `wardlock config` | Checks the [numbers of the configuration](config-report.md) again |
-| `wardlock open yes` | [Opens the saves](illenium-appearance.md#blocking-saves-on-5x) of illenium-appearance 5.x by hand |
+| `wardlock backups correction yes` | Deletes the [backup copies](backup.md#how-long-the-copies-are-kept) of an old correction. Without its name, it shows the ones that have copies, and which can be deleted |
+| `wardlock open yes` | [Opens the saves](illenium-appearance.md#blocking-saves-on-5x) of illenium-appearance 5.x and qb-clothing by hand |
 
-The three that can do damage say what will happen first, and only do it when `yes`, or the name of the correction, is written too.
+The four that can do damage say what will happen first, and only do it when `yes`, or the name of the correction, is written too.
 
-Most of them need the clothing list of this start, which needs a player who has loaded. Until then they only say it. `wardlock list`, `wardlock status` and `wardlock open` do not need it.
+Most of them need the clothing list of this start, which needs a player who has loaded. Until then they only say it. `wardlock list`, `wardlock status`, `wardlock backups` and `wardlock open` do not need it.
 
 ## Where they can be used
 

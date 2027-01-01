@@ -1,5 +1,6 @@
 for _, file in ipairs({ "shared/clothing_list.lua", "server/clothing_list.lua", "server/packs.lua",
-  "server/registry.lua", "server/converter.lua", "server/illenium.lua", "server/correction.lua" }) do dofile(file) end
+  "server/registry.lua", "server/converter.lua", "server/illenium.lua",
+  "server/qb_clothing.lua", "server/correction.lua" }) do dofile(file) end
 local Correction, List = Wardlock.Correction, Wardlock.ClothingList
 local Json, sample = dofile("tests/sample_json.lua"), dofile("tests/sample_list.lua")
 local M = "mp_m_freemode_01"
@@ -60,10 +61,10 @@ function db.query(sql, values)
   if world.broken then error("no connection") end
   if sql:find("CREATE TABLE", 1, true) then return {} end
   if sql:find("SELECT `run` FROM `wardlock_corrections`", 1, true) then
-    assert(sql:find("`version` = 5 AND `finished_at` IS NOT NULL ORDER BY `id` DESC LIMIT 1", 1, true))
+    assert(sql:find("`version` = ? AND `finished_at` IS NOT NULL ORDER BY `id` DESC LIMIT 1", 1, true))
     for i = #world.corrections, 1, -1 do
       local row = world.corrections[i]
-      if row.version == 5 and row.finished then return { { run = row.run } } end
+      if row.version == values[1] and row.finished then return { { run = row.run } } end
     end
     return {}
   end
@@ -150,6 +151,18 @@ function db.update(sql, values)
     end
     return #values // 8
   end
+  if sql:find("^DELETE FROM `wardlock_kept_garments`") then
+    assert(sql:find("`version` = 5 AND `finished_at` IS NOT NULL ORDER BY `id` DESC LIMIT 1", 1, true))
+    assert(#values == 2 and select(2, sql:gsub("?", "")) == 2)
+    local last, left = nil, {}
+    for _, row in ipairs(world.corrections) do if row.version == 5 and row.finished then last = row.run end end
+    for _, row in ipairs(world.kept) do
+      if row.run ~= last or row.table ~= values[1] or row.record ~= values[2] then left[#left + 1] = row end
+    end
+    local deleted = #world.kept - #left
+    world.kept = left
+    return deleted
+  end
   if sql:find("^INSERT IGNORE INTO `wardlock_corrections`") then
     for _, row in ipairs(world.corrections) do if row.run == values[1] then return 0 end end
     world.corrections[#world.corrections + 1] =
@@ -165,7 +178,9 @@ function db.update(sql, values)
   return 0
 end
 local function find(name, record)
-  for _, row in ipairs(world.tables[name]) do if row.id == tonumber(record) then return row end end
+  for _, row in ipairs(world.tables[name]) do
+    if tostring(row.id or row.identifier) == tostring(record) then return row end
+  end
 end
 Wardlock.Backup = {
   apply = function(_, run, change)
@@ -280,20 +295,20 @@ local function confirmed(list)
   end
 end
 -- The pack comes back after two migrations without it, and `zpack` has that number: it is still the same garment.
-local function removed(first)
+local function removed(first, missing)
   start(5, before)
   outfit(1, jacket(412))
   outfit(2, jacket(3))
   if first then first() end
   world.registry:register(build({ "", 400 }, { "zpack", 50 }))
   report = assert(correct())
-  same(report.garments.missing, 1)
+  same(report.garments.missing, missing or 1)
   same(report.finished, true)
   same(find("player_outfits", 1).components, jacket(412))
   outfit(3, jacket(412)) -- saved with list 2, so it is zpack 12
   confirmed(build({ "", 400 }, { "zpack", 60 }))
   report = assert(correct())
-  same(report.garments.missing, 1)
+  same(report.garments.missing, missing or 1)
   same(report.list[1].list, 1, "the report says which list the number belongs to")
 end
 removed()
@@ -316,6 +331,27 @@ same(find("player_outfits", 1).components,
   jacket(412, { collection = "my_pack", localIndex = 12, collectionDrawable = 412 }))
 same(find("player_outfits", 3).components,
   jacket(412, { collection = "zpack", localIndex = 12, collectionDrawable = 412 }))
+-- A record that a player saved again is of the current list, also if it has the same number. See `Correction.saved`.
+for _, comesBack in ipairs({ false, true }) do
+  removed(function()
+    outfit(4, jacket(412))
+    world.types.users = { identifier = "varchar", skin = "text" }
+    world.tables.users = { { identifier = "char1:a", skin = skin(412) }, { identifier = "char1:b", skin = skin(412) } }
+  end, 4)
+  local kept = #world.kept
+  same(Correction.saved(db, "player_outfits", 4), 1)
+  same(Correction.saved(db, "users", "char1:a"), 1)
+  same(Correction.saved(db, "player_outfits", 3), 0, "it had no garment of another list")
+  same(#world.kept, kept - 2, "the rows of the older run stay, to undo the last one")
+  world.registry:register(comesBack and build({ "", 400 }, { "my_pack", 20 }, { "zpack", 60 })
+    or build({ "", 400 }, { "dlc", 20 }, { "zpack", 60 }))
+  assert(correct())
+  same(find("player_outfits", 4).components, jacket(432), "zpack 12")
+  same(Json.decode(find("users", "char1:a").skin).components[1].drawable, 432, "zpack 12")
+  -- Nobody saved these ones: they are still my_pack 12.
+  same(find("player_outfits", 1).components, jacket(412))
+  same(Json.decode(find("users", "char1:b").skin).components[1].drawable, 412)
+end
 -- A number that the player changed does not belong to the old list anymore.
 removed()
 find("player_outfits", 1).components = jacket(413)
@@ -497,7 +533,7 @@ same(#report.problems, 1)
 -- It refuses to start, and changes nothing.
 example()
 refused("config.lua is not valid: Debug", nil, { "Debug must be true or false" })
-refused("must be 5 or 6", { version = 4 })
+refused("the clothing system is not known", { version = 4 })
 world.broken = true
 refused("no connection")
 world.broken = nil
@@ -554,7 +590,7 @@ for i = 1, 700 do
   world.tables.player_outfits[#world.tables.player_outfits].citizenid = "many " .. i
 end
 local function players()
-  local list = Correction.pausedPlayers(db, world.registry)
+  local list = Correction.pausedPlayers(db, world.registry, 5)
   table.sort(list)
   return #list, table.concat(list, " ", 1, math.min(2, #list))
 end
@@ -577,3 +613,18 @@ world.registry:register(build({ "", 400 }, { "dlc", 5 }, { "my_pack", 21 }, { "z
 same(players(), 703)
 world.registry:register(build({ "", 400 }, { "my_pack", 20 }, { "zpack", 10 }))
 same(players(), 0)
+
+-- Each clothing system has its own state, so the runs of one do not say anything of the clothes of the other.
+local QB = Wardlock.QbClothing.VERSION
+start(5, before)
+outfit(1, jacket(412))
+world.registry:register(after)
+assert(correct().finished)
+same(Correction.pending(db, 5, 2), nil)
+same(Correction.pending(db, QB, 2).run, "qb-clothing-1-1-2")
+same(Correction.pending(db, QB, 2).from, 1)
+world.corrections[#world.corrections + 1] = { run = "qb-clothing-1-1-2", version = QB, to = 2, finished = true }
+same(Correction.pending(db, QB, 2), nil)
+same(Correction.pending(db, QB, 3).run, "qb-clothing-1-2-3")
+same(Correction.pending(db, 5, 3).run, "illenium-5-2-3")
+same(Correction.pending(db, 6, 3).run, "illenium-6-2-3")

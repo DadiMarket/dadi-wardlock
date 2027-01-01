@@ -2,11 +2,16 @@
 -- raises an error for a query that it does not know.
 local Json = dofile("tests/sample_json.lua")
 
--- The columns that information_schema shows for the tables of illenium-appearance 5.x.
-local CLOTHES = {
+-- The columns that information_schema shows for the tables of illenium-appearance 5.x and of qb-clothing.
+local ILLENIUM = {
   playerskins = { "id", "citizenid", "model", "skin" },
   player_outfits = { "id", "citizenid", "model", "components", "props" },
   management_outfits = { "id", "model", "components", "props" },
+}
+
+local QB_CLOTHING = {
+  playerskins = { "id", "citizenid", "model", "skin" },
+  player_outfits = { "id", "citizenid", "model", "skin" },
 }
 
 local function deepCopy(value)
@@ -20,7 +25,9 @@ local function marks(sql) return select(2, sql:gsub("?", "")) end
 
 local function isFinished(row) return row.finished and 1 or 0 end
 
-return function()
+-- `system` is "qb" for the tables of qb-clothing.
+return function(system)
+  local CLOTHES = system == "qb" and QB_CLOTHING or ILLENIUM
   local tables = {
     wardlock_lists = {}, wardlock_garments = {}, wardlock_pauses = {}, wardlock_corrections = {},
     wardlock_backups = {}, wardlock_kept_garments = {}, playerskins = {}, player_outfits = {}, management_outfits = {},
@@ -82,6 +89,10 @@ return function()
       if row[column] ~= copies[tonumber(i)][side] then return 0 end
     end
     if conditions ~= #copies then unknown(sql) end
+    for i in sql:gmatch("CONVERT%(b(%d+)%.`changed` USING utf8mb4%) <=> BINARY CONVERT%(b%1%.`original`") do
+      local copy = copies[tonumber(i)]
+      if copy.changed ~= copy.original then return 0 end
+    end
 
     if action == "DELETE" then
       for _, copy in ipairs(copies) do
@@ -95,6 +106,9 @@ return function()
       row[column], sets = copies[tonumber(i)][side], sets + 1
     end
     if sets ~= #copies then unknown(sql) end
+    for i in sql:gmatch("b(%d+)%.`changed` = b%1%.`original`") do
+      copies[tonumber(i)].changed = copies[tonumber(i)].original
+    end
     db.written[#db.written + 1] = { tableName, row.id }
     return 1
   end
@@ -236,6 +250,17 @@ return function()
       return added
     end)
 
+  statement("DELETE FROM `wardlock_backups` WHERE `run` = ?", function(_, values)
+    local removed = 0
+    for i = #tables.wardlock_backups, 1, -1 do
+      if tables.wardlock_backups[i].run == values[1] then
+        table.remove(tables.wardlock_backups, i)
+        removed = removed + 1
+      end
+    end
+    return removed
+  end)
+
   local function apply(sql, values)
     if sql:find("^UPDATE `[%w_]+` t JOIN") or sql:find("^DELETE b") then return joined(sql, values) end
     for _, item in ipairs(statements) do
@@ -244,7 +269,7 @@ return function()
     unknown(sql)
   end
 
-  local function selectCorrections(sql)
+  local function selectCorrections(sql, values)
     local all = tables.wardlock_corrections
     if sql == "SELECT `run`, `version`, `to_list`, `finished_at` IS NOT NULL AS `finished` "
       .. "FROM `wardlock_corrections` ORDER BY `id`" then
@@ -254,10 +279,10 @@ return function()
       end
       return rows
     end
-    if sql == "SELECT `run` FROM `wardlock_corrections` WHERE `version` = 5 AND `finished_at` IS NOT NULL "
+    if sql == "SELECT `run` FROM `wardlock_corrections` WHERE `version` = ? AND `finished_at` IS NOT NULL "
       .. "ORDER BY `id` DESC LIMIT 1" then
       for i = #all, 1, -1 do
-        if all[i].version == 5 and all[i].finished then return { { run = all[i].run } } end
+        if all[i].version == values[1] and all[i].finished then return { { run = all[i].run } } end
       end
       return {}
     end
@@ -283,6 +308,17 @@ return function()
         end
       end
       return { { total = total } }
+    end
+    if sql == "SELECT `run`, COUNT(*) AS `total` FROM `wardlock_backups` GROUP BY `run`" then
+      local rows, byRun = {}, {}
+      for _, copy in ipairs(tables.wardlock_backups) do
+        if not byRun[copy.run] then
+          byRun[copy.run] = { run = copy.run, total = 0 }
+          rows[#rows + 1] = byRun[copy.run]
+        end
+        byRun[copy.run].total = byRun[copy.run].total + 1
+      end
+      return rows
     end
     local countQuery = "^SELECT COUNT%(DISTINCT `table_name`, `record`%) AS `total`, "
       .. "COUNT%(DISTINCT CASE WHEN `changed` IS NOT NULL THEN `table_name` END, `record`%) AS `changed` "
@@ -436,7 +472,7 @@ return function()
     local name = sql:match("FROM `([%w_]+)`")
     if name and name:find("^wardlock_") then
       assert(db.created[name], "the table was not created: " .. name)
-      if name == "wardlock_corrections" then return selectCorrections(sql) end
+      if name == "wardlock_corrections" then return selectCorrections(sql, values) end
       if name == "wardlock_kept_garments" then return selectKept(sql, values) end
       if name == "wardlock_backups" then
         if sql:find("^SELECT DISTINCT `record`") then return selectByRecord(name, sql, values) end
