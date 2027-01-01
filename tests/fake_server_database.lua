@@ -75,7 +75,9 @@ return function()
     local row = findRecord(tableName, key, record)
     if not row then return 0 end
     local conditions = 0
-    for column, i, side in sql:gmatch("BINARY t%.`([%w_]+)` <=> BINARY b(%d+)%.`(%a+)`") do
+    local pattern = "BINARY CONVERT%(t%.`([%w_]+)` USING utf8mb4%) <=> "
+      .. "BINARY CONVERT%(b(%d+)%.`(%a+)` USING utf8mb4%)"
+    for column, i, side in sql:gmatch(pattern) do
       conditions = conditions + 1
       if row[column] ~= copies[tonumber(i)][side] then return 0 end
     end
@@ -99,12 +101,15 @@ return function()
 
   -- INSERT INTO `wardlock_backups` ... SELECT: copies one column of a record that still has the values that were read.
   local function copyColumn(sql, values)
-    local column, tableName, where = sql:match("SELECT %?, %?, %?, %?, %?, `([%w_]+)`, %? FROM `([%w_]+)` WHERE (.+)$")
-    if not (CLOTHES[tableName] and marks(sql) == #values) then unknown(sql) end
-    local at, row = 7, nil
+    local column, changed, tableName, where = sql:match(
+      "SELECT %?, %?, %?, %?, %?, `([%w_]+)`, (.-) FROM `([%w_]+)` WHERE (.+)$")
+    if not (CLOTHES[tableName] and (changed == "?" or changed == "NULL")
+      and marks(sql) == #values) then unknown(sql) end
+    local at, row = changed == "NULL" and 6 or 7, nil
     for condition in (where .. " AND "):gmatch("(.-) AND ") do
       local key = condition:match("^`([%w_]+)` = %?$")
-      local text = condition:match("^BINARY `([%w_]+)` <=> BINARY %?$")
+      local text = condition:match("^BINARY CONVERT%(`([%w_]+)` USING utf8mb4%) "
+        .. "<=> BINARY CONVERT%(%? USING utf8mb4%)$")
       local empty = condition:match("^`([%w_]+)` IS NULL$")
       if key then
         row = findRecord(tableName, key, values[at])
@@ -119,8 +124,9 @@ return function()
         unknown(sql)
       end
     end
+    local changedValue = changed == "?" and values[6] or nil
     local added = addCopy({ run = values[1], table_name = values[2], key_column = values[3], record = values[4],
-      column_name = values[5], original = row[column], changed = values[6] })
+      column_name = values[5], original = row[column], changed = changedValue })
     assert(added, "duplicate entry in wardlock_backups")
     return 1
   end
@@ -278,35 +284,46 @@ return function()
       end
       return { { total = total } }
     end
-    local which = sql:match("^SELECT COUNT%(DISTINCT `table_name`, `record`%) AS `total` FROM `wardlock_backups` "
-      .. "WHERE `run` = %? AND `changed` IS (.+)$")
-    if which == "NULL" or which == "NOT NULL" then
-      local seen, total = {}, 0
+    local countQuery = "^SELECT COUNT%(DISTINCT `table_name`, `record`%) AS `total`, "
+      .. "COUNT%(DISTINCT CASE WHEN `changed` IS NOT NULL THEN `table_name` END, `record`%) AS `changed` "
+      .. "FROM `wardlock_backups` WHERE `run` = %?$"
+    if sql:match(countQuery) then
+      local total, changed, seenTotal, seenChanged = 0, 0, {}, {}
       for _, copy in ipairs(tables.wardlock_backups) do
-        local id = copy.table_name .. "\n" .. copy.record
-        if copy.run == values[1] and (copy.changed == nil) == (which == "NULL") and not seen[id] then
-          seen[id], total = true, total + 1
+        if copy.run == values[1] then
+          local id = copy.table_name .. "\n" .. copy.record
+          if not seenTotal[id] then seenTotal[id], total = true, total + 1 end
+          if copy.changed ~= nil and not seenChanged[id] then
+            seenChanged[id], changed = true, changed + 1
+          end
         end
       end
-      return { { total = total } }
+      return { { total = total, changed = changed } }
     end
-    if sql:find("GROUP_CONCAT", 1, true) then -- one page of the records of a run that is undone
+    local having = "HAVING MIN(`id`) > ? AND MAX(`changed` IS NOT NULL) = 1"
+    if sql:find("GROUP_CONCAT", 1, true) and sql:find(having, 1, true) then
       local groups, byRecord, rows = {}, {}, {}
-      for _, copy in ipairs(tables.wardlock_backups) do -- in the order of their `id`
-        if copy.run == values[1] and copy.changed ~= nil then
+      for _, copy in ipairs(tables.wardlock_backups) do
+        if copy.run == values[1] then
           local id = copy.table_name .. "\n" .. copy.record
           if not byRecord[id] then
             byRecord[id] = { table_name = copy.table_name, key_column = copy.key_column, record = copy.record,
-              names = copy.column_name, position = copy.id }
+              names = copy.column_name, position = copy.id, changed = copy.changed ~= nil }
             groups[#groups + 1] = byRecord[id]
           else
-            byRecord[id].names = byRecord[id].names .. "," .. copy.column_name
+            local group = byRecord[id]
+            group.names = group.names .. "," .. copy.column_name
+            group.position = math.min(group.position, copy.id)
+            group.changed = group.changed or copy.changed ~= nil
           end
         end
       end
       local limit = tonumber(sql:match("LIMIT (%d+)$"))
       for _, group in ipairs(groups) do
-        if group.position > values[2] and #rows < limit then rows[#rows + 1] = deepCopy(group) end
+        if group.changed and group.position > values[2] and #rows < limit then
+          group.changed = nil
+          rows[#rows + 1] = deepCopy(group)
+        end
       end
       return rows
     end

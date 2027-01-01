@@ -75,6 +75,6 @@ The client is never trusted, because a player can change it. What it sends is va
 
 ## Tests
 
-`scripts/check.sh` runs luacheck, qbx-lint and every `tests/*_test.lua`. A test is a plain Lua file that fails with an error. The functions of FiveM are replaced by fake ones in the test itself. `scripts/test-illenium.sh` runs the scripts of `illenium/` inside the real code of illenium-appearance.
+`scripts/check.sh` runs luacheck, qbx-lint and every `tests/*_test.lua`. A test is a plain Lua file that fails with an error. The functions of FiveM are replaced by fake ones in the test itself. `tests/server_test.lua` runs the whole path of the server with the real modules, in the order of `fxmanifest.lua`, with a database in memory. `scripts/test-illenium.sh` runs the scripts of `illenium/` inside the real code of illenium-appearance.
 
 The tests do not prove that something works in the game. What needs it is tested on a real server with the resources in `tools/`, or with the "Human test" of the pull request, and the result is written in these documents.
