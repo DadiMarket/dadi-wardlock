@@ -12,7 +12,9 @@
 
 The runs of illenium-appearance and of qb-clothing do not share their state. **Limit:** wardlock does not know if a server changed from one to the other.
 
-A garment that could not be converted keeps its number, which is still of the list it was in. The next migrations remember it, in `wardlock_kept_garments`: if its pack comes back, it is the same garment again, although another pack had that number in the meantime. This stops when the saved number changes. **Limit:** if a player chooses, in the same outfit and slot, a garment that has exactly that number, wardlock still takes it as the old one.
+A garment that could not be converted keeps its number, which is still of the list it was in. The next migrations remember it, in `wardlock_kept_garments`: if its pack comes back, it is the same garment again, although another pack had that number in the meantime. This stops when the saved number changes, and on 5.x also when a player saves that record again, although the number is the same: `illenium/saves.lua` says it, and `Correction.saved` deletes the rows of the record. The current clothes are saved as a whole, so after any save, for example at the barber, they no longer remember a garment that is missing.
+
+**Limit:** if another resource writes the clothes in the database by itself, wardlock does not know it. If it writes the same number, wardlock still takes it as the old garment.
 
 List 1 has to be registered **before** the clothing packs change for the first time. If it was registered after, the numbers of the older clothes mean other garments, and wardlock cannot know it.
 
@@ -48,6 +50,7 @@ local report, reason = Wardlock.Correction.run(deps, { version = 5, dryRun = tru
 | `Correction.pending(db, version, current)` | What is left to migrate, or `nil`: `{ run, version, from, to, base, interrupted }`. `base` is the run that left the clothes in `from`, and `interrupted` has the later ones that did not finish |
 | `Correction.system(version)` | What the migration needs to know of a clothing system: its tables, its conversion and its checks of columns. To add one, give it a version that no other has |
 | `Correction.pausedPlayers(db, registry, version)` | The IDs that the clothing system uses for the players who have saved garments of the packs that are paused now |
+| `Correction.saved(db, name, record)` | Forgets the garments of older lists of a record that a player saved again. Returns how many |
 | `Correction.run(deps, options)` | Migrates, or only makes the report with `dryRun`. It waits for the database, so it runs in a thread. Returns the report, or `nil` and the reason |
 
 `deps` has `db` (`Wardlock.Database`), `registry`, `json` (the one of FiveM) and `configErrors` (the result of `Wardlock.checkConfig`). `options.version` is 5 or 6 for illenium-appearance, and `QbClothing.VERSION`, which is 1, for qb-clothing.
@@ -96,7 +99,7 @@ A `missing` garment was in the old list and is not in the current one. A `paused
 
 ## Table `wardlock_kept_garments`
 
-One row for each garment that a run on 5.x could not convert: `run`, `table_name`, `record`, `ped`, `kind`, `slot`, `number`, and `list`, the one its number belongs to. The rows of older runs are not deleted, because undoing the last run needs the ones before it.
+One row for each garment that a run on 5.x could not convert: `run`, `table_name`, `record`, `ped`, `kind`, `slot`, `number`, and `list`, the one its number belongs to. When a player saves the record again, its rows of the last finished run are deleted. The rows of older runs are not deleted, because undoing the last run needs the ones before it.
 
 6.x does not write it, because its numbers do not change, but it reads the rows of the last run on 5.x.
 
