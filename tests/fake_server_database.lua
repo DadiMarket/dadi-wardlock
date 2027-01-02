@@ -23,7 +23,8 @@ local function isFinished(row) return row.finished and 1 or 0 end
 return function()
   local tables = {
     wardlock_lists = {}, wardlock_garments = {}, wardlock_pauses = {}, wardlock_corrections = {},
-    wardlock_backups = {}, wardlock_kept_garments = {}, playerskins = {}, player_outfits = {}, management_outfits = {},
+    wardlock_backups = {}, wardlock_kept_garments = {}, wardlock_fingerprints = {},
+    playerskins = {}, player_outfits = {}, management_outfits = {},
   }
   -- onWrite(table, record) is called when a saved clothes record changes. `failClothes` makes the next transaction
   -- that changes clothes fail. `unknown` keeps the queries that were not understood: some callers catch errors.
@@ -254,6 +255,20 @@ return function()
     return removed
   end)
 
+  statement("REPLACE INTO `wardlock_fingerprints` (`id`, `model`, `textures`) VALUES ", function(sql, values)
+    assert(db.created.wardlock_fingerprints and #values == 0)
+    if db.failFingerprints then error("fingerprints failed", 0) end
+    local rows, written = tables.wardlock_fingerprints, 0
+    for id, model, textures in sql:gmatch("%((%d+), '([%w:-]+)', '([%w:-]+)'%)") do
+      local at, number = #rows + 1, math.tointeger(id)
+      for i, row in ipairs(rows) do if row.id == number then at = i end end
+      rows[at], written = { id = number, model = model, textures = textures }, written + 1
+    end
+    if written == 0 then unknown(sql) end
+    db.fingerprints = (db.fingerprints or 0) + written
+    return written
+  end)
+
   local function apply(sql, values)
     if sql:find("^UPDATE `[%w_]+` t JOIN") or sql:find("^DELETE b") then return joined(sql, values) end
     for _, item in ipairs(statements) do
@@ -444,6 +459,18 @@ return function()
     return rows
   end
 
+  local function selectFingerprints(sql, values)
+    local limit = tonumber(sql:match(
+      "^SELECT `id`, `model`, `textures` FROM `wardlock_fingerprints` WHERE `id` > %? ORDER BY `id` LIMIT (%d+)$"))
+    if not limit then unknown(sql) end
+    local found, rows = deepCopy(tables.wardlock_fingerprints), {}
+    table.sort(found, function(a, b) return a.id < b.id end)
+    for _, row in ipairs(found) do
+      if row.id > values[1] and #rows < limit then rows[#rows + 1] = row end
+    end
+    return rows
+  end
+
   local function selectColumns(values)
     local rows = {}
     for _, name in ipairs(values) do
@@ -467,6 +494,7 @@ return function()
       assert(db.created[name], "the table was not created: " .. name)
       if name == "wardlock_corrections" then return selectCorrections(sql, values) end
       if name == "wardlock_kept_garments" then return selectKept(sql, values) end
+      if name == "wardlock_fingerprints" then return selectFingerprints(sql, values) end
       if name == "wardlock_backups" then
         if sql:find("^SELECT DISTINCT `record`") then return selectByRecord(name, sql, values) end
         return selectBackups(sql, values)

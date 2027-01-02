@@ -16,7 +16,7 @@ function stop(message) {
 // The only tables that are ever dropped, and only after the database was seen to be empty.
 const TABLES = [
   "wardlock_lists", "wardlock_garments", "wardlock_pauses", "wardlock_corrections", "wardlock_kept_garments",
-  "wardlock_backups", "playerskins", "player_outfits", "management_outfits", "users", "starter_outfits",
+  "wardlock_backups", "wardlock_fingerprints", "playerskins", "player_outfits", "management_outfits", "users", "starter_outfits",
 ];
 const DROP = `DROP TABLE IF EXISTS ${TABLES.map((name) => `\`${name}\``).join(", ")}`;
 

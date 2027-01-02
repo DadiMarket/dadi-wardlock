@@ -1,7 +1,7 @@
 -- Runs the modules of server/ on a real database. run.mjs starts it, and answers each query that it writes.
 for _, file in ipairs({ "shared/clothing_list.lua", "server/clothing_list.lua", "server/packs.lua",
-  "server/registry.lua", "server/converter.lua", "server/illenium.lua", "server/qb_clothing.lua", "server/backup.lua",
-  "server/correction.lua",
+  "server/registry.lua", "server/fingerprint.lua", "server/garment_files.lua", "server/converter.lua",
+  "server/illenium.lua", "server/qb_clothing.lua", "server/backup.lua", "server/correction.lua",
   "server/undo.lua", "server/automatic.lua", "server/saves.lua" }) do dofile(file) end
 
 local List, Saves = Wardlock.ClothingList, Wardlock.Saves
@@ -442,6 +442,36 @@ local function state()
 end
 
 -- 2. A correction.
+local function fingerprintScenario()
+  local packs = { { "", jacket = 10 }, { "my_pack", jacket = 1200 } }
+  local registry = H.reset(5)
+  H.register(registry, packs)
+  local Files = Wardlock.GarmentFiles
+  Files.setup(db)
+  Files.setup(db)
+  local function print64(text) return Wardlock.Fingerprint.METHOD .. ":5:" .. Wardlock.Fingerprint.xxh64(text) end
+  local files = {}
+  for index = 0, 1199 do
+    for _, part in ipairs({ "model", "texture" }) do
+      files[#files + 1] = { ped = M, kind = "component", slot = 11, collection = "my_pack", index = index, part = part,
+        texture = part == "texture" and "a" or nil, fingerprint = print64(part .. index) }
+    end
+  end
+  local function store()
+    return Files.store(db, registry, 1, (Files.match(registry:list(1), { files = files, errors = {} })))
+  end
+  same(store(), 1200, "the first time")
+  same(store(), 0, "the same files")
+  files[1].fingerprint = print64("edited")
+  same(store(), 1, "one edited")
+  local stored, count = Files.load(db), 0
+  for _ in pairs(stored) do count = count + 1 end
+  same(count, 1200, "one row for each garment")
+  same(stored[registry:idAt(1, M, "component", 11, "my_pack", 0)].model, print64("edited"))
+  same(stored[registry:idAt(1, M, "component", 11, "my_pack", 1199)].model, print64("model1199"))
+  ok("fingerprints: 1200 garments stored, loaded in pages, and only the edited one is written again")
+end
+
 local function correctionScenario(version)
   local records = wardrobe(120, version)
   local registry = corrected(records)
@@ -1003,6 +1033,7 @@ local function newRowScenario()
 end
 
 registryScenario()
+fingerprintScenario()
 -- qb-clothing only saves numbers, like 5.x, so it passes the same tests.
 for _, version in ipairs({ 5, QB }) do
   io.stderr:write(version == QB and "qb-clothing" or "illenium-appearance 5.x", "\n")

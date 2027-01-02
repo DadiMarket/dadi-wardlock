@@ -37,6 +37,45 @@ local function manifestFiles()
 end
 local FILES = manifestFiles()
 
+-- The files of the clothing packs: the content of each one by its path, `resource/stream/...`. A resource that is not
+-- in `running` is stopped.
+local disk, running = {}, {}
+local slow -- a wait when the next file is opened
+local function readdir(path)
+  local folder, names, seen = path:sub(2) .. "/", {}, {}
+  for file in pairs(disk) do
+    local name = file:sub(1, #folder) == folder and file:sub(#folder + 1):match("^[^/]+")
+    if name and not seen[name] then names[#names + 1], seen[name] = name, true end
+  end
+  local i = 0
+  return { close = function() end, lines = function()
+    return function()
+      i = i + 1
+      return names[i]
+    end
+  end }
+end
+local function openFile(path)
+  local data, at = disk[path:sub(2)], 0
+  if slow then
+    local time = slow
+    slow = nil
+    coroutine.yield(time)
+  end
+  if not data then return nil, "permission denied" end
+  return {
+    seek = function(_, whence, offset)
+      at = whence == "end" and #data or offset
+      return at
+    end,
+    read = function(_, length)
+      at = at + length
+      return data:sub(at - length + 1, at)
+    end,
+    close = function() end,
+  }
+end
+
 local BLACKLIST = "Config.Blacklist = { male = { components = { jackets = { { drawables = { 52 } } } } } }"
 
 -- Starts the resource in a new environment, as a restart of the server does. Only the database stays.
@@ -85,7 +124,14 @@ local function boot(db)
   end
 
   env.print = function(text) server.out[#server.out + 1] = text end
-  env.os = { time = function() return clock // 1000 end }
+  env.os = { time = function() return clock // 1000 end, nanotime = function() return clock * 1000000 end }
+  env.io = { readdir = readdir, open = openFile }
+  env.GetNumResources = function()
+    if db.failScan then error("scan failed", 0) end
+    return #running + 1
+  end
+  env.GetResourceByFindIndex = function(i) return running[i + 1] or "stopped_pack" end
+  env.GetResourceState = function(name) return name == "stopped_pack" and "stopped" or "started" end
   env.json = Json
   env.MySQL = {
     query = { await = db.query }, update = { await = db.update }, transaction = { await = db.transaction },
@@ -120,6 +166,7 @@ local function boot(db)
   env.SetConvarReplicated = function() end
   env.exports = function(name, fn) exported[name] = fn end
   env.LoadResourceFile = function(resource, path)
+    if resource == "dadi-wardlock" then return db.files and db.files[path] end
     assert(resource == "illenium-appearance", resource)
     if path == "server/database/playeroutfits.lua" then return "" end -- 5.x
     if path == "shared/blacklist.lua" then return BLACKLIST end
@@ -127,6 +174,7 @@ local function boot(db)
   env.SaveResourceFile = function(resource, path, text)
     assert(resource == "dadi-wardlock")
     server.saved[path] = text
+    if path == "fingerprints.json" then db.files = { [path] = text } end -- it stays after a restart
     return true
   end
 
@@ -447,6 +495,106 @@ has(command(0, "status"), "the garment registry is not ready. Saves: blocked")
 has(command(ADMIN, "list"), "the garment registry is not ready")
 has(command(0, "packs"), "is not ready yet")
 same(server.canSave(), false, "saves without a database")
+
+-- 6. The fingerprints of the files of `my_pack`, for its first two male jackets.
+db = newDatabase()
+db.tables.playerskins[1] = { id = 1, citizenid = "ABC", model = M, skin = skin(52) }
+running = { "no_stream", "clothes" }
+local function jacket(index, model, texture, resource)
+  local path = ("%s/stream/male/%s_my_pack^jbib_"):format(resource or "clothes", M)
+  disk[("%s%03d_u.ydd"):format(path, index)] = model
+  disk[("%sdiff_%03d_a_uni.ytd"):format(path, index)] = texture
+end
+jacket(0, "model 0", "texture 0")
+jacket(1, "model 1", "texture 1")
+jacket(2, "model 2", "texture 2", "stopped_pack")
+local function fingerprint(index)
+  local registry = server.wardlock.registry
+  for _, row in ipairs(db.tables.wardlock_fingerprints) do
+    if row.id == registry:idAt(1, M, "component", 11, "my_pack", index) then return row.model .. " " .. row.textures end
+  end
+end
+local function start(list)
+  db.fingerprints = 0
+  server = boot(db)
+  server.load(ADMIN)
+  server.answer(ADMIN, list)
+  assert(server.canSave(), server.console())
+end
+start(first)
+has(server.console(), "files of the packs: 2 garments recognized, 2 new or changed, 0 without all their files")
+local stored = { fingerprint(0), fingerprint(1) }
+assert(stored[1] and stored[2] and stored[1] ~= stored[2], "each garment has its own")
+same(fingerprint(2), nil, "a stopped pack")
+
+-- Another pack moved the numbers, and the files are the same: nothing is written.
+start(moved)
+has(server.console(), "2 garments recognized, 0 new or changed")
+same(db.fingerprints, 0, "the same files")
+same(server.saved["fingerprints.json"], nil, "the cache has not changed")
+
+-- Only the garment that was edited changes. The database fails once, and the clothes do not wait for it.
+jacket(1, "model 1", "another texture")
+db.failFingerprints = true
+start(later)
+has(server.console(), "the fingerprints of the garments were not stored: fingerprints failed")
+same(db.tables.playerskins[1].skin, skin(77), "corrected without the fingerprints")
+same(fingerprint(1), stored[2], "nothing was stored")
+db.failFingerprints = false
+start(later)
+same(db.fingerprints, 1, "only the edited one")
+same(fingerprint(0), stored[1], "the other one")
+assert(fingerprint(1) ~= stored[2], "the edited one")
+
+-- A paused pack keeps the ones of before, until it is confirmed.
+stored[2] = fingerprint(1)
+jacket(1, "model 1", "one more texture")
+start(grown)
+same(fingerprint(1), stored[2], "a paused pack")
+has(server.command(0, "confirm", "male", "my_pack", "yes"), "my_pack confirmed")
+server.advance()
+assert(fingerprint(1) ~= stored[2], "a confirmed pack")
+
+-- New files that the game has not loaded: nothing of the pack is stored until the next start.
+stored[2] = fingerprint(1)
+jacket(1, "the model of another jacket", "its texture")
+jacket(90, "model 90", "texture 90")
+has(server.command(0, "list"), "reading the clothing list again")
+server.answer(ADMIN, grown)
+has(server.console(), "that the game has not loaded, so their fingerprints are not stored. Restart the server: "
+  .. M .. " my_pack")
+same(fingerprint(1), stored[2], "files that the game has not loaded")
+for path in pairs(disk) do if path:find("090", 1, true) then disk[path] = nil end end
+
+-- The scan fails.
+db.failScan = true
+start(grown)
+has(server.console(), "the fingerprints of the garments were not stored: scan failed")
+db.failScan = false
+
+-- A file that cannot be read does not stop the others.
+disk["clothes/stream/male/" .. M .. "_my_pack^jbib_001_u.ydd"] = false
+start(grown)
+has(server.console(), "1 files or folders of the packs could not be read, for example @clothes/stream/male/")
+has(server.console(), "1 garments recognized, 0 new or changed, 1 without all their files")
+
+-- The clothes and the saves do not wait for a slow disk. A pack that is confirmed meanwhile is read when it ends.
+db = newDatabase()
+db.tables.playerskins[1] = { id = 1, citizenid = "ABC", model = M, skin = skin(52) }
+disk = {}
+jacket(1, "model 1", "texture 1")
+start(first)
+slow, db.files = 60000, nil
+start(moved)
+same(db.tables.playerskins[1].skin, skin(72), "corrected before the files are read")
+local function reads() return select(2, server.console():gsub("files of the packs", "")) end
+same(reads(), 0, "still reading")
+server.command(0, "list")
+server.answer(ADMIN, grown)
+has(server.command(0, "confirm", "male", "my_pack", "yes"), "my_pack confirmed")
+same(reads(), 0, "only one scan at a time")
+server.advance(60000)
+same(reads(), 2, "it reads the files again when it ends")
 
 same(#db.unknown, 0, "unknown queries: " .. tostring(db.unknown[1]))
 print("server: ok")

@@ -63,7 +63,19 @@ The clothing packs of a real server with more than 100 daily players have about 
 
 The scan runs in small steps, so it does not freeze the server.
 
-**When they are calculated.** The scanner is built, but nothing runs it yet (#4). The plan: on each start, wardlock compares file names and sizes with the results of the last scan, which are kept in `fingerprints.json`, in its own folder. This file is only a cache: if it is missing or broken, everything is calculated again. What must not be lost is in the garment registry. It calculates fingerprints the first time, for new files or files with another size, and when an administrator asks. FiveM does not give the modification date of a file to Lua, so a file replaced by another one of the same size is not noticed on start. Reading the blocks of 45,603 files that were not in memory took 14.9 seconds on an SSD (`archive #48`), so calculating them on every start is possible on a server with an SSD. The decision is part of #4, which uses them.
+**When they are calculated.** When the clothing list of a start is accepted, and its saved clothes are corrected, wardlock scans the `stream` folder of all the started resources. It does it again when an administrator uses [`wardlock list` or `wardlock confirm`](commands.md). The clothes and the saves do not wait for it. If it fails, the console says why, and the next start tries again.
+
+The name and the size of each file are compared with the last scan, which is kept in `fingerprints.json`, in the folder of wardlock. Only new files, and files with another size, are read. This file is only a cache: if it is missing or broken, everything is read again. What must not be lost is in the [garment registry](registry.md#table-wardlock_fingerprints).
+
+FiveM does not give the modification date of a file to Lua, so a file replaced by another one of the same size is not noticed. To read all the files again, delete `fingerprints.json` and restart wardlock. Reading the blocks of 45,603 files that were not in memory took 14.9 seconds on an SSD (`archive #48`), so reading them on every start is possible on a server with an SSD. That decision is part of #4.
+
+**Which garments get one.** A garment of a pack needs one model, and as many textures as the game gives for it. If a file is missing, or the same file is in two resources, nobody knows what the game shows, so nothing is stored for that garment. With the files of a real server, 8,058 of its 8,063 addon garments were recognized. The other 5 have no model file with their name.
+
+If a pack has files for more garments than the game has, its files were changed while the server runs. Nothing is stored for that pack, and the console asks to restart the server.
+
+**Update wardlock before the packs.** The fingerprints have to be stored before a pack changes. Start the server once with this version, join, and wait until the console says `files of the packs: ...`.
+
+**Change the packs with the server stopped.** wardlock reads what is on the disk, and the game has what it loaded at the start. If the files are replaced while the server runs, and wardlock reads them before the restart, a garment can get the fingerprints of another one. wardlock only notices it when there are more garments than before.
 
 **Known limit.** A file edited without changing its size or any of the three blocks looks the same as before. The test did not find any, but it only had two older packs to compare. A garment edited like this in its own place keeps its ID, which is the expected result.
 
@@ -89,7 +101,7 @@ Base game and official DLC clothing has no files on the server. It is always loc
 | Field | Content |
 | --- | --- |
 | `files` | The models and textures, sorted by path |
-| `errors` | `{ path, reason }` of each file or folder that could not be read. They do not stop the scan |
+| `errors` | `{ path, reason, file }` of each file or folder that could not be read. `file` has the fields below without `path`, `resource`, `size` and `fingerprint`, and folders do not have it. They do not stop the scan |
 | `unknown` | `{ count, examples }` of the models and textures that are not clothing of the freemode peds. They are not read |
 | `reused` | How many files kept the fingerprint of the last scan |
 

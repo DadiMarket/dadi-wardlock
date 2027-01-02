@@ -162,7 +162,7 @@ function Scanner.scan(deps, resources)
         files[#files + 1] = file
         if old then reused = reused + 1 end
       else
-        errors[#errors + 1] = { path = item.path, reason = size }
+        errors[#errors + 1] = { path = item.path, reason = size, file = file }
       end
     end
     pause()
