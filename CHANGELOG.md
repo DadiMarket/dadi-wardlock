@@ -1,5 +1,24 @@
 # Changelog
 
+## [1.1.0](https://github.com/DadiMarket/dadi-wardlock/compare/v1.0.0...v1.1.0) (2027-01-02)
+
+
+### Features
+
+* block the saves of qb-clothing until the clothes are corrected ([#49](https://github.com/DadiMarket/dadi-wardlock/issues/49)) ([5485e18](https://github.com/DadiMarket/dadi-wardlock/commit/5485e18569b65286afd08a989de9fdd480d0bb15))
+* delete the backup copies of an old correction ([#43](https://github.com/DadiMarket/dadi-wardlock/issues/43)) ([aafd894](https://github.com/DadiMarket/dadi-wardlock/commit/aafd89439dc14fced1f9fbaa19ef7639c633d0cf))
+* migrate the clothes saved by qb-clothing ([#47](https://github.com/DadiMarket/dadi-wardlock/issues/47)) ([f392881](https://github.com/DadiMarket/dadi-wardlock/commit/f392881182981b2253e0133ba9896dd18611ef07))
+* read and write the clothes of esx_skin and skinchanger ([#52](https://github.com/DadiMarket/dadi-wardlock/issues/52)) ([e4185b3](https://github.com/DadiMarket/dadi-wardlock/commit/e4185b389b006c3bb8ce3354bcd939830c198dc9))
+
+
+### Bug Fixes
+
+* correct the skins that have accents ([#37](https://github.com/DadiMarket/dadi-wardlock/issues/37)) ([c2832f7](https://github.com/DadiMarket/dadi-wardlock/commit/c2832f791845eff333edf1d8337561976258bb7a))
+* forget the old garments of a record that a player saves again ([#40](https://github.com/DadiMarket/dadi-wardlock/issues/40)) ([b4d7db6](https://github.com/DadiMarket/dadi-wardlock/commit/b4d7db6b030d5ecdd9d50d6e75ceed1ac02eaa8a))
+* keep a garment saved later with the number that it had before ([#45](https://github.com/DadiMarket/dadi-wardlock/issues/45)) ([7ee9c56](https://github.com/DadiMarket/dadi-wardlock/commit/7ee9c569bfa33490e46d71122a02ea6137fc0aac))
+* keep what a player saved later when a correction is undone ([#39](https://github.com/DadiMarket/dadi-wardlock/issues/39)) ([230b0c9](https://github.com/DadiMarket/dadi-wardlock/commit/230b0c96f44cb38be7f56e4af4b85a17cbd154a6))
+* load packs.lua before commands.lua ([#38](https://github.com/DadiMarket/dadi-wardlock/issues/38)) ([0268aea](https://github.com/DadiMarket/dadi-wardlock/commit/0268aea18135cd3f263c7ab608e87d546ec9efb4))
+
 ## [1.0.0](https://github.com/DadiMarket/dadi-wardlock/compare/v0.1.0...v1.0.0) (2026-12-29)
 
 
