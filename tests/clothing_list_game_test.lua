@@ -130,7 +130,7 @@ end }
 -- tests/server_test.lua covers the files of the packs.
 GetNumResources = function() return 0 end
 Wardlock.Scanner = { load = function() end, scan = function() return { files = {}, errors = {}, reused = 0 } end }
-Wardlock.GarmentFiles = { match = function() return {}, 0 end, setup = Wardlock.Backup.setup,
+Wardlock.GarmentFiles = { match = function() return {}, 0, {} end, setup = Wardlock.Backup.setup,
   store = function() return 0 end }
 json = {}
 for _, file in ipairs({ "shared/config.lua", "shared/clothing_list.lua", "shared/preset.lua", "shared/ranges.lua",

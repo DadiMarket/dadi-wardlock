@@ -104,7 +104,7 @@ The work is spread over several server frames, 1,000 garments in each one, so th
 
 | Function | What it does |
 | --- | --- |
-| `Wardlock.GarmentFiles.match(list, files, pause)` | Puts together the garments of a list and the files of `Scanner.scan`. Returns the garments with all their files, and how many have only some |
+| `Wardlock.GarmentFiles.match(list, files, pause)` | Puts together the garments of a list and the files of `Scanner.scan`. Returns the garments with all their files, how many have only some, and the packs with files that the game has not loaded |
 | `Wardlock.GarmentFiles.setup(db)` | Creates the table if it does not exist |
 | `Wardlock.GarmentFiles.load(db, pause)` | Returns the stored fingerprints by ID: `{ model, textures }` |
 | `Wardlock.GarmentFiles.store(db, registry, number, garments, pause)` | Writes the ones that are new or changed. Returns how many |

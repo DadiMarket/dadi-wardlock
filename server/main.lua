@@ -80,18 +80,12 @@ local function reportConfig()
   return ("%s: %s"):format(resource, text), mustFix
 end
 
--- The started resources with a `stream` folder.
-local function streamResources()
+-- A resource without a `stream` folder is not a problem: FiveM lists it as an empty folder.
+local function startedResources()
   local found = {}
   for i = 0, GetNumResources() - 1 do
     local name = GetResourceByFindIndex(i)
-    if name and GetResourceState(name) == "started" then
-      local ok, folder = pcall(io.readdir, "@" .. name .. "/stream")
-      if ok and folder then
-        folder:close()
-        found[#found + 1] = name
-      end
-    end
+    if name and GetResourceState(name) == "started" then found[#found + 1] = name end
   end
   return found
 end
@@ -102,7 +96,7 @@ local function storeFingerprints()
     return LoadResourceFile(GetCurrentResourceName(), name)
   end, json.decode)
   local scan = Wardlock.Scanner.scan(
-    { readdir = io.readdir, open = io.open, now = os.nanotime, wait = wait, known = known }, streamResources())
+    { readdir = io.readdir, open = io.open, now = os.nanotime, wait = wait, known = known }, startedResources())
   if #scan.errors > 0 then
     print(("[wardlock] %d files or folders of the packs could not be read, for example %s: %s"):format(#scan.errors,
       scan.errors[1].path, scan.errors[1].reason))
@@ -115,7 +109,11 @@ local function storeFingerprints()
   end
 
   local db, number = Wardlock.Database, registry.current
-  local garments, incomplete = Wardlock.GarmentFiles.match(registry:list(number), scan.files, wait)
+  local garments, incomplete, changed = Wardlock.GarmentFiles.match(registry:list(number), scan.files, wait)
+  if #changed > 0 then
+    print("[wardlock] these packs have files that the game has not loaded, so their fingerprints are not stored. "
+      .. "Restart the server: " .. table.concat(changed, ", "))
+  end
   Wardlock.GarmentFiles.setup(db)
   local written = Wardlock.GarmentFiles.store(db, registry, number, garments, wait)
   print(("[wardlock] files of the packs: %d garments recognized, %d new or changed, %d without all their files")

@@ -32,7 +32,7 @@ end
 -- Finds the files of each garment. A name that is repeated in two folders is marked, because nobody knows which file
 -- the game loads.
 local function groupFiles(files, step)
-  local groups = {}
+  local groups, last = {}, {} -- and the last index of each slot
   for _, file in ipairs(files) do
     local key = place(file.ped, file.kind, file.slot, file.collection, file.index)
     local group = groups[key] or { textures = {}, count = 0 }
@@ -44,9 +44,11 @@ local function groupFiles(files, step)
       group.repeated = group.repeated or group.textures[file.texture] ~= nil
       group.textures[file.texture], group.count = file.fingerprint, group.count + 1
     end
+    local slot = place(file.ped, file.kind, file.slot, file.collection, 0)
+    last[slot] = math.max(last[slot] or 0, file.index)
     step()
   end
-  return groups
+  return groups, last
 end
 
 -- Returns one fingerprint for all the textures, in the order of their letters.
@@ -60,22 +62,28 @@ end
 
 -- Returns the garments of a list whose files are complete: one model, and as many textures as the game has. Each one
 -- is { ped, kind, slot, collection, index, model, textures }, and the last two are fingerprints. Also returns how many
--- garments have some files that are not complete. `files` comes from Scanner.scan. A file without a collection in its
--- name does not match a garment: see docs/fingerprints.md. `pause`, optional, waits for the next server frame.
+-- garments have some files that are not complete, and the packs, "ped collection", with files for more garments than
+-- the game has. Those were changed after the game loaded them, so their garments are not returned. `files` comes
+-- from Scanner.scan. A file without a collection in its name does not match a garment: see docs/fingerprints.md.
+-- `pause`, optional, waits for the next server frame.
 function GarmentFiles.match(list, files, pause)
   local step = stepper(pause)
-  local groups = groupFiles(files, step)
-  local garments, incomplete = {}, 0
+  local groups, last = groupFiles(files, step)
+  local found, incomplete, changed = {}, 0, {}
   for _, ped in ipairs(List.models) do
     local data = list.peds[ped]
     for _, kind in ipairs(List.kinds) do
       for s, slot in ipairs(data[kind]) do
         for c, counts in ipairs(slot.textures) do
           local collection = data.collections[c]
+          local pack, index = ped .. " " .. collection, last[place(ped, kind, s - 1, collection, 0)]
+          if collection ~= "" and index and index >= #counts and not changed[pack] then
+            changed[pack], changed[#changed + 1] = true, pack
+          end
           for i = 1, collection ~= "" and #counts or 0 do
             local group = groups[place(ped, kind, s - 1, collection, i - 1)]
             if group and group.model and not group.repeated and group.count == counts[i] then
-              garments[#garments + 1] = { ped = ped, kind = kind, slot = s - 1, collection = collection, index = i - 1,
+              found[#found + 1] = { ped = ped, kind = kind, slot = s - 1, collection = collection, index = i - 1,
                 model = group.model, textures = textureFingerprint(group.textures) }
             elseif group then
               incomplete = incomplete + 1
@@ -86,7 +94,11 @@ function GarmentFiles.match(list, files, pause)
       end
     end
   end
-  return garments, incomplete
+  local garments = {}
+  for _, garment in ipairs(found) do
+    if not changed[garment.ped .. " " .. garment.collection] then garments[#garments + 1] = garment end
+  end
+  return garments, incomplete, changed
 end
 
 function GarmentFiles.setup(db)

@@ -38,7 +38,6 @@ local names = {
   model(3, "vest"), texture(3, "a", "y"), texture(3, "b", "z"), -- more textures than the game has
   model(4, "a"), model(4, "b"), texture(4, "a", "t"), -- a model in two resources
   model(5, "c"), texture(5, "a", "t"), texture(5, "a", "u"), -- a texture in two resources
-  model(20, "d"), texture(20, "a", "t"), -- the game does not have it
   { M .. "^jbib_000_u.ydd", "e" }, { M .. "^jbib_diff_000_a_uni.ytd", "t" }, -- without a collection
   { F .. "_p_my_pack^p_head_000.ydd", "cap" }, { F .. "_p_my_pack^p_head_diff_000_a.ytd", "1" },
   { F .. "_p_my_pack^p_head_diff_000_b.ytd", "2" },
@@ -61,6 +60,29 @@ local function textures(a, b)
 end
 same(textures("red", "blue"), coat.textures, "the order of the files does not matter")
 assert(textures("blue", "red") ~= coat.textures and textures("red", "green") ~= coat.textures)
+
+-- The files were changed while the server runs: the game has 7 jackets, and there are files for 8.
+local newer = scan(names)
+newer[#newer + 1] = scan({ model(7, "new") })[1]
+local others, _, changed = Files.match(list, newer)
+same(#others, 1, "the other packs")
+same(others[1].ped, F, "the other ped is another pack")
+same(table.concat(changed, ","), M .. " my_pack")
+same(#select(3, Files.match(list, scan(names))), 0, "no pack has more files than the game")
+
+-- No query has more than 500 garments.
+local queries, garment = {}, garments[1]
+local db = { query = function() return {} end, update = function(sql)
+  queries[#queries + 1] = select(2, sql:gsub("%(%d+, '", ""))
+end }
+local number, all = 0, {}
+for i = 1, 1201 do all[i] = garment end
+local registry = { idAt = function()
+  number = number + 1
+  return number
+end }
+same(Files.store(db, registry, 1, all), 1201)
+same(table.concat(queries, " "), "500 500 201", "garments in each query")
 
 -- It lets the server work.
 local many, pauses = {}, 0

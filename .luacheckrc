@@ -11,7 +11,10 @@ files["fxmanifest.lua"] = { ignore = { "113" } }
 -- FiveM adds thousands of natives as globals, so reading an unknown global is allowed here.
 -- Code in shared/ and tests/ stays strict: it must run without the game.
 files["client"] = { ignore = { "113" } }
-files["server"] = { ignore = { "113" } }
+files["server"] = {
+  ignore = { "113" },
+  read_globals = { io = { fields = { "readdir" } }, os = { fields = { "nanotime" } } }, -- FiveM adds them
+}
 -- These files run inside illenium-appearance, and replace its functions.
 files["illenium"] = {
   globals = { "Framework", "Database" },

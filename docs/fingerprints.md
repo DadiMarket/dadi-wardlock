@@ -71,7 +71,11 @@ FiveM does not give the modification date of a file to Lua, so a file replaced b
 
 **Which garments get one.** A garment of a pack needs one model, and as many textures as the game gives for it. If a file is missing, or the same file is in two resources, nobody knows what the game shows, so nothing is stored for that garment. With the files of a real server, 8,058 of its 8,063 addon garments were recognized. The other 5 have no model file with their name.
 
-**Update wardlock before the packs.** The fingerprints have to be stored before a pack changes. Start the server once with this version, and wait until the console says `files of the packs: ...`. Until then, do not replace the files of the packs either: wardlock reads what is on the disk, and the game has what it loaded at the start.
+If a pack has files for more garments than the game has, its files were changed while the server runs. Nothing is stored for that pack, and the console asks to restart the server.
+
+**Update wardlock before the packs.** The fingerprints have to be stored before a pack changes. Start the server once with this version, join, and wait until the console says `files of the packs: ...`.
+
+**Change the packs with the server stopped.** wardlock reads what is on the disk, and the game has what it loaded at the start. If the files are replaced while the server runs, and wardlock reads them before the restart, a garment can get the fingerprints of another one. wardlock only notices it when there are more garments than before.
 
 **Known limit.** A file edited without changing its size or any of the three blocks looks the same as before. The test did not find any, but it only had two older packs to compare. A garment edited like this in its own place keeps its ID, which is the expected result.
 
