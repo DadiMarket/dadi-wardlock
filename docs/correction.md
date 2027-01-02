@@ -1,13 +1,16 @@
 # Migration
 
-`server/correction.lua` moves the saved clothes of illenium-appearance from the list they were saved with to the current one, with a dry run and a report. `server/automatic.lua` runs it by itself, see [Automatic correction](#automatic-correction). The [commands](commands.md) run it by hand.
+`server/correction.lua` moves the saved clothes from the list they were saved with to the current one, with a dry run and a report. It covers illenium-appearance 5.x and 6.x, and qb-clothing. The server only runs it on illenium-appearance: [qb-clothing](qb-clothing.md#what-is-not-covered) is not connected yet. `server/automatic.lua` runs it by itself, see [Automatic correction](#automatic-correction). The [commands](commands.md) run it by hand.
 
 ## Which list the clothes belong to
 
-| Version | List of the saved numbers |
+| Clothing system | List of the saved numbers |
 | --- | --- |
-| 5.x | The one of the last finished migration, or list 1 if there was none |
-| 6.x | The clothes with a collection already say which garment they are. The ones without it are from before 6.x, so their list is the same as on 5.x |
+| illenium-appearance 5.x | The one of the last finished migration, or list 1 if there was none |
+| illenium-appearance 6.x | The clothes with a collection already say which garment they are. The ones without it are from before 6.x, so their list is the same as on 5.x |
+| qb-clothing | The one of its own last finished migration, or list 1 if there was none. Everything that this document says of 5.x is also true for it |
+
+The runs of illenium-appearance and of qb-clothing do not share their state. **Limit:** wardlock does not know if a server changed from one to the other.
 
 A garment that could not be converted keeps its number, which is still of the list it was in. The next migrations remember it, in `wardlock_kept_garments`: if its pack comes back, it is the same garment again, although another pack had that number in the meantime. This stops when the saved number changes, and on 5.x also when a player saves that record again, although the number is the same: `illenium/saves.lua` says it, and `Correction.saved` deletes the rows of the record. The current clothes are saved as a whole, so after any save, for example at the barber, they no longer remember a garment that is missing.
 
@@ -45,11 +48,12 @@ local report, reason = Wardlock.Correction.run(deps, { version = 5, dryRun = tru
 | --- | --- |
 | `Correction.setup(db)` | Creates its tables if they do not exist. `Backup.setup(db)` is also needed |
 | `Correction.pending(db, version, current)` | What is left to migrate, or `nil`: `{ run, version, from, to, base, interrupted }`. `base` is the run that left the clothes in `from`, and `interrupted` has the later ones that did not finish |
-| `Correction.pausedPlayers(db, registry)` | The IDs that illenium-appearance 5.x uses for the players who have saved garments of the packs that are paused now |
+| `Correction.system(version)` | What the migration needs to know of a clothing system: its tables, its conversion and its checks of columns. To add one, give it a version that no other has |
+| `Correction.pausedPlayers(db, registry, version)` | The IDs that the clothing system uses for the players who have saved garments of the packs that are paused now |
 | `Correction.saved(db, name, record)` | Forgets the garments of older lists of a record that a player saved again. Returns how many |
 | `Correction.run(deps, options)` | Migrates, or only makes the report with `dryRun`. It waits for the database, so it runs in a thread. Returns the report, or `nil` and the reason |
 
-`deps` has `db` (`Wardlock.Database`), `registry`, `json` (the one of FiveM) and `configErrors` (the result of `Wardlock.checkConfig`). `options.version` is 5 or 6.
+`deps` has `db` (`Wardlock.Database`), `registry`, `json` (the one of FiveM) and `configErrors` (the result of `Wardlock.checkConfig`). `options.version` is 5 or 6 for illenium-appearance, and `QbClothing.VERSION`, which is 1, for qb-clothing.
 
 It changes nothing, and gives the reason, when:
 
@@ -88,8 +92,8 @@ A `missing` garment was in the old list and is not in the current one. A `paused
 | Column | Type | Content |
 | --- | --- | --- |
 | `id` | `INT UNSIGNED` | Order |
-| `run` | `VARCHAR(64)` | Name of the run, also in `wardlock_backups`: `illenium-<version>-<from>-<to>` |
-| `version` | `TINYINT UNSIGNED` | 5 or 6 |
+| `run` | `VARCHAR(64)` | Name of the run, also in `wardlock_backups`: `illenium-<version>-<from>-<to>` or `qb-clothing-1-<from>-<to>` |
+| `version` | `TINYINT UNSIGNED` | 5 or 6 for illenium-appearance, 1 for qb-clothing |
 | `from_list`, `to_list` | `INT UNSIGNED` | The two lists |
 | `started_at`, `finished_at` | `TIMESTAMP` | `finished_at` is `NULL` until it ends |
 
@@ -112,7 +116,7 @@ One row for each garment that a run on 5.x could not convert: `run`, `table_name
 1. Saves close.
 2. The records that the correction did not change, or that were saved later, get a copy without values in `wardlock_backups`. This says that their numbers are of the new list, as in an [interrupted migration](#how-a-migration-runs).
 3. `finished_at` goes back to `NULL`, so the correction counts as interrupted.
-4. Each record that still has the text that wardlock wrote gets its original value. In the same transaction, its copies and its rows of `wardlock_kept_garments` are deleted.
+4. Each record that still has the text that wardlock left, in all its columns with clothes, gets its original value. In the same transaction, its copies and its rows of `wardlock_kept_garments` are deleted. A record that a player saved later keeps its copies, also if its text is the one of before the correction, so the next correction knows that its numbers are of the new list.
 5. Saves stay closed, because the clothes have the numbers of the old list. This only matters on 5.x: 6.x saves the collection of each garment, and never asks if it can save.
 
 If it fails after it started, saves stay closed, and the answer of the command says it.
@@ -124,6 +128,8 @@ If it is interrupted, the records are right in any case, and it can be called ag
 **The next start corrects the clothes again.** To avoid it, first put back the clothing packs of before, and restart the server. Without a restart, `wardlock migrate`, `wardlock list` and `wardlock confirm` also correct them right away.
 
 **Limit.** After undoing a correction that finished, the one before cannot be undone, unless every record was put back. The records that kept the new numbers would be mixed with the old ones.
+
+**Corrections made with 1.0.0.** That version only copied the columns that changed. If one of its corrections is undone, wardlock cannot see that a player later saved another column of the same outfit, and that outfit can end with another garment.
 
 ## Verified
 

@@ -35,6 +35,13 @@ CREATE TABLE IF NOT EXISTS `wardlock_kept_garments` (
 -- How each status of the adapter and of the converter counts in the report. Any other one is uncertain.
 local GROUPS = { changed = "converted", kept = "right", none = "right", missing = "missing", paused = "paused" }
 
+-- Returns the clothing system of a version, or nil. See Illenium.system.
+local function systemOf(version)
+  if version == 5 or version == 6 then return Wardlock.Illenium.system(version) end
+  if version == Wardlock.QbClothing.VERSION then return Wardlock.QbClothing.system() end
+end
+Correction.system = systemOf
+
 function Correction.setup(db)
   db.query(SCHEMA, {})
   db.query(KEPT, {})
@@ -43,27 +50,30 @@ end
 -- Returns what is left to correct, or nil: { run, version, from, to, base, interrupted }. `base` is the run that left
 -- the clothes in the list `from`, or nil. `interrupted` has the later ones that did not
 -- finish, also this one if it continues: { run, to }.
--- Only the runs on 5.x change the numbers. 6.x saves the collection, and what does not have it is from before.
+-- Each clothing system has its own state. In illenium-appearance, only the runs on 5.x change the numbers: 6.x saves
+-- the collection, and what does not have it is from before.
 function Correction.pending(db, version, current)
+  local system = systemOf(version)
   local from, done, base, interrupted = 1, nil, nil, {}
   for _, row in ipairs(db.query("SELECT `run`, `version`, `to_list`, `finished_at` IS NOT NULL AS `finished` "
     .. "FROM `wardlock_corrections` ORDER BY `id`", {})) do
     local finished = row.finished == 1 or row.finished == true
     if finished and row.version == version then done = row.to_list end
-    if finished and row.version == 5 then
+    if finished and row.version == system.numbers then
       from, base, interrupted = row.to_list, row.run, {}
-    elseif row.version == 5 then
+    elseif row.version == system.numbers then
       interrupted[#interrupted + 1] = { run = row.run, to = row.to_list }
     end
   end
   if done == current then return nil end
-  local run = ("illenium-%d-%d-%d"):format(version, from, current)
+  local run = ("%s-%d-%d"):format(system.name, from, current)
   return { run = run, version = version, from = from, to = current, base = base, interrupted = interrupted }
 end
 
 -- Returns the tables that exist with the columns that they have, or nil and the reason.
 function Correction.tables(db, version)
-  local wanted, marks, names = Wardlock.Illenium.tables(version), {}, {}
+  local system = systemOf(version)
+  local wanted, marks, names = system.tables(), {}, {}
   for i, info in ipairs(wanted) do marks[i], names[i] = "?", info.name end
   local types, sizes = {}, {}
   for _, row in ipairs(db.query("SELECT `TABLE_NAME` AS `name`, `COLUMN_NAME` AS `field`, `DATA_TYPE` AS `kind`, "
@@ -73,13 +83,9 @@ function Correction.tables(db, version)
     types[row.name][row.field], sizes[row.name][row.field] = row.kind, tonumber(row.size)
   end
 
-  if version == 6 then
-    local narrow = {}
-    for i, column in ipairs(Wardlock.Illenium.narrowColumns(version, types)) do
-      narrow[i] = column.table .. "." .. column.column
-    end
-    if #narrow > 0 then return nil, "these columns must be `text` first: " .. table.concat(narrow, ", ") end
-  end
+  local narrow = {}
+  for i, column in ipairs(system.narrowColumns(types)) do narrow[i] = column.table .. "." .. column.column end
+  if #narrow > 0 then return nil, "these columns must be `text` first: " .. table.concat(narrow, ", ") end
 
   local found = {}
   for _, info in ipairs(wanted) do
@@ -202,28 +208,29 @@ local function count(work, record, result, kept)
   end
 end
 
--- Converts one record. Returns the columns to write and the garments that keep their number, or nil and the reason
--- if a column does not fit.
+-- Converts one record. Returns its columns and the garments that keep their number, or nil and the reason if a column
+-- does not fit. If one changes, it returns them all, because the copies must have the whole record. If not, none.
 local function convertRecord(work, info, row, record)
-  local changes, kept = {}, {}
+  local columns, kept, changed = {}, {}, false
   for _, column in ipairs(info.columns) do
     local text = row[column.name]
     local result
     if text ~= nil and type(text) ~= "string" then
       result = { garments = {}, problem = "it cannot be read" }
     else
-      result = Wardlock.Illenium.convert(work.version, column.part, text, info.model and row[info.model],
-        work.convert, work.json)
+      result = work.system.convert(column.part, text, info.model and row[info.model], work.convert, work.json)
     end
     count(work, record, result, kept)
-    if result.text and result.text ~= text then
-      if column.size and #result.text > column.size then
+    local to = result.text or text
+    if to ~= text then
+      changed = true
+      if column.size and #to > column.size then
         return nil, ("`%s` is too small for the new text"):format(column.name)
       end
-      changes[#changes + 1] = { name = column.name, from = text, to = result.text }
     end
+    columns[#columns + 1] = { name = column.name, from = text, to = to }
   end
-  return changes, kept
+  return changed and columns or {}, kept
 end
 
 local function correctTable(work, info)
@@ -246,7 +253,7 @@ local function correctTable(work, info)
         local changes, reason = convertRecord(work, info, row, record)
         if changes then
           -- On 6.x the number does not change, so it stays in the list of the last run on 5.x.
-          if work.version == 5 and not report.dryRun then keep(work, info, tostring(last), reason) end
+          if work.keeps and not report.dryRun then keep(work, info, tostring(last), reason) end
           reason = nil
         end
         local result = changes and #changes == 0 and "unchanged" or nil
@@ -269,6 +276,8 @@ end
 
 local function run(deps, options)
   local db, registry, version = deps.db, deps.registry, options.version
+  local system = systemOf(version)
+  local keeps = system.numbers == version -- its clothes only have numbers, and the ones that stay are of an older list
   local to = registry.current
   if to == 0 then return nil, "there is no clothing list yet" end
   local pending = Correction.pending(db, version, to)
@@ -290,7 +299,7 @@ local function run(deps, options)
 
   local converter = Wardlock.Converter.new(registry:source())
   local work = {
-    db = db, registry = registry, version = version, json = deps.json, report = report, lines = {},
+    db = db, registry = registry, system = system, keeps = keeps, json = deps.json, report = report, lines = {},
     pending = pending,
   }
   function work.convert(ped, kind, slot, number)
@@ -302,8 +311,8 @@ local function run(deps, options)
     if report.stopped then break end
   end
 
-  -- On 5.x a skipped record can still have the numbers of the old list, so it has to be tried again.
-  local left = report.records.failed + (version == 5 and report.records.skipped or 0)
+  -- With only numbers, a skipped record can still have the numbers of the old list, so it has to be tried again.
+  local left = report.records.failed + (keeps and report.records.skipped or 0)
   if not report.dryRun and not report.stopped and left == 0 then
     report.finished = db.update("UPDATE `wardlock_corrections` SET `finished_at` = CURRENT_TIMESTAMP WHERE `run` = ?",
       { report.run }) > 0
@@ -311,12 +320,12 @@ local function run(deps, options)
   return report
 end
 
--- Returns the IDs that illenium-appearance 5.x uses for the players who have saved garments of the packs that are
--- paused now and on the server. The last finished run wrote them in `wardlock_kept_garments`.
-function Correction.pausedPlayers(db, registry)
+-- Returns the IDs that the clothing system uses for the players who have saved garments of the packs that are paused
+-- now and on the server. The last finished run wrote them in `wardlock_kept_garments`.
+function Correction.pausedPlayers(db, registry, version)
   local last
-  for _, row in ipairs(db.query("SELECT `run` FROM `wardlock_corrections` WHERE `version` = 5 "
-    .. "AND `finished_at` IS NOT NULL ORDER BY `id` DESC LIMIT 1", {})) do last = row.run end
+  for _, row in ipairs(db.query("SELECT `run` FROM `wardlock_corrections` WHERE `version` = ? "
+    .. "AND `finished_at` IS NOT NULL ORDER BY `id` DESC LIMIT 1", { version })) do last = row.run end
   local converter = Wardlock.Converter.new(registry:source())
   local records, seen, offset, paused = {}, {}, 0, {}
   for _, pack in ipairs(registry:paused()) do
@@ -340,7 +349,7 @@ function Correction.pausedPlayers(db, registry)
   end
 
   local players, known = {}, {}
-  for _, info in ipairs(Wardlock.Illenium.tables(5)) do
+  for _, info in ipairs(systemOf(version).tables()) do
     local list = info.owner and records[info.name] or {}
     for first = 1, #list, PAGE do
       local values = table.move(list, first, math.min(first + PAGE - 1, #list), 1, {})
@@ -377,10 +386,11 @@ function Correction.alone(work)
 end
 
 -- Corrects all the records, or only says what it would do with `dryRun`. It waits, so it must run in a thread.
--- deps: db, registry, json, and configErrors, the list of Wardlock.checkConfig. options: version (5 or 6), dryRun.
+-- deps: db, registry, json, and configErrors, the list of Wardlock.checkConfig. options: version, dryRun. `version` is
+-- 5 or 6 for illenium-appearance, and QbClothing.VERSION for qb-clothing.
 -- Returns the report, or nil and the reason. If it does not finish, the next call continues it.
 function Correction.run(deps, options)
   if #deps.configErrors > 0 then return nil, "config.lua is not valid: " .. table.concat(deps.configErrors, "; ") end
-  if options.version ~= 5 and options.version ~= 6 then return nil, "the version must be 5 or 6" end
+  if not systemOf(options.version) then return nil, "the clothing system is not known" end
   return Correction.alone(function() return run(deps, options) end)
 end

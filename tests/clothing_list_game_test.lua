@@ -274,10 +274,10 @@ command(2)
 assert(me == 2 and replies == 1, "who writes the command gets the answer")
 
 -- Only who has the permission gets the suggestions, also if it changes while playing.
-assert(#suggestions[3] == 10 and suggestions[3][8] == "wardlock list" and not suggestions[1] and not suggestions[4])
+assert(#suggestions[3] == 11 and suggestions[3][8] == "wardlock list" and not suggestions[1] and not suggestions[4])
 assert(not suggestions[2], "player 2 got the permission after joining")
 assert(coroutine.resume(permissions))
-assert(#suggestions[2] == 10)
+assert(#suggestions[2] == 11)
 local before = sentTo
 assert(coroutine.resume(permissions))
 assert(sentTo == before, "nothing is sent again without changes")

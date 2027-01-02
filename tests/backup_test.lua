@@ -42,7 +42,8 @@ local queries = db.calls[2].a
 same(#queries, 3)
 local copy = "INSERT INTO `wardlock_backups` (`run`, `table_name`, `key_column`, `record`, `column_name`, "
   .. "`original`, `changed`) SELECT ?, ?, ?, ?, ?, `%s`, ? FROM `player_outfits` "
-  .. "WHERE `id` = ? AND BINARY `components` <=> BINARY ? AND `props` IS NULL"
+  .. "WHERE `id` = ? AND BINARY CONVERT(`components` USING utf8mb4) <=> BINARY CONVERT(? USING utf8mb4) "
+  .. "AND `props` IS NULL"
 same(queries[1].query, copy:format("components"))
 sameList(queries[1].values, { "run-1", "player_outfits", "id", "7", "components", "new", "7", "old" })
 same(queries[2].query, copy:format("props"))
@@ -52,7 +53,8 @@ local join = "JOIN `wardlock_backups` b%d ON b%d.`run` = ? AND b%d.`table_name` 
 local joins = join:gsub("%%d", "1") .. join:gsub("%%d", "2")
 same(queries[3].query, "UPDATE `player_outfits` t " .. joins
   .. "SET t.`components` = b1.`changed`, t.`props` = b2.`changed` WHERE t.`id` = ? "
-  .. "AND BINARY t.`components` <=> BINARY b1.`original` AND BINARY t.`props` <=> BINARY b2.`original`")
+  .. "AND BINARY CONVERT(t.`components` USING utf8mb4) <=> BINARY CONVERT(b1.`original` USING utf8mb4) "
+  .. "AND BINARY CONVERT(t.`props` USING utf8mb4) <=> BINARY CONVERT(b2.`original` USING utf8mb4)")
 local joinValues = {
   "run-1", "player_outfits", "7", "components", "run-1", "player_outfits", "7", "props", "7",
 }
@@ -63,6 +65,17 @@ for _, i in ipairs({ 1, 3 }) do
     "SELECT COUNT(*) AS total FROM `wardlock_backups` WHERE `run` = ? AND `table_name` = ? AND `record` = ?")
   sameList(db.calls[i].b, { "run-1", "player_outfits", "7" })
 end
+
+-- A column that does not change is copied with the same value on both sides, also an empty one.
+db = fake({ transaction = true, query = counts(0, 3) })
+same(Backup.apply(db, "run-1", change({ { name = "components", from = "old", to = "new" },
+  { name = "props", from = "[]", to = "[]" }, { name = "hair" } })), "changed")
+queries = db.calls[2].a
+same(#queries, 4)
+sameList(queries[2].values, { "run-1", "player_outfits", "id", "7", "props", "[]", "7", "old", "[]" })
+assert(queries[3].query:find("SELECT ?, ?, ?, ?, ?, `hair`, NULL FROM", 1, true))
+sameList(queries[3].values, { "run-1", "player_outfits", "id", "7", "hair", "7", "old", "[]" })
+for _, item in ipairs(queries) do same(select(2, item.query:gsub("?", "")), #item.values) end
 
 -- The record is not what wardlock read before, or it no longer exists: nothing was copied or changed.
 same(Backup.apply(fake({ transaction = true, query = counts(0, 0) }), "run-1", change(one)), "skipped")
@@ -113,6 +126,7 @@ rejected("r", change({ { name = "id", from = "x", to = "y" } }), "invalid column
 rejected("r", change({ { name = "props", from = "x" } }), "invalid value")
 rejected("r", change({ { name = "props", from = 5, to = "x" } }), "invalid value")
 rejected("r", change({ { name = "props", from = "x", to = "x" } }), "nothing to change")
+rejected("r", change({ { name = "props", from = "x", to = "x" }, { name = "hair" } }), "nothing to change")
 
 -- Restore: one update for each record, with all its columns. The rest is reported, not touched.
 local rows = {
@@ -133,7 +147,8 @@ sameList(db.calls[1].b, { "run-1" })
 same(#db.calls, 4)
 same(db.calls[2].a, "UPDATE `player_outfits` t " .. joins
   .. "SET t.`components` = b1.`original`, t.`props` = b2.`original` WHERE t.`id` = ? "
-  .. "AND BINARY t.`components` <=> BINARY b1.`changed` AND BINARY t.`props` <=> BINARY b2.`changed`")
+  .. "AND BINARY CONVERT(t.`components` USING utf8mb4) <=> BINARY CONVERT(b1.`changed` USING utf8mb4) "
+  .. "AND BINARY CONVERT(t.`props` USING utf8mb4) <=> BINARY CONVERT(b2.`changed` USING utf8mb4)")
 sameList(db.calls[2].b, joinValues)
 sameList(db.calls[3].b, { "run-1", "player_outfits", "8", "props", "8" })
 sameList(db.calls[4].b, { "run-1", "users", "7", "skin", "7" })

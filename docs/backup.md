@@ -45,8 +45,8 @@ local result, reason = Wardlock.Backup.apply(db, "migration-1", {
 - `run` has 1 to 64 characters.
 - `table`, `key` and the names of the columns only accept letters, numbers and `_`, up to 64 characters, because a name cannot be a parameter of a query. Every value is a parameter.
 - `record` is an integer, or a text of up to 191 characters.
-- `from` can be `nil`, for a column that is `NULL`. `to` is always text.
-- All the columns of a record go in the same call.
+- `from` can be `nil`, for a column that is `NULL`. `to` is text.
+- All the columns with clothes of a record go in the same call, also the ones that do not change, with the same `from` and `to`. At least one has to change.
 
 ### `Wardlock.Backup.restore(db, run)`
 
@@ -54,11 +54,11 @@ Puts back the original values of a run. Returns `{ restored = 3, skipped = { { t
 
 ### `Wardlock.Backup.undoQueries(run, tableName, key, record, names)`
 
-Returns the queries that put back the original values of one record and then delete its copies. They go in one transaction. If the record changed later, they do nothing. [Undoing a correction](correction.md#undoing-a-correction) uses it.
+Returns the queries that put back the original values of one record and then delete its copies. They go in one transaction. If the record changed later, they do nothing, also if it now has the same text as before the change: only the copies of a record that was put back in the same transaction are deleted. [Undoing a correction](correction.md#undoing-a-correction) uses it.
 
 ## Table `wardlock_backups`
 
-One row for each column that changed.
+One row for each column with clothes of a record that changed, also for the columns that did not change. Without them, undoing would not see that a player saved those later.
 
 | Column | Type | Content |
 | --- | --- | --- |
@@ -67,10 +67,10 @@ One row for each column that changed.
 | `table_name`, `key_column`, `record` | `VARCHAR(64)`, `VARCHAR(64)`, `VARCHAR(191)` | Which record it was |
 | `column_name` | `VARCHAR(64)` | Which column |
 | `original` | `LONGTEXT` | The value before the change |
-| `changed` | `LONGTEXT` | The value that wardlock wrote |
+| `changed` | `LONGTEXT` | The value after the change. It is the same as `original` in a column that did not change |
 | `created_at` | `TIMESTAMP` | When it was copied |
 
-`run`, `table_name`, `record` and `column_name` are unique together. The table uses `utf8mb4_bin`, and the values are compared with `BINARY`, so a difference in capital letters or accents counts as a change.
+`run`, `table_name`, `record` and `column_name` are unique together. The table uses `utf8mb4_bin`, and the values are compared byte by byte, so a difference in capital letters or accents counts as a change. Before that, both sides are converted to `utf8mb4`, because illenium-appearance creates `playerskins` with `latin1`, where the same accent has other bytes.
 
 ## How a change is written
 
@@ -84,12 +84,17 @@ One row for each column that changed.
 
 wardlock deletes no copies by itself, so `wardlock_backups` grows with each correction. Only undoing a correction deletes some: the ones of the records that it puts back, because their original value is in the clothes again. A lost copy cannot be recovered, and a big table can be made smaller later.
 
-After 1.0.0, an administrator will be able to delete the copies of a run with a command (#7). These cannot be deleted, because undoing the last run needs them:
+`wardlock backups` shows the runs that have copies, and an administrator can delete the ones of a run with `wardlock backups <run> yes`. Nothing recovers them. These cannot be deleted, because undoing the last run needs them:
 
 - The copies of the last run that finished.
 - The copies of the runs that did not finish and started after the finished run before that one. The last run may have started from what they changed, and after undoing it, their copies say which list each record belongs to.
 
-Older ones can be deleted, finished or not. The command does not delete the rows of `wardlock_kept_garments`, which undoing the last run also needs.
+Older ones can be deleted, finished or not. A run that did not finish has two more rules, because its copies say which list its records belong to:
+
+- If a later run of the same version finished, the copies of that one go first. While that run can put back its records, it can put them back to the numbers of the one that did not finish.
+- If none finished later, they cannot be deleted, because the next run reads them. This can happen after a change from 5.x to 6.x.
+
+All the copies of a run are deleted in one query. If it fails, they all stay. The command does not delete the rows of `wardlock_kept_garments`, which undoing the last run also needs.
 
 The copies have the clothes of players. If a player is deleted from the server, their copies stay until the run is deleted, and the server owner answers for that data.
 

@@ -44,6 +44,7 @@ An object with one entry for each part, the same in both tables:
 `server/qb_clothing.lua` turns the saved text of a column into its new text. It does not read or write the database, and it receives the converter and the JSON functions.
 
 - `QbClothing.tables()`: the tables and columns, in the same form as `Illenium.tables`.
+- `QbClothing.system()`: what the [migration](correction.md) needs to use this adapter.
 - `QbClothing.convert(text, model, convert, json)`: the new text of a column, or nothing if there is nothing to write, and what happened with each garment. The result is the same as the one of `Illenium.convert`.
 
 What changes:
@@ -53,8 +54,46 @@ What changes:
 - A record that is empty, cannot be read, has the format of another clothing system or belongs to another ped is not written, and the reason is returned.
 - The ped can be the hash, with or without sign, or the name.
 
+## Blocking saves
+
+As on [illenium-appearance 5.x](illenium-appearance.md#blocking-saves-on-5x), nothing can be saved until the clothes are corrected. The server owner adds one line to `server_scripts` in the `fxmanifest.lua` of qb-clothing, **before** `server.lua`. Until `3be6799` (May 19, 2026), that file is `server/main.lua`, and the version number is the same, 1.2.0:
+
+```lua
+server_scripts {
+    '@oxmysql/lib/MySQL.lua',
+    '@dadi-wardlock/qb-clothing/saves.lua',
+    'server.lua'
+}
+```
+
+**Do not add it yet.** Until the server runs the correction on qb-clothing, nothing opens the saves by itself, only `wardlock open`.
+
+qb-clothing writes to the database directly from its events, so there is no function to wrap. `qb-clothing/saves.lua` replaces, only inside qb-clothing, the functions that register events. These are the ones that it changes:
+
+| Event | What happens |
+| --- | --- |
+| `qb-clothing:saveSkin`, the current clothes | Only runs if wardlock allows it |
+| `qb-clothes:saveOutfit`, an outfit | The same |
+| `qb-clothes:loadPlayerSkin` | Runs as always. The script only writes down who loaded the clothes |
+
+It asks through the export `canSave` each time. No answer means no. It asks qb-core who the player is, also in the versions without the export `GetPlayer` (before January 25, 2025). The player sees a message with `QBCore:Notify`, at most once every 5 seconds, and the console says the reason. If the line is in the wrong place, the console says that the saves are not protected. With a [paused pack](registry.md#paused-packs), only the saves that include it, and its players, are blocked.
+
+**Players who are already in.** When the saved clothes change, who had loaded them gets a message: they have to type `/refreshskin`, a command of qb-clothing, or join again. Until then they cannot save. wardlock does not load them by itself, because with a menu open qb-clothing could go back to its copy of the old clothes (`previousSkinData`). After they ask for the clothes, saves wait 5 more seconds, because the client does not say when it put them on.
+
+**Limits.**
+
+- Until they load them again, those players see the garments of the old numbers.
+- If another resource calls the export `reloadSkin` of qb-clothing while a menu is open, and the player cancels the menu, the old clothes come back to the memory of the client and can be saved.
+- If a client takes more than 5 seconds to put on the clothes, it could save the old ones in the meantime.
+- Resources that write in `playerskins` or `player_outfits` by themselves are not blocked.
+
+**Not tested in FiveM.** The tests use fake events, and were also run with the real `server.lua` of `8cca400` and the `server/main.lua` from before `3be6799`:
+
+```bash
+LUA_PATH="./?.lua;;" lua5.4 tests/qb_clothing_saves_test.lua <folder of qb-clothing>
+```
+
 ## What is not covered
 
-- **Migration.** The [migration](correction.md) only reads illenium-appearance. Using this adapter is #3.
-- **Saves during the correction.** Each client keeps its clothes in memory (`skinData`) and saves all of them. A player who was connected before the correction, or who saves between a change of the clothing and the correction, writes the old numbers again. The [block of saves](illenium-appearance.md#blocking-saves-on-5x) only exists for illenium-appearance 5.x. The one for qb-clothing is #2.
+- **Running the migration on a server.** The [migration](correction.md) and the undo work with the tables of qb-clothing, but the server does not run them yet.
 - **Job outfits.** They are written by hand in `Config.Outfits` of its `config.lua`, as global numbers.

@@ -1,5 +1,5 @@
--- Says if illenium-appearance 5.x can save clothes. illenium/saves.lua asks it through the export `canSave`.
--- See "Blocking saves on 5.x" in docs/illenium-appearance.md. No natives.
+-- Says if illenium-appearance 5.x and qb-clothing can save clothes. illenium/saves.lua and qb-clothing/saves.lua ask it
+-- through the export `canSave`. See "Blocking saves on 5.x" in docs/illenium-appearance.md. No natives.
 local Saves = {}
 Wardlock.Saves = Saves
 
@@ -59,13 +59,15 @@ local function areAllowed(save)
 end
 
 -- `save` can have `player`, and the clothes as illenium-appearance has them: `model`, `components`, `props`, and
--- `hair`, its style. Returns if it is allowed, and a text: why not, or that some packs are paused.
+-- `hair`, its style. qb-clothing gives `skin` instead, with its own format, and the hash of the ped in `model`.
+-- Returns if it is allowed, and a text: why not, or that some packs are paused.
 function Saves.canSave(save)
   if blocked then return false, blocked end
   if not paused then return true end
   if save.player ~= nil and paused.players[tostring(save.player)] then
     return false, "the player has clothes of a paused pack"
   end
+  if save.skin ~= nil then save = Wardlock.QbClothing.clothes(save.skin, save.model) end
   if save.model ~= nil and not areAllowed(save) then return false, "the clothes include a paused pack" end
   return true, "some packs are paused"
 end

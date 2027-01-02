@@ -96,17 +96,6 @@ local function clothingVersion()
     :format(resource)
 end
 
--- From illenium/saves.lua. It is not a net event, so a client cannot send it.
-AddEventHandler("wardlock:recordSaved", function(name, record)
-  CreateThread(function()
-    local ok, reason = pcall(Wardlock.Correction.saved, Wardlock.Database, name, record)
-    if not ok then
-      print(("[wardlock] %s %s was saved, but its old garments were not forgotten: %s"):format(name, tostring(record),
-        tostring(reason)))
-    end
-  end)
-end)
-
 local requests = Wardlock.ListRequests.new({
   ask = function(player, id) TriggerClientEvent("wardlock:client:readList", player, id) end,
   isAdmin = isAdmin,
@@ -159,6 +148,17 @@ RegisterNetEvent("wardlock:server:listFailed", function(id) requests:failed(sour
 AddEventHandler("playerDropped", function()
   sent[tostring(source)], loaded[tostring(source)], suggested[tostring(source)] = nil, nil, nil
   requests:dropped(source)
+end)
+
+-- From illenium/saves.lua. It is not a net event, so a client cannot send it.
+AddEventHandler("wardlock:recordSaved", function(name, record)
+  CreateThread(function()
+    local ok, reason = pcall(Wardlock.Correction.saved, Wardlock.Database, name, record)
+    if not ok then
+      print(("[wardlock] %s %s was saved, but its old garments were not forgotten: %s"):format(name, tostring(record),
+        tostring(reason)))
+    end
+  end)
 end)
 
 -- Asks the clients that are ready: the first ones of the list, then the other administrators, then the rest.
