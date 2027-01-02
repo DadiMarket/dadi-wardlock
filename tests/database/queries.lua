@@ -458,7 +458,7 @@ local function fingerprintScenario()
     end
   end
   local function store()
-    return Files.store(db, registry, 1, (Files.match(registry:list(1), files)))
+    return Files.store(db, registry, 1, (Files.match(registry:list(1), { files = files, errors = {} })))
   end
   same(store(), 1200, "the first time")
   same(store(), 0, "the same files")

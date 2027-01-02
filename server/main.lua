@@ -109,7 +109,7 @@ local function storeFingerprints()
   end
 
   local db, number = Wardlock.Database, registry.current
-  local garments, incomplete, changed = Wardlock.GarmentFiles.match(registry:list(number), scan.files, wait)
+  local garments, incomplete, changed = Wardlock.GarmentFiles.match(registry:list(number), scan, wait)
   if #changed > 0 then
     print("[wardlock] these packs have files that the game has not loaded, so their fingerprints are not stored. "
       .. "Restart the server: " .. table.concat(changed, ", "))

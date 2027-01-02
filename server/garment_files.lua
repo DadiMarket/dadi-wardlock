@@ -30,14 +30,16 @@ local function place(ped, kind, slot, collection, index)
 end
 
 -- Finds the files of each garment. A name that is repeated in two folders is marked, because nobody knows which file
--- the game loads.
-local function groupFiles(files, step)
+-- the game loads. One that could not be read is marked too: it can be the one that the game loads.
+local function groupFiles(scan, step)
   local groups, last = {}, {} -- and the last index of each slot
-  for _, file in ipairs(files) do
+  local function add(file)
     local key = place(file.ped, file.kind, file.slot, file.collection, file.index)
     local group = groups[key] or { textures = {}, count = 0 }
     groups[key] = group
-    if file.part == "model" then
+    if not file.fingerprint then
+      group.unread = true
+    elseif file.part == "model" then
       group.repeated = group.repeated or group.model ~= nil
       group.model = file.fingerprint
     else
@@ -47,6 +49,10 @@ local function groupFiles(files, step)
     local slot = place(file.ped, file.kind, file.slot, file.collection, 0)
     last[slot] = math.max(last[slot] or 0, file.index)
     step()
+  end
+  for _, file in ipairs(scan.files) do add(file) end
+  for _, err in ipairs(scan.errors) do
+    if err.file then add(err.file) end
   end
   return groups, last
 end
@@ -63,12 +69,12 @@ end
 -- Returns the garments of a list whose files are complete: one model, and as many textures as the game has. Each one
 -- is { ped, kind, slot, collection, index, model, textures }, and the last two are fingerprints. Also returns how many
 -- garments have some files that are not complete, and the packs, "ped collection", with files for more garments than
--- the game has. Those were changed after the game loaded them, so their garments are not returned. `files` comes
--- from Scanner.scan. A file without a collection in its name does not match a garment: see docs/fingerprints.md.
+-- the game has. Those were changed after the game loaded them, so their garments are not returned. `scan` is the
+-- result of Scanner.scan. A file without a collection in its name does not match a garment: see docs/fingerprints.md.
 -- `pause`, optional, waits for the next server frame.
-function GarmentFiles.match(list, files, pause)
+function GarmentFiles.match(list, scan, pause)
   local step = stepper(pause)
-  local groups, last = groupFiles(files, step)
+  local groups, last = groupFiles(scan, step)
   local found, incomplete, changed = {}, 0, {}
   for _, ped in ipairs(List.models) do
     local data = list.peds[ped]
@@ -82,7 +88,7 @@ function GarmentFiles.match(list, files, pause)
           end
           for i = 1, collection ~= "" and #counts or 0 do
             local group = groups[place(ped, kind, s - 1, collection, i - 1)]
-            if group and group.model and not group.repeated and group.count == counts[i] then
+            if group and group.model and not group.repeated and not group.unread and group.count == counts[i] then
               found[#found + 1] = { ped = ped, kind = kind, slot = s - 1, collection = collection, index = i - 1,
                 model = group.model, textures = textureFingerprint(group.textures) }
             elseif group then
@@ -121,17 +127,19 @@ end
 
 -- Stores the fingerprints of the garments of `match` that are new or not the same as before. `number` is their list.
 -- The garments of a paused pack have no ID there, so they keep the ones of before. Returns how many were written.
+-- It stops if there is a newer list, which can have paused a pack: its own scan writes the rest.
 -- Each query is complete by itself: if it stops in the middle, the next start writes the rest.
 function GarmentFiles.store(db, registry, number, garments, pause)
   local stored, step, values, written = GarmentFiles.load(db, pause), stepper(pause), {}, 0
   local function write()
-    if #values == 0 then return end
+    if #values == 0 or registry.current ~= number then return end
     -- As text, like the garments of the registry. They are numbers, and fingerprints that wardlock calculated.
     db.update("REPLACE INTO `wardlock_fingerprints` (`id`, `model`, `textures`) VALUES "
       .. table.concat(values, ", "), {})
     written, values = written + #values, {}
   end
   for _, garment in ipairs(garments) do
+    if registry.current ~= number then break end
     local id = registry:idAt(number, garment.ped, garment.kind, garment.slot, garment.collection, garment.index)
     local before = id and stored[id]
     if id and not (before and before.model == garment.model and before.textures == garment.textures) then

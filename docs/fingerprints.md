@@ -101,7 +101,7 @@ Base game and official DLC clothing has no files on the server. It is always loc
 | Field | Content |
 | --- | --- |
 | `files` | The models and textures, sorted by path |
-| `errors` | `{ path, reason }` of each file or folder that could not be read. They do not stop the scan |
+| `errors` | `{ path, reason, file }` of each file or folder that could not be read. `file` has the fields below without `path`, `resource`, `size` and `fingerprint`, and folders do not have it. They do not stop the scan |
 | `unknown` | `{ count, examples }` of the models and textures that are not clothing of the freemode peds. They are not read |
 | `reused` | How many files kept the fingerprint of the last scan |
 

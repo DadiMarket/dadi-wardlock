@@ -25,7 +25,7 @@ local function scan(names)
     files[i] = assert(Scanner.parseName(item[1]), item[1])
     files[i].fingerprint = "xxh64-3x4k:9:" .. Wardlock.Fingerprint.xxh64(item[2])
   end
-  return files
+  return { files = files, errors = {} }
 end
 local function model(index, content) return { ("%s_my_pack^jbib_%03d_u.ydd"):format(M, index), content } end
 local function texture(index, letter, content)
@@ -63,12 +63,21 @@ assert(textures("blue", "red") ~= coat.textures and textures("red", "green") ~= 
 
 -- The files were changed while the server runs: the game has 7 jackets, and there are files for 8.
 local newer = scan(names)
-newer[#newer + 1] = scan({ model(7, "new") })[1]
+newer.files[#newer.files + 1] = scan({ model(7, "new") }).files[1]
 local others, _, changed = Files.match(list, newer)
 same(#others, 1, "the other packs")
 same(others[1].ped, F, "the other ped is another pack")
 same(table.concat(changed, ","), M .. " my_pack")
 same(#select(3, Files.match(list, scan(names))), 0, "no pack has more files than the game")
+
+-- The second copy of the model cannot be read, and the game could load that one.
+local unread = scan(names)
+unread.errors[1] = { path = "@b/stream/x", reason = "denied", file = Scanner.parseName(model(0, "coat")[1]) }
+unread.errors[2] = { path = "@b/stream", reason = "denied" }
+local readable, partial = Files.match(list, unread)
+same(#readable, 1, "the garments without a file that cannot be read")
+same(readable[1].ped, F)
+same(partial, 6, "the one that cannot be read is not complete")
 
 -- No query has more than 500 garments.
 local queries, garment = {}, garments[1]
@@ -77,12 +86,29 @@ local db = { query = function() return {} end, update = function(sql)
 end }
 local number, all = 0, {}
 for i = 1, 1201 do all[i] = garment end
-local registry = { idAt = function()
+local registry = { current = 1, idAt = function()
   number = number + 1
   return number
 end }
 same(Files.store(db, registry, 1, all), 1201)
 same(table.concat(queries, " "), "500 500 201", "garments in each query")
+
+-- A newer list while it waits: nothing more is written, because that list can have paused the pack.
+queries = {}
+local empty = db.query
+db.query = function(...)
+  registry.current = 2
+  return empty(...)
+end
+same(Files.store(db, registry, 1, all), 0, "a newer list while it reads")
+registry.current, db.query = 1, empty
+local update = db.update
+db.update = function(sql)
+  update(sql)
+  registry.current = 2
+end
+same(Files.store(db, registry, 1, all), 500, "a newer list between two queries")
+same(#queries, 1)
 
 -- It lets the server work.
 local many, pauses = {}, 0
